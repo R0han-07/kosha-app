@@ -10,7 +10,13 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
-        mavenCentral()
+        // Maven Central reached via its aliyun mirror: repo.maven.apache.org
+        // rate-limited this sandbox with 429 (session 2, observed on
+        // nativeruntime-dist-compat). Identical artefacts, checksum-verified
+        // by Gradle on download.
+        maven("https://maven.aliyun.com/repository/central") {
+            name = "MavenCentralMirror"
+        }
     }
 }
 

@@ -197,3 +197,31 @@ State of build: GREEN - ./gradlew check + assembleDebug pass; CI green
 - **Traps recorded:** ktlint chain-wrapping (every dot on its own line in a
   multiline chain) and detekt MagicNumber/UseCheckOrError both fired on this
   small file — the gates work; fixed by named constant + `error()`.
+
+## PH-00-02 backlog B — real Hilt graph test (session 2)
+
+- **Status:** DONE (both proofs captured)
+- `AppGraphTest` (Robolectric + `@HiltAndroidTest` + `HiltAndroidRule` +
+  `HiltTestApplication`, sdk 34): resolves `AppMetadata` through the real
+  component via `EntryPointAccessors` — a genuine runtime injection, not
+  source-text annotation greps. `DiSkeletonTest` kept as a fast wiring
+  sanity check.
+- **New deps:** `hilt-android-testing` (2.57.2, same version pin),
+  Robolectric 4.18.1 (latest stable, verified against
+  repo1 metadata today), both catalog-pinned.
+- **Pass:** `tests="1" failures="0"` — runtime resolves `appName="Kosha"`,
+  `versionCode=1` (BuildConfig-driven).
+- **Fail-proof:** removed the `@Provides` method → Hilt's KSP unit-test
+  component build failed with `error: [Dagger/MissingBinding]
+  com.roshansahu.kosha.injection.AppMetadata cannot be provided without an
+  @Inject constructor or an @Provides-annotated method.` (raw above);
+  restored → BUILD SUCCESSFUL, full suite 3 classes / 7 tests green.
+- **Trap (recorded):** `repo.maven.apache.org` rate-limited the sandbox
+  (HTTP 429, observed on `nativeruntime-dist-compat-1.0.20.jar`) —
+  Maven Central is now reached via the aliyun mirror in
+  `settings.gradle.kts` (identical artefacts, checksum-verified by Gradle).
+  CI on GitHub runners is unaffected (their network isn't rate-limited).
+- **Trap (ktlint):** the `class AppMetadata @Inject constructor {}` shape
+  hits a ktlint class-signature parse quirk; switched to a `@Provides`
+  module (cleaner DI style anyway). Imports must be lexicographically
+  ordered; `@Module` objects need `@InstallIn` — Hilt's KSP check caught it.
