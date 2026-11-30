@@ -17,7 +17,10 @@ object StrictModeInstaller {
     /** Release builds must never install the strict policy. */
     const val IS_INSTALLABLE_IN_RELEASE: Boolean = false
 
-    /** The detections the debug policy turns on, stated in one place. */
+    /** The detections the debug policy turns on, stated in one place.
+     * Note: StrictMode's detectLeakedActivities was deleted at API 34;
+     * activity leaks are caught by the framework's own destroy-time
+     * reporting on modern Android, not by this policy. */
     data class DebugPolicy(
         val deathOnDiskAndNetwork: Boolean,
         val detectClosableLeaks: Boolean,
