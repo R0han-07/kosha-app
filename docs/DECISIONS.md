@@ -170,6 +170,27 @@ IDs are never reused. | Free-form IDs | Enables the automated traceability check
 
 ## 9. Open questions the owner must answer before release (blocking only release, not this suite)
 
+### D-210 — AGP 8.13.2 pinned; Compose BOM and Hilt versions derive from it
+
+| Field | Value |
+|---|---|
+| Status | `LOCKED` (initial values) |
+| Date | 2026-11-30 |
+| Context | AGP 8.13.2 is the pinned Android Gradle Plugin (Gradle 8.14.8 toolchain, verified in session 1). Compose BOM 2026.06.01 and Hilt 2.57.2 were not free choices: newer BOMs (2026.09.00, 2026.11.01) require compileSdk 37 and AGP >= 9.1 (their AAR metadata), not buildable on the pinned AGP. |
+| Decision | Keep Compose BOM 2026.06.01 + Hilt 2.57.2 **because** AGP 8.13.2 is pinned. Revisit the whole triple together, never individually. |
+| Revisit when | Play or a library requires a newer BOM/Hilt, or the planned AGP 9 upgrade task runs (docs/PROGRESS.md tracks it). |
+| Traps | Bumping BOM alone breaks the build with AAR metadata errors that look like SDK problems; they are version coupling. |
+
+### D-211 — Plan the AGP 9 / newer-Compose upgrade before release
+
+| Field | Value |
+|---|---|
+| Status | `PLANNED` |
+| Date | 2026-11-30 |
+| Context | AGP 8.13.2 + BOM 2026.06.01 + Hilt 2.57.2 build green today, but the ecosystem moves: newer BOMs already demand AGP >= 9.1. |
+| Decision | Add an explicit pre-release task: upgrade AGP 9.x + newest compatible Compose BOM + Hilt together in one spike branch, re-run all gates, then update D-210. Not urgent mid-build; required before Play submission. |
+| Revisit when | Any dependency resolves only on AGP 9, or Play raises toolchain requirements. |
+
 | # | Question | Default if unanswered | Impact |
 |---|---|---|---|
 | OQ-1 | Is the name "Kosha" clear for Play and trademark in your jurisdiction? | Ship as "Kosha" | Play listing rejected on name conflict → requires rename (painful after publish) |
