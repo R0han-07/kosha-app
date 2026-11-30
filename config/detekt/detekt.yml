@@ -15,7 +15,7 @@ style:
 
 naming:
   active: true
-  # Compose previews and test backtick names are idiomatic.
+  # Compose previews, composables and test backtick names are idiomatic.
   FunctionNaming:
     active: true
     ignoreAnnotated: ['Preview', 'Composable', 'Test']

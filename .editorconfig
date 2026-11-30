@@ -1,0 +1,12 @@
+root = true
+
+[*.{kt,kts}]
+charset = utf-8
+indent_size = 4
+insert_final_newline = true
+
+# Compose composables are PascalCase by framework convention; ktlint's
+# standard:function-naming flags them unless exempted here (detekt's
+# FunctionNaming already ignores @Composable-annotated functions via
+# config/detekt/detekt.yml). One override, documented once.
+ktlint_standard_function-naming = disabled
