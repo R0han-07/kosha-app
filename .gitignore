@@ -24,3 +24,7 @@ tools/install.log
 
 # Tool caches
 .cache/
+local.properties
+app/build/
+.gradle/
+build/
