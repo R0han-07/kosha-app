@@ -6,7 +6,7 @@
 [versions]
 agp = "8.13.2"                    # AGP 8.13 requires Gradle 8.13+ (official compat table)
 kotlin = "2.2.21"
-ksp = "2.2.21-2.0.5"              # KSP version must match the Kotlin version exactly
+ksp = "2.3.14"              # KSP version must match the Kotlin version exactly
 detekt = "1.23.8"                 # verified on Maven Central 2026-11-30
 ktlintPlugin = "14.2.0"           # org.jlleitschuh.gradle.ktlint-gradle, verified on Plugin Portal
 hilt = "2.57.2"                 # verified on Maven Central; plugin bytecode requires AGP >= 8.4 (works with AGP 8.13.2); 2.59+ requires AGP 9
