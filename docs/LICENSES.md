@@ -79,6 +79,8 @@
 | Compose BOM | 2026.06.01 | Apache-2.0 (AndroidX) | PH-00-02 |
 | `androidx.compose.*`, activity-compose, lifecycle-runtime-compose, core-ktx | BOM-aligned | Apache-2.0 (AndroidX SDK terms) | PH-00-02 |
 | Robolectric | 4.18.1 | Apache-2.0 (Robolectric) | PH-00-02 test |
+| `androidx.test:runner` / `:rules` | 1.7.0 | Apache-2.0 (AndroidX) | PH-00-04 instrumented |
+| `androidx.test.ext:junit` | 1.3.0 | Apache-2.0 (AndroidX) | PH-00-04 instrumented |
 | `hilt-navigation-compose` | 1.3.0 | Apache-2.0 | PH-00-02 |
 | detekt (+ formatting) | 1.23.8 | Apache-2.0 | PH-00-03 |
 | ktlint Gradle plugin | 14.2.0 | Apache-2.0 (jlleitschuh) | PH-00-03 |
