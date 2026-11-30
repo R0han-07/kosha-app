@@ -240,22 +240,27 @@ Completed:      PH-00-03 finished (detekt/ktlint re-proofs with dedicated
                 branch after the emulator fixes),
                 D-210/D-211 decisions, LICENSES §4a ledger, REVIEW-LOG
                 HR-001 first hostile review, CHANGELOG session-2 entries
-Branch/PR:      feat/PH-00-quality-gates -> PR #4, 8 commits b912eb3..92dbab0
-Last green CI:  run 46414538925 (docs gates) + 46416563447; main matrix
-                46414538885: J-1/J-2-static/J-3-J-4 green, emulator job
-                fixed twice (KVM udev rule; runner/rules/ext-junit deps
-                + smoke test) - final verification run 46418830451:
-                3/4 jobs green as of handoff, emulator job in progress.
-                NEXT SESSION: check its conclusion before merging PR #4.
-Next tasks:     1) observe run 46418830451 emulator job -> if green,
-                merge PR #4 (branch protection unavailable on free plan;
-                merge only after green CI), record run IDs here
-                2) push PH-01-01 (already committed on this branch:
-                cherry-pick ddbaec3 to a fresh PH-01 branch or continue
-                here after merge) then PH-01-02 glass component (blur
-                path + tonal path + cost guard per DESIGN-SYSTEM.md §6)
+Branch/PR:      feat/PH-00-quality-gates -> PR #4; contents:
+                PH-00-02 backlog B, PH-00-03 finished, PH-00-04 J-2
+                emulator job, PH-00-05, PH-00-06, PH-00-07, PH-01-01
+                design tokens, plus docs (D-210/D-211, REVIEW-LOG,
+                CHANGELOG, handoffs).
+                Commit count: git rev-list --count main..HEAD = 15
+                (b912eb3..bbbd6d5, one per task per SOP).
+Last green CI:  run 46418830451 - ALL FOUR jobs green including J-2
+                emulator (the instrumented proof now exists; smoke test
+                package assertion passed on API 34 x86_64).
+                Earlier same-branch runs: 46414538925 (docs), 46414538885
+                (J-1/J-2-static/J-3-J-4 green; emulator failed twice:
+                no-KVM -> udev rule; then missing runner classes ->
+                runner/rules/ext-junit deps + smoke test).
+Next tasks:     1) merge PR #4 (all green; branch protection unavailable
+                on free plan - merge only after green CI, note kept)
+                2) PH-01-02 glass component (blur path + tonal path +
+                cost guard per DESIGN-SYSTEM.md §6) on a fresh branch,
+                then PH-01-03 components
                 3) hostile review after ~15 commits (HR-002 = PR #4
-                merge review)
+                merge review, reading the actual diff)
 Decisions made: D-210 (AGP 8.13.2 pins BOM/Hilt), D-211 (AGP 9 task),
                 Maven Central via aliyun mirror in sandbox only (429),
                 KVM udev rule for J-2, emulator-runner inputs ram-size/
