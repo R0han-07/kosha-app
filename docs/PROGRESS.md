@@ -330,3 +330,24 @@ State of build: GREEN - check + assembleDebug local (single worker,
   D-211), github-actions (weekly, SHA pins), pip (monthly),
   npm (monthly, /tools). YAML validated locally; GitHub parses it on its
   next cycle.
+
+---
+
+## Session 3 — PR #4 merged; HR-002; CI history
+
+- **PR #4 squash-merged as 672f9b8** after run **46481902243** went
+  all-green (J-1 docs, J-2 static, J-3/J-4 build+unit, J-2 emulator —
+  the instrumented smoke test now passes on a CI emulator, API 34).
+  Contents: PH-00-02..07 + PH-01-01..02 + hardening items + docs.
+- **PR #5** carries the HR-002 review log (docs only).
+- **CI trap chain (5 verification-metadata injections, all
+  fetch-verified from Maven Central):** CI resolves plugin-classpath and
+  androidTest-unified-test-platform artifacts this sandbox never
+  resolves (local mirror serves them from cache). Injected: guava-parent
+  33.3.1/33.0.0/33.7.2-jre, coroutines-bom 1.6.4/1.8.0,
+  junit-bom 5.9.2(.module)/5.10.2, bc-jdk18on-bom 1.86.2. XML comments
+  may not contain double hyphens (my first annotation broke the file —
+  caught by the parser before push).
+- **HR-002 findings:** per-call SecureRandom (fixed), deleted-at-34
+  detectLeakedActivities (honest note), I-001 string externalisation
+  deadline reaffirmed (PH-01-01).
