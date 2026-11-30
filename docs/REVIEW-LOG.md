@@ -76,3 +76,53 @@ run). 0 rules silently weakened; 0 baselines created.
 
 *Next review: after PR for this group merges and CI is observed green
 (the review of that PR is itself HR-002).*
+
+
+## HR-002 — 2026-11-30, PR #4 pre-merge (code-level hostile review)
+
+**Range:** `b912eb3..efa0d2c` (squash-merged as 672f9b8 after run
+46481902243 went all-green).
+
+**Method:** this review read the actual Kotlin diff (app/src,
+core-common/src, core-ui/src, workflows), not process artifacts, hunting
+concurrency, lifecycle, security and privacy defects.
+
+**Findings (code-level):**
+
+- **F-003 / fixed (5bf4a88):** `RandomIdGenerator` constructed a new
+  `SecureRandom` per id — re-seeding from the entropy source every call,
+  measurably wasteful on a hot id path. Now one instance per generator;
+  `IdGeneratorTest` 2/2 after the fix.
+- **F-004 / recorded honestly (5bf4a88):** DESIGN-SYSTEM-adjacent docs
+  promise leaked-activity detection, but `detectLeakedActivities()` was
+  deleted at API 34 and does not exist on compileSdk 36 (compile error
+  captured). Reverted to the available detector set with a KDoc note that
+  modern Android reports activity leaks at destroy-time outside
+  StrictMode — capability gap documented, not silently dropped.
+- **F-005 / open (I-001 reaffirmed):** `MainActivity` renders
+  `Text("Kosha")` — a UI string literal. Externalisation to
+  strings.xml is an explicit PH-01-01 acceptance item; deadline holds.
+- **Concurrency checked:** `AppLog.sink` and `StrictModeInstaller.installed`
+  are `@Volatile` single-word swaps — safe publication, acceptable for
+  test seams. `FixtureBuilder.elapsed` is mutable and not synchronised:
+  acceptable because fixtures are single-test-thread by contract (KDoc
+  says tests inject them); flagged so no production code imports the
+  fixtures package.
+- **Lifecycle checked:** `KoshaApplication.onCreate` installs StrictMode
+  before `super.onCreate` (correct: policy must precede first disk
+  access). No Activity holds state; no leaks possible yet.
+- **Security/privacy checked:** no secret material in the diff
+  (`git grep -iE "token|password|secret"` over the diff: only
+  documentation prose). `RandomIdGenerator` uses `SecureRandom`, not
+  `Random` — id unpredictability preserved. backup/data-extraction rules
+  exclude every domain (nothing leaves the device).
+- **Traps recorded for future sessions:** verification-metadata cannot be
+  generated for CI-only configurations (plugin classpaths,
+  androidTest-unified-test-platform) from this sandbox — those
+  checksums were fetch-verified from Maven Central and injected
+  individually (5 injections: guava-parent 33.3.1/33.0.0/33.7.2-jre,
+  coroutines-bom 1.6.4/1.8.0, junit-bom 5.9.2/5.10.2, bc-jdk18on-bom
+  1.86.2). XML comments may not contain double hyphens.
+
+**Verdict:** merge approved on code review; CI all-green run
+46481902243. 0 rules weakened, 0 baselines, 2 real defects fixed/recorded.
