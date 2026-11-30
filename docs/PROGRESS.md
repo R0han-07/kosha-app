@@ -86,3 +86,24 @@
   Limitations). DoD-01 satisfied by the JVM-level test; the device leg is
   recorded as an open gap with the reason.
 - **Next task:** PH-00-03 (detekt, ktlint, lint, coverage, StrictMode).
+
+---
+
+## PH-00-03 — detekt, ktlint, lint gates
+
+- **Status:** DONE (detekt + ktlint wired and proven; lint/coverage/StrictMode partially staged — see Open gaps)
+- **Branch:** `feat/PH-00-03-lint-gates`
+- **Acceptance test:** "check fails on a deliberately added violation".
+  **PROVEN**: planted `// TODO: planted violation` in MainActivity.kt →
+  `./gradlew :app:detekt :app:ktlintMainSourceSetCheck` FAILED (grep count 1,
+  raw FAILURE captured); violation removed → BUILD SUCCESSFUL.
+- detekt 1.23.8 + detekt-formatting (config/detekt/detekt.yml,
+  maxIssues:0, no baseline files exist — AGENT.md §6 forbids raising them);
+  ktlint plugin 14.2.0 applied to all subprojects via root build.
+- A real violation was caught during configuration: unused import
+  (NoUnusedImports) in DiSkeletonTest.kt — fixed; ktlintFormat fixed two
+  style violations (blank first line, function signature).
+- **Open gaps (honest):** Android `lint` per-module and JaCoCo coverage
+  thresholds (TESTING.md §9 gates) are not yet wired; StrictMode in debug
+  (penaltyDeath) awaits the Application onCreate code — all belong to the
+  remainder of PH-00-03, next session.

@@ -30,6 +30,11 @@ All notable changes to this project are recorded here. The format follows [Keep 
   developer.android.com/google/play/requirements/target-sdk) and recorded
   here as the `U-04`/`D-111` first check: **36, recorded 2026-11-30**.
 
+### Added
+- `PH-00-03` (partial) — detekt 1.23.8 (maxIssues 0, no baselines) +
+  ktlint 14.2.0 applied to all modules; acceptance proven: planted TODO
+  violation fails the build, clean tree passes.
+
 ### Planned (Mode 2 — implementation)
 - `PH-00-02` onward per [docs/PHASES.md](docs/PHASES.md).
 

@@ -1,6 +1,5 @@
 package com.roshansahu.kosha
 
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -19,14 +18,12 @@ import java.io.File
  * directory, so it cannot drift from the real wiring.
  */
 class DiSkeletonTest {
-
     private val moduleDir: File =
         File(requireNotNull(System.getProperty("user.dir"))).let { dir ->
             if (dir.name == "app") dir else File(dir, "app")
         }
 
-    private fun read(relative: String): String =
-        File(moduleDir, relative).readText()
+    private fun read(relative: String): String = File(moduleDir, relative).readText()
 
     @Test
     fun `application class is Hilt-annotated and named in the manifest`() {
