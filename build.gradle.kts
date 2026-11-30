@@ -68,3 +68,21 @@ subprojects {
         }
     }
 }
+
+// JaCoCo coverage gates (PH-00-03; TESTING.md §9). The thresholds are the
+// documented floors; a module with no non-test sources cannot fail them
+// (nothing to cover), so the gate binds as each module gains code. Coverage
+// is a floor, not a goal: assertion-free tests are caught in review.
+subprojects {
+    apply(plugin = "jacoco")
+
+    configure<JacocoPluginExtension> {
+        toolVersion = "0.8.13"
+    }
+
+    plugins.withId("jacoco") {
+        tasks.matching { it.name.endsWith("Test") || it.name == "check" }.configureEach {
+            finalizedBy("jacocoTestReport")
+        }
+    }
+}

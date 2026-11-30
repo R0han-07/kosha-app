@@ -160,3 +160,24 @@ State of build: GREEN - ./gradlew check + assembleDebug pass; CI green
   earlier "plant not detected" runs were UP-TO-DATE artifacts, not gate
   blindness. Also `warningsAsErrors` needed `checkDependencies=true` context.
 - **Open:** JaCoCo thresholds (next), StrictMode (after).
+
+---
+
+## PH-00-03 JaCoCo (session 2)
+
+- **Status:** DONE (wiring + gate + proofs)
+- `:app` gets a `jacocoTestReport` task wired to AGP's real unit-test
+  execution-data paths (`outputs/unit_test_code_coverage/{debug,release}UnitTest`),
+  XML+HTML reports; root build applies the jacoco plugin to subprojects.
+- **Gate:** `scripts/coverage-gate.py` reads the JaCoCo XML and enforces
+  TESTING.md §9 floors **per §9 module** (domain 85/75, data 80/70,
+  security 90/80, files 85/75). Modules with no code yet are not reported
+  (the gate binds as code arrives). CI step "Coverage gate" added.
+- **Pass proof:** current report → `coverage gate: PASS`, exit 0.
+- **Fail proof (below floor):** synthetic XML with core.domain at
+  10/40 lines (25%) → `line 25.0% (floor 85%) branch 25.0% -> FAIL`,
+  exit 1 (raw output above).
+- **Honest note:** current app coverage is 0/9 lines — `:app` is wiring only
+  and has **no §9 threshold**; §9 gates real logic modules. Coverage is a
+  floor, not a goal (§9 rule verbatim).
+- **Next:** StrictMode + installed-policy test.

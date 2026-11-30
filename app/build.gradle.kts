@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+    jacoco
 }
 
 android {
@@ -18,9 +19,13 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0-dev"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
+        debug {
+            enableAndroidTestCoverage = true
+        }
         release {
             isMinifyEnabled = false
         }
@@ -37,6 +42,28 @@ kotlin {
     }
 }
 
+// JaCoCo: wire unit-test execution data into the report (PH-00-03).
+// TESTING.md §9 floors are enforced by the CI step reading the XML report.
+tasks.register("jacocoTestReport", JacocoReport::class) {
+    dependsOn("testDebugUnitTest", "testReleaseUnitTest")
+    reports {
+        xml.required.set(true)
+        html.required.set(true)
+        csv.required.set(false)
+    }
+    val execFiles = files(
+        fileTree(layout.buildDirectory.dir("outputs/unit_test_code_coverage/debugUnitTest")).include("*.exec"),
+        fileTree(layout.buildDirectory.dir("outputs/unit_test_code_coverage/releaseUnitTest")).include("*.exec"),
+    )
+    executionData.setFrom(execFiles.filter { it.exists() })
+    sourceDirectories.setFrom(files("src/main/kotlin"))
+    classDirectories.setFrom(
+        fileTree(layout.buildDirectory.dir("tmp/kotlin-classes/debug")) {
+            exclude("**/R.class", "**/R$*.class", "**/BuildConfig.class", "androidx/**")
+        },
+    )
+}
+
 dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.androidx.core.ktx)
@@ -49,5 +76,6 @@ dependencies {
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
 
+    androidTestImplementation(libs.junit)
     testImplementation(libs.junit)
 }

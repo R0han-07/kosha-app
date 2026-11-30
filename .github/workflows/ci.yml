@@ -122,6 +122,10 @@ jobs:
         run: python3 .github/scripts/verify-gradle-wrapper.py
       - name: "Assemble + check"
         run: ./gradlew check :app:assembleDebug --stacktrace
+      - name: "Coverage report"
+        run: ./gradlew :app:jacocoTestReport
+      - name: "Coverage gate (TESTING.md §9 floors)"
+        run: python3 scripts/coverage-gate.py app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.xml
       - name: "Assert applicationId"
         run: |
           # J-4: aapt2 dump badging must report com.roshansahu.kosha.
