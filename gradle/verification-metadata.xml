@@ -5,7 +5,8 @@
       <verify-signatures>false</verify-signatures>
       <!-- sha256 checksums generated 2026-11-30 against the pinned
            dependency set resolved from google() and mavenCentral(),
-           including the lint toolchain. Regenerate with the write
+           including buildscript classpath, lint toolchain and the
+           dependency-report configurations. Regenerate with the write
            verification metadata gradle option in sha256 mode, then the
            task list. A checksum mismatch fails the build (proven on
            the assembleDebug task). -->
