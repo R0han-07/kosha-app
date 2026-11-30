@@ -128,3 +128,35 @@ Open gaps:      1) no emulator/device in sandbox (launch proof + L3/L5
                 3) PH-00-05..07 not started
 State of build: GREEN - ./gradlew check + assembleDebug pass; CI green
 ```
+
+---
+
+## PH-00-03 completion (session 2) — re-proofs + Android lint gate
+
+- **Status:** DONE for detekt/ktlint re-proofs and Android lint; JaCoCo + StrictMode remain
+- **Branch:** `feat/PH-00-quality-gates`
+- **Re-proof A (detekt, genuine violation):** planted unused private function
+  `DetektPlant.unusedProof` → `./gradlew :app:detekt` FAILED with
+  `Private function unusedProof is unused. [UnusedPrivateMember]` (raw output);
+  removed → `BUILD SUCCESSFUL in 13s`.
+- **Re-proof B (ktlint, genuine violation):** planted 8-space indentation +
+  single-line function body → `./gradlew :app:ktlintMainSourceSetCheck`
+  **exit=1**, `Execution failed for task ':app:ktlintMainSourceSetCheck'`
+  (raw); removed → exit=0, `BUILD SUCCESSFUL in 13s`.
+- **Android lint as failing gate:** `warningsAsErrors = true` +
+  `checkDependencies = true` on application and library modules; only the
+  five triaged disables in `docs/LINT-TRIAGE.md` (each with reason + revisit
+  condition); **no baseline files** (AGENT.md §6; lint's own "create a
+  baseline" suggestion in the plant output was refused).
+- **Plant proof for lint:** planted `TelephonyManager.getDeviceId` usage →
+  `./gradlew :app:lintDebug` exit=1, `Lint found errors in the project;
+  aborting build` with `MissingPermission` (raw output above); removed →
+  exit=0 `BUILD SUCCESSFUL in 41s`.
+- **Manifest fixes lint demanded (real changes):** `allowBackup=false` +
+  `dataExtractionRules` + `fullBackupContent` XML excluding all domains —
+  the nothing-leaves-the-device policy (SECURITY.md §12, FR-SEC-08).
+- **Trap discovered (recorded per §2.5):** `lintDebug` reports UP-TO-DATE
+  and the XML report goes stale unless `--rerun-tasks` or an input change;
+  earlier "plant not detected" runs were UP-TO-DATE artifacts, not gate
+  blindness. Also `warningsAsErrors` needed `checkDependencies=true` context.
+- **Open:** JaCoCo thresholds (next), StrictMode (after).
