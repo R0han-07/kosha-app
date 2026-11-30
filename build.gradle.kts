@@ -81,8 +81,12 @@ subprojects {
     }
 
     plugins.withId("jacoco") {
-        tasks.matching { it.name.endsWith("Test") || it.name == "check" }.configureEach {
-            finalizedBy("jacocoTestReport")
+        // Finalize check with the module's report task when the module
+        // declares one; modules without jacocoTestReport are untouched.
+        tasks.matching { it.name == "check" }.configureEach {
+            if ("jacocoTestReport" in tasks.names) {
+                finalizedBy(tasks.named("jacocoTestReport"))
+            }
         }
     }
 }

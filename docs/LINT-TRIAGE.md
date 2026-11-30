@@ -16,3 +16,9 @@
 **Nothing else is disabled.** A new warning fails the build; if it is
 legitimate it is fixed, and only then may it be added to this table with a
 reason and a revisit condition.
+
+## detekt suppressions
+
+| Location | Rule | Reason | Revisit when |
+|---|---|---|---|
+| `core-ui/.../tokens/DesignTokens.kt` — `TypeTokens`, `Colours`, `Elevations` | `MagicNumber` | The file is the design-token table itself (DESIGN-SYSTEM.md §3–§5): the numbers are the data, each named by the token it belongs to. Naming them twice (constant + token) adds no information. | Only if the tokens move to generated code from the doc source |
