@@ -330,3 +330,52 @@ State of build: GREEN - check + assembleDebug local (single worker,
   D-211), github-actions (weekly, SHA pins), pip (monthly),
   npm (monthly, /tools). YAML validated locally; GitHub parses it on its
   next cycle.
+
+---
+
+## Session 3 handoff (SOP.md §7) — final
+
+```
+Completed:      all 5 user-directed items (mirror out of tracked files +
+                sandbox init-script redirect; verification-metadata.xml
+                1232+7 injected checksums, corrupt-proof captured;
+                coverage gate FAILs on sources-without-report;
+                StrictMode+fixtures break-proofs redone; GIT_ASKPASS
+                helper outside repo; dependabot.yml 4 ecosystems),
+                PH-01-02 glass (6cc2216: tokens+path+composable,
+                8 tests + cost-guard break-proof), HR-002 code-level
+                review (SecureRandom fix, API-34 honest note),
+                PR #4 squash-merged -> 672f9b8 after all-green run
+                46481902243 (incl. emulator job!)
+Branches/PRs:   PR #4 merged (672f9b8); PR #5 closed (branched off
+                stale feature branch, dragged 50 files); PR #15 OPEN
+                (chore/cleanup-dot-kotlin: removes .kotlin error logs
+                the squash tracked + gitignore + HR-002 REVIEW-LOG
+                entry) - watch CI, merge when green
+Last green CI:  46481902243 (all four jobs); docs gates 46483910474
+Next tasks:     1) merge PR #15 when its CI goes green (docs-only
+                change; gates already passed locally: doccheck 0
+                violations)
+                2) PH-01-03 components C-01..C-48 with preview sets
+                (light/dark/tonal/200%/RTL) on a fresh branch off main
+                3) then PH-02 data layer per PHASES.md order
+Open gaps:      1) sandbox has no KVM - emulator/device claims stay
+                emulator-labelled/Unverified locally (CI proves them)
+                2) coverage gate vacuously green until :core-domain etc.
+                gain code (§9 binds then; new FAIL-on-sources path
+                already proven)
+                3) I-001: app string literals externalise at PH-01-01
+                acceptance (Text("Kosha") in MainActivity)
+Traps:          verification-metadata cannot be generated for CI-only
+                configs from this sandbox (fetch-verify from Central
+                and inject: 7 injections this session); XML comments
+                forbid double hyphens; aliyun mirror 502s KSP pom
+                (huaweicloud works); .kotlin error logs must never be
+                committed (gitignored); ktlint function-naming disabled
+                for composables via .editorconfig; :core-ui needed the
+                Compose compiler plugin (Box\$default inline failure
+                without it)
+State of build: GREEN - PR #4 merged at 672f9b8; main is the
+                quality-gates baseline + PH-01-01/02 + core-common +
+                44 routes + fixtures
+```
