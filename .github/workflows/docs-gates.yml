@@ -1,0 +1,100 @@
+name: "Documentation gates"
+
+# Every gate in this repository runs here. If any one of them fails, the job fails.
+# This workflow is the CI half of the argument in docs/TESTING.md: a gate that only
+# runs on the author's machine is a claim, not a check.
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+# Read-only by default and stated here as well as at job level, so that a future
+# step cannot quietly gain write scope. Every action below is pinned to a commit SHA:
+# a tag is a moving pointer, and a workflow that trusts one is trusting whoever can
+# retag it.
+permissions:
+  contents: read
+
+jobs:
+  gates:
+    name: "Run all documentation gates"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+
+    steps:
+      - name: "Checkout"
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4 — verified 2026-11-30: refs/tags/v4 dereferences to this commit in actions/checkout
+
+      # ---------------------------------------------------------------- Python
+      - name: "Set up Python"
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5 — verified 2026-11-30: refs/tags/v5 dereferences to this commit in actions/setup-python
+        with:
+          python-version: "3.12"
+
+      - name: "Python version"
+        run: python3 --version
+
+      - name: "Install Python gate dependencies"
+        # markdown-it-py, pinned in requirements.txt. doccheck.py needs it to parse
+        # the documents; it was installed by hand in the author's environment at first,
+        # which is exactly the kind of hidden dependency this workflow exists to catch.
+        run: pip install -r requirements.txt
+
+      # ----------------------------------------------------------------- Node
+      - name: "Set up Node"
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4 — verified 2026-11-30: refs/tags/v4 dereferences to this commit in actions/setup-node
+        with:
+          node-version: "20"
+
+      - name: "Install Mermaid check dependencies"
+        # jsdom + mermaid, pinned by tools/package-lock.json. npm ci (not install)
+        # so the lockfile is authoritative and the check is reproducible.
+        working-directory: tools
+        run: npm ci
+
+      # ---------------------------------------------------------------- Gates
+      # Each gate is its own step, so a failure names the gate and not just the job.
+
+      - name: "Gate 1/8 - traceability (requirement to test evidence)"
+        run: python3 tools/traceability.py
+
+      - name: "Gate 2/8 - verify-literals (every authored number has a decision)"
+        run: python3 tools/verify-literals.py
+
+      - name: "Gate 3/8 - doccheck link (relative links resolve)"
+        run: python3 tools/doccheck.py link
+
+      - name: "Gate 4/8 - doccheck marker (fixture markers only where permitted)"
+        run: python3 tools/doccheck.py marker
+
+      - name: "Gate 5/8 - doccheck id (no duplicate or dangling ids)"
+        run: python3 tools/doccheck.py id
+
+      - name: "Gate 6/8 - mermaid (all diagrams parse)"
+        run: node tools/mermaid-check.mjs
+
+      - name: "Gate 7/8 - dupe-sentences (no boilerplate across screens)"
+        run: python3 tools/dupe-sentences.py
+
+      - name: "Gate 8/8 - clause-gate (D-196 explicit two-way clause ties)"
+        # Exits 1 if any P0 clause has no owning TC row or no owning screen section.
+        run: python3 tools/clause-gate.py
+
+      # ------------------------------------------------------------- Summary
+      - name: "Gate summary"
+        if: always()
+        run: |
+          {
+            echo "### Documentation gates - ${{ job.status }}"
+            echo ""
+            if [ "${{ job.status }}" = "success" ]; then
+              echo "All eight gates exited 0."
+            else
+              echo "At least one gate failed. The failing gate is named in the step list above."
+              echo "Reproduce it locally with the same command shown in that step."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,4 @@
+# Python dependencies for the gate tools in tools/.
+# Pinned so CI is reproducible: a gate must fail for a reason in the docs,
+# not because a dependency resolved differently on a different day.
+markdown-it-py==4.3.0

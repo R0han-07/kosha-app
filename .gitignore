@@ -1,0 +1,26 @@
+# Secrets — never commit
+uploads/
+*_token.txt
+*token*.txt
+.env
+*.keystore
+*.jks
+
+# Build and cache artefacts
+build/
+.npm/
+node_modules/
+__pycache__/
+*.pyc
+dist/
+out/
+
+# Editor / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+tools/install.log
+
+# Tool caches
+.cache/
