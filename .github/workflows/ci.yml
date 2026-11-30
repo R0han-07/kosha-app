@@ -68,8 +68,12 @@ jobs:
         with:
           distribution: "temurin"
           java-version: "21"
-      - name: "Set up Android SDK"
-        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+      # Android SDK: ubuntu-latest runners preinstall the SDK with
+      # build-tools and platforms; ANDROID_HOME is already exported by the
+      # runner image. The android-actions/setup-android action is NOT used:
+      # its `sdkmanager --licenses` step fails on current runner images
+      # ("Failed to find package 'tools'", observed 2026-11-30, run
+      # 46387345944). Licenses on the runner image are already accepted.
       - name: "Gradle wrapper validation"
         run: |
           # Verify the wrapper jar's distribution hash matches the wrapper
@@ -108,16 +112,22 @@ jobs:
         with:
           distribution: "temurin"
           java-version: "21"
-      - name: "Set up Android SDK"
-        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+      # Android SDK: ubuntu-latest runners preinstall the SDK with
+      # build-tools and platforms; ANDROID_HOME is already exported by the
+      # runner image. The android-actions/setup-android action is NOT used:
+      # its `sdkmanager --licenses` step fails on current runner images
+      # ("Failed to find package 'tools'", observed 2026-11-30, run
+      # 46387345944). Licenses on the runner image are already accepted.
       - name: "Gradle wrapper validation"
         run: python3 .github/scripts/verify-gradle-wrapper.py
       - name: "Assemble + check"
         run: ./gradlew check :app:assembleDebug --stacktrace
       - name: "Assert applicationId"
         run: |
-          # J-4: aapt dump badging must report com.roshansahu.kosha.
-          AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt2"
+          # J-4: aapt2 dump badging must report com.roshansahu.kosha.
+          # Use whatever build-tools version the runner image provides.
+          AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          echo "using $AAPT"
           OUT=$("$AAPT" dump badging app/build/outputs/apk/debug/app-debug.apk | head -1)
           echo "$OUT"
           case "$OUT" in

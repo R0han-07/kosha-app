@@ -8,8 +8,30 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Added (Mode 2 — implementation)
+- `PH-00-01` — Gradle multi-module skeleton: 17 modules registered in
+  `settings.gradle.kts` (`:app`, 7 `:core-*`, 8 `:feature-*`, plus
+  `:core-model` required by the ARCHITECTURE.md §2 layering table); version
+  catalog `gradle/libs.versions.toml` (AGP 8.13.2, Kotlin 2.2.21, KSP
+  2.2.21-2.0.5, Compose BOM 2026.06.01, Hilt 2.60.1, Room 2.8.5, SQLCipher
+  4.20.0, Bouncy Castle 1.87). Acceptance test
+  `scripts/architecture-check.sh` written first, seen failing, passing.
+  Verified `./gradlew :app:assembleDebug` and `./gradlew check` BUILD
+  SUCCESSFUL; `app-debug.apk` produced with `applicationId com.roshansahu.kosha`.
+- `PH-00-04` (part 1) — CI workflow `.github/workflows/ci.yml`: docs gates
+  (all eight), static analysis (architecture check, forbidden-marker scan,
+  secret-pattern scan), build + `check` with an `aapt2` applicationId
+  assertion. Actions pinned to commit SHAs resolved from tags via the GitHub
+  API on 2026-11-30; read-only permissions at workflow and job level.
+  Wrapper validation via `.github/scripts/verify-gradle-wrapper.py` (jar hash
+  + distribution SHA against services.gradle.org).
+- `PH-00-02` (partial) — `targetSdk` 36 verified against the official Play
+  requirement (new apps must target API 36+ since 2026-08-31, per
+  developer.android.com/google/play/requirements/target-sdk) and recorded
+  here as the `U-04`/`D-111` first check: **36, recorded 2026-11-30**.
+
 ### Planned (Mode 2 — implementation)
-- `PH-00-01` onward per [docs/PHASES.md](docs/PHASES.md). Nothing has been implemented.
+- `PH-00-02` onward per [docs/PHASES.md](docs/PHASES.md).
 
 ---
 
