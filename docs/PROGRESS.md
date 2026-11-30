@@ -236,7 +236,8 @@ Completed:      PH-00-03 finished (detekt/ktlint re-proofs with dedicated
                 StrictMode + test), PH-00-02 real Hilt graph test,
                 PH-00-05 core-common, PH-00-06 44 routes (TC-NAV-09),
                 PH-00-07 fixtures, PH-01-01 design tokens (ddbaec3,
-                NOT in PR #4 - lands with PH-01 group),
+                included in PR #4 - it was committed on the same
+                branch after the emulator fixes),
                 D-210/D-211 decisions, LICENSES §4a ledger, REVIEW-LOG
                 HR-001 first hostile review, CHANGELOG session-2 entries
 Branch/PR:      feat/PH-00-quality-gates -> PR #4, 8 commits b912eb3..92dbab0
