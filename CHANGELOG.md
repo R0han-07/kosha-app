@@ -2,13 +2,60 @@
 
 All notable changes to this project are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) conventions in spirit, and the project uses [Semantic Versioning](https://semver.org/) with a `-beta.N` suffix before the first stable release.
 
-**Current state:** documentation only. No application code exists in this repository. Entries below describe the documentation suite, not an app.
+**Current state:** build started (PH-00 in progress; see docs/PROGRESS.md for the per-task state).
 
 ---
 
 ## [Unreleased]
 
 ### Added (Mode 2 — implementation)
+- `PH-00-03` (session 2 completion) — gate re-proofs with dedicated
+  plants: a genuine detekt violation (unused private function) fails
+  `:app:detekt` with `UnusedPrivateMember`; a genuine ktlint violation
+  fails `:app:ktlintMainSourceSetCheck` (exit 1); each passes after
+  removal. Android lint is now a failing gate
+  (`warningsAsErrors` + `checkDependencies`, application and library
+  modules) with only five triaged disables documented in
+  `docs/LINT-TRIAGE.md` and no baseline files; plant proof: a
+  `TelephonyManager.getDeviceId` usage fails with `MissingPermission`.
+  Manifest hardened for lint: `allowBackup=false` plus
+  `dataExtractionRules`/`fullBackupContent` excluding every domain (the
+  nothing-leaves-the-device policy).
+- `PH-00-03` — JaCoCo wiring + coverage gate:
+  `:app:jacocoTestReport` over AGP unit-test execution data; CI step
+  `scripts/coverage-gate.py` enforces TESTING.md §9 floors per module
+  (pass proof: current report; fail proof: synthetic below-floor XML
+  exits 1).
+- `PH-00-03` — StrictMode in debug: `StrictModeInstaller`
+  (penaltyDeath; disk, network, leaked closables/SQLite/registrations;
+  double-install refused) installed from `KoshaApplication` only when
+  `BuildConfig.DEBUG`; contract test 3/3.
+- `PH-00-02` (backlog) — real Hilt graph test: `AppGraphTest`
+  (Robolectric + `HiltAndroidRule`, `@HiltAndroidTest`) resolves
+  `AppMetadata` through the real component; removing the `@Provides`
+  binding fails Hilt's KSP component with `Dagger/MissingBinding`
+  (fail-proof captured). New test deps: hilt-android-testing 2.57.2,
+  Robolectric 4.18.1.
+- `PH-00-05` — `:core-common` types: `AppError` sealed hierarchy +
+  `Result` conventions, `Clock`/`FixedClock`, `IdGenerator`
+  (SecureRandom / sequential), `AppLog` facade with installable sink.
+  9 tests, test-first.
+- `PH-00-06` — 44-route navigation registry `KoshaRoutes` (SCR-01..SCR-44
+  from SCREENS.md §2); TC-NAV-09 on the JVM: exactly 44, unique ids/paths,
+  no premium/dev destination (6 tests).
+- `PH-00-07` — deterministic fixture builders in `:core-common`:
+  `FixtureBuilder.notes(1000)` reproducible from injected Clock/IdGenerator
+  seams; `FixtureMarker.MARKER_STRING` for fixture/source scans (3 tests).
+- `PH-00-04` (part 2) — CI J-2 emulator job: nightly-scheduled (03:00
+  UTC) + workflow_dispatch, `reactivecircus/android-emulator-runner`
+  pinned to v2.38.0 SHA, API 34 x86_64, 2 cores/4 GB; results labelled
+  "emulator", never "device". **Unverified until the first CI run is
+  observed** (no KVM in sandbox).
+- Decisions `D-210`/`D-211` (DECISIONS.md): Compose BOM 2026.06.01 +
+  Hilt 2.57.2 are pinned because AGP 8.13.2 is; AGP 9 upgrade is a
+  planned pre-release task. LICENSES.md gains §4a ledger of every
+  dependency actually in the build. docs/REVIEW-LOG.md created; first
+  hostile review HR-001 logged over `b912eb3..fb62e9f`.
 - `PH-00-01` — Gradle multi-module skeleton: 17 modules registered in
   `settings.gradle.kts` (`:app`, 7 `:core-*`, 8 `:feature-*`, plus
   `:core-model` required by the ARCHITECTURE.md §2 layering table); version

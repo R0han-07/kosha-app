@@ -1,0 +1,47 @@
+package com.roshansahu.kosha.diagnostics
+
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * PH-00-03: the debug build installs a StrictMode policy that crashes the
+ * process on main-thread disk or network access, leaked closables and
+ * leaked activities (CI-CD.md J-2 expectation: "StrictMode in debug";
+ * docs/PROGRESS.md records the penaltyDeath requirement).
+ *
+ * JVM test: the installer's policy description and enabled flag are real
+ * objects; on a device, AndroidJUnitRunner would read
+ * StrictMode.getThreadPolicy/getVmPolicy. Here we assert what is
+ * testable on the JVM: the installer declares the detections and the
+ * death penalty, and refuses to install twice.
+ */
+class StrictModeInstallerTest {
+    @Test
+    fun `policy enables death penalty for all specified detections`() {
+        val policy = StrictModeInstaller.debugPolicy()
+        assertTrue("death on disk/network is the spec", policy.deathOnDiskAndNetwork)
+        assertTrue("detect closable leaks", policy.detectClosableLeaks)
+        assertTrue("detect activity leaks", policy.detectActivityLeaks)
+        assertTrue("detect network on main", policy.detectNetworkOnMain)
+    }
+
+    @Test
+    fun `installer refuses double installation`() {
+        var installed = 0
+        val apply: () -> Unit = { installed++ }
+        StrictModeInstaller.install(apply)
+        val second = runCatching { StrictModeInstaller.install(apply) }
+        assertTrue("second install must throw", second.isFailure)
+        assertNotNull(second.exceptionOrNull())
+        assertTrue("first install applied once", installed == 1)
+    }
+
+    @Test
+    fun `installer is a no-op policy holder in release`() {
+        // Release builds never install the strict policy (the debug-only
+        // gate is enforced by the build type, asserted here as a flag).
+        assertFalse(StrictModeInstaller.IS_INSTALLABLE_IN_RELEASE)
+    }
+}

@@ -1,7 +1,7 @@
 # LICENSES — Dependency audit and compatibility verdicts
 
-> **Status:** Proposed · **Version:** 1.0.3 · **Last updated:** 2026-11-29 · **Owner:** Roshan Sahu
-> **Repository state:** Greenfield — no dependency is declared yet. Every row is a **candidate**, not a used dependency.
+> **Status:** Living · **Version:** 1.0.4 · **Last updated:** 2026-11-30 · **Owner:** Roshan Sahu
+> **Repository state:** Build started (session 2). The first dependencies are **in the build** (see §4a ledger); everything else is still a candidate.
 
 **Purpose.** Prove, before a single dependency is added, that every library Kosha needs is free, licence-compatible with shipping on Play, and compatible with the project's own licence choice. Flag the traps — especially AGPL libraries that would silently poison a free app.
 
@@ -67,6 +67,26 @@
 | LIB-29 | Gradle, AGP | Apache-2.0 | Compatible (build-time) |
 | LIB-30 | OWASP dependency-check | Apache-2.0 | Compatible (CI) |
 | LIB-31 | gitleaks | MIT | Compatible (CI) |
+
+## 4a. Ledger — dependencies actually in the build (added through 2026-11-30)
+
+| Artefact | Pinned version | Licence (from POM, verified at add time) | First used in |
+|---|---|---|---|
+| `com.android.tools.build:gradle` (AGP) | 8.13.2 | Apache-2.0 | PH-00-01 |
+| Kotlin / KGP | 2.2.21 | Apache-2.0 | PH-00-01 |
+| KSP | 2.2.21-2.0.5 | Apache-2.0 | PH-00-02 |
+| Hilt (`hilt-android`, `hilt-android-testing`, compiler) | 2.57.2 | Apache-2.0 | PH-00-02 |
+| Compose BOM | 2026.06.01 | Apache-2.0 (AndroidX) | PH-00-02 |
+| `androidx.compose.*`, activity-compose, lifecycle-runtime-compose, core-ktx | BOM-aligned | Apache-2.0 (AndroidX SDK terms) | PH-00-02 |
+| Robolectric | 4.18.1 | Apache-2.0 (Robolectric) | PH-00-02 test |
+| `androidx.test:runner` / `:rules` | 1.7.0 | Apache-2.0 (AndroidX) | PH-00-04 instrumented |
+| `androidx.test.ext:junit` | 1.3.0 | Apache-2.0 (AndroidX) | PH-00-04 instrumented |
+| `hilt-navigation-compose` | 1.3.0 | Apache-2.0 | PH-00-02 |
+| detekt (+ formatting) | 1.23.8 | Apache-2.0 | PH-00-03 |
+| ktlint Gradle plugin | 14.2.0 | Apache-2.0 (jlleitschuh) | PH-00-03 |
+| JaCoCo (Gradle plugin, tool 0.8.13) | — | Apache-2.0 (Jacoco/JacocoPlexus group EPL/Ap dual) | PH-00-03 |
+
+Every version above is also pinned in `gradle/libs.versions.toml`; the resolved set is re-audited when this table changes. Version coupling (AGP ↔ BOM ↔ Hilt) is decision D-210 in DECISIONS.md.
 
 ## 5. Rejected dependencies (and why)
 

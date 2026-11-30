@@ -1,6 +1,7 @@
 package com.roshansahu.kosha
 
 import android.app.Application
+import com.roshansahu.kosha.diagnostics.StrictModeInstaller
 import dagger.hilt.android.HiltAndroidApp
 
 /**
@@ -8,4 +9,11 @@ import dagger.hilt.android.HiltAndroidApp
  * process; every @Singleton binding hangs off this application class.
  */
 @HiltAndroidApp
-class KoshaApplication : Application()
+class KoshaApplication : Application() {
+    override fun onCreate() {
+        if (com.roshansahu.kosha.BuildConfig.DEBUG) {
+            StrictModeInstaller.install()
+        }
+        super.onCreate()
+    }
+}

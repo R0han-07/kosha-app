@@ -170,6 +170,9 @@ IDs are never reused. | Free-form IDs | Enables the automated traceability check
 
 ## 9. Open questions the owner must answer before release (blocking only release, not this suite)
 
+| D-210 | **AGP 8.13.2 is pinned; Compose BOM 2026.06.01 and Hilt 2.57.2 derive from it.** These are not three free choices: newer Compose BOMs (2026.09.00, 2026.11.01) require compileSdk 37 and AGP ≥ 9.1 per their AAR metadata and cannot build on the pinned AGP. The triple moves together or not at all; bumping one alone produces metadata errors that look like SDK problems but are version coupling. | Bumping the BOM alone — rejected: breaks the build per its own AAR metadata; staying on AGP 8.13.2 without recording why — rejected: the coupling is invisible from the version catalog alone. | Compose BOM 2026.09.00 and 2026.11.01 both failed resolution on AGP 8.13.2 in session 1 (CHANGELOG); the pinned set builds green with all gates. | Accepted 2026-11-30 (initial values). Revisit when moving to AGP 9 — see D-211. |
+| D-211 | **The AGP 9 / newer-Compose upgrade is an explicit pre-release task, not an assumption.** Upgrade AGP 9.x + the newest BOM/Hilt that resolve on it together in one spike branch, re-run all gates, then update D-210. Not urgent mid-build; required before Play submission in case Play or a library demands a newer toolchain. | Ignoring the gap until a dependency forces it — rejected: a forced upgrade during a feature phase is the worst moment; upgrading now — rejected: nothing requires it yet and it would re-pin the whole stack mid-phase. | Recorded as a task in docs/PROGRESS.md (session-2 handoff: "plan the AGP 9 upgrade before release"). | Planned 2026-11-30. |
+
 | # | Question | Default if unanswered | Impact |
 |---|---|---|---|
 | OQ-1 | Is the name "Kosha" clear for Play and trademark in your jurisdiction? | Ship as "Kosha" | Play listing rejected on name conflict → requires rename (painful after publish) |

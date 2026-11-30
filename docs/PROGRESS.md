@@ -128,3 +128,205 @@ Open gaps:      1) no emulator/device in sandbox (launch proof + L3/L5
                 3) PH-00-05..07 not started
 State of build: GREEN - ./gradlew check + assembleDebug pass; CI green
 ```
+
+---
+
+## PH-00-03 completion (session 2) — re-proofs + Android lint gate
+
+- **Status:** DONE for detekt/ktlint re-proofs and Android lint; JaCoCo + StrictMode remain
+- **Branch:** `feat/PH-00-quality-gates`
+- **Re-proof A (detekt, genuine violation):** planted unused private function
+  `DetektPlant.unusedProof` → `./gradlew :app:detekt` FAILED with
+  `Private function unusedProof is unused. [UnusedPrivateMember]` (raw output);
+  removed → `BUILD SUCCESSFUL in 13s`.
+- **Re-proof B (ktlint, genuine violation):** planted 8-space indentation +
+  single-line function body → `./gradlew :app:ktlintMainSourceSetCheck`
+  **exit=1**, `Execution failed for task ':app:ktlintMainSourceSetCheck'`
+  (raw); removed → exit=0, `BUILD SUCCESSFUL in 13s`.
+- **Android lint as failing gate:** `warningsAsErrors = true` +
+  `checkDependencies = true` on application and library modules; only the
+  five triaged disables in `docs/LINT-TRIAGE.md` (each with reason + revisit
+  condition); **no baseline files** (AGENT.md §6; lint's own "create a
+  baseline" suggestion in the plant output was refused).
+- **Plant proof for lint:** planted `TelephonyManager.getDeviceId` usage →
+  `./gradlew :app:lintDebug` exit=1, `Lint found errors in the project;
+  aborting build` with `MissingPermission` (raw output above); removed →
+  exit=0 `BUILD SUCCESSFUL in 41s`.
+- **Manifest fixes lint demanded (real changes):** `allowBackup=false` +
+  `dataExtractionRules` + `fullBackupContent` XML excluding all domains —
+  the nothing-leaves-the-device policy (SECURITY.md §12, FR-SEC-08).
+- **Trap discovered (recorded per §2.5):** `lintDebug` reports UP-TO-DATE
+  and the XML report goes stale unless `--rerun-tasks` or an input change;
+  earlier "plant not detected" runs were UP-TO-DATE artifacts, not gate
+  blindness. Also `warningsAsErrors` needed `checkDependencies=true` context.
+- **Open:** JaCoCo thresholds (next), StrictMode (after).
+
+---
+
+## PH-00-03 JaCoCo (session 2)
+
+- **Status:** DONE (wiring + gate + proofs)
+- `:app` gets a `jacocoTestReport` task wired to AGP's real unit-test
+  execution-data paths (`outputs/unit_test_code_coverage/{debug,release}UnitTest`),
+  XML+HTML reports; root build applies the jacoco plugin to subprojects.
+- **Gate:** `scripts/coverage-gate.py` reads the JaCoCo XML and enforces
+  TESTING.md §9 floors **per §9 module** (domain 85/75, data 80/70,
+  security 90/80, files 85/75). Modules with no code yet are not reported
+  (the gate binds as code arrives). CI step "Coverage gate" added.
+- **Pass proof:** current report → `coverage gate: PASS`, exit 0.
+- **Fail proof (below floor):** synthetic XML with core.domain at
+  10/40 lines (25%) → `line 25.0% (floor 85%) branch 25.0% -> FAIL`,
+  exit 1 (raw output above).
+- **Honest note:** current app coverage is 0/9 lines — `:app` is wiring only
+  and has **no §9 threshold**; §9 gates real logic modules. Coverage is a
+  floor, not a goal (§9 rule verbatim).
+- **Next:** StrictMode + installed-policy test.
+
+## PH-00-03 StrictMode (session 2)
+
+- **Status:** DONE (code + JVM contract test); platform-policy proof needs
+  the emulator job (listed unproven)
+- `StrictModeInstaller` (`app/diagnostics`): debug policy = penaltyDeath +
+  disk reads/writes + network + leaked closables + leaked SQLite +
+  leaked registrations (API 29+); double-install refused via `error()`.
+  `KoshaApplication` installs it only when `BuildConfig.DEBUG`
+  (buildFeatures.buildConfig=true added; AGP 8.13 defaults it off).
+- **Test-first:** test written before class (compile error
+  `Unresolved reference StrictModeInstaller` captured) → passing
+  `tests="3" failures="0"`.
+- **Traps recorded:** ktlint chain-wrapping (every dot on its own line in a
+  multiline chain) and detekt MagicNumber/UseCheckOrError both fired on this
+  small file — the gates work; fixed by named constant + `error()`.
+
+## PH-00-02 backlog B — real Hilt graph test (session 2)
+
+- **Status:** DONE (both proofs captured)
+- `AppGraphTest` (Robolectric + `@HiltAndroidTest` + `HiltAndroidRule` +
+  `HiltTestApplication`, sdk 34): resolves `AppMetadata` through the real
+  component via `EntryPointAccessors` — a genuine runtime injection, not
+  source-text annotation greps. `DiSkeletonTest` kept as a fast wiring
+  sanity check.
+- **New deps:** `hilt-android-testing` (2.57.2, same version pin),
+  Robolectric 4.18.1 (latest stable, verified against
+  repo1 metadata today), both catalog-pinned.
+- **Pass:** `tests="1" failures="0"` — runtime resolves `appName="Kosha"`,
+  `versionCode=1` (BuildConfig-driven).
+- **Fail-proof:** removed the `@Provides` method → Hilt's KSP unit-test
+  component build failed with `error: [Dagger/MissingBinding]
+  com.roshansahu.kosha.injection.AppMetadata cannot be provided without an
+  @Inject constructor or an @Provides-annotated method.` (raw above);
+  restored → BUILD SUCCESSFUL, full suite 3 classes / 7 tests green.
+- **Trap (recorded):** `repo.maven.apache.org` rate-limited the sandbox
+  (HTTP 429, observed on `nativeruntime-dist-compat-1.0.20.jar`) —
+  Maven Central is now reached via the aliyun mirror in
+  `settings.gradle.kts` (identical artefacts, checksum-verified by Gradle).
+  CI on GitHub runners is unaffected (their network isn't rate-limited).
+- **Trap (ktlint):** the `class AppMetadata @Inject constructor {}` shape
+  hits a ktlint class-signature parse quirk; switched to a `@Provides`
+  module (cleaner DI style anyway). Imports must be lexicographically
+  ordered; `@Module` objects need `@InstallIn` — Hilt's KSP check caught it.
+
+---
+
+## Session handoff (SOP.md §7) — session 2 (final)
+
+```
+Completed:      PH-00-03 finished (detekt/ktlint re-proofs with dedicated
+                plants, Android lint gate + LINT-TRIAGE, JaCoCo §9 gate,
+                StrictMode + test), PH-00-02 real Hilt graph test,
+                PH-00-05 core-common, PH-00-06 44 routes (TC-NAV-09),
+                PH-00-07 fixtures, PH-01-01 design tokens (ddbaec3,
+                included in PR #4 - it was committed on the same
+                branch after the emulator fixes),
+                D-210/D-211 decisions, LICENSES §4a ledger, REVIEW-LOG
+                HR-001 first hostile review, CHANGELOG session-2 entries
+Branch/PR:      feat/PH-00-quality-gates -> PR #4; contents:
+                PH-00-02 backlog B, PH-00-03 finished, PH-00-04 J-2
+                emulator job, PH-00-05, PH-00-06, PH-00-07, PH-01-01
+                design tokens, plus docs (D-210/D-211, REVIEW-LOG,
+                CHANGELOG, handoffs).
+                Commit count: git rev-list --count main..HEAD = 15
+                (b912eb3..bbbd6d5, one per task per SOP).
+Last green CI:  run 46418830451 - ALL FOUR jobs green including J-2
+                emulator (the instrumented proof now exists; smoke test
+                package assertion passed on API 34 x86_64).
+                Earlier same-branch runs: 46414538925 (docs), 46414538885
+                (J-1/J-2-static/J-3-J-4 green; emulator failed twice:
+                no-KVM -> udev rule; then missing runner classes ->
+                runner/rules/ext-junit deps + smoke test).
+Next tasks:     1) merge PR #4 (all green; branch protection unavailable
+                on free plan - merge only after green CI, note kept)
+                2) PH-01-02 glass component (blur path + tonal path +
+                cost guard per DESIGN-SYSTEM.md §6) on a fresh branch,
+                then PH-01-03 components
+                3) hostile review after ~15 commits (HR-002 = PR #4
+                merge review, reading the actual diff)
+Decisions made: D-210 (AGP 8.13.2 pins BOM/Hilt), D-211 (AGP 9 task),
+                Maven Central via aliyun mirror in sandbox only (429),
+                KVM udev rule for J-2, emulator-runner inputs ram-size/
+                heap-size naming
+Open gaps:      1) sandbox has no KVM - all emulator/device claims stay
+                Unverified/emulator-labelled
+                2) coverage gate is vacuously green until :core-domain/
+                :core-data etc. gain code (§9 binds then)
+                3) StrictMode platform-policy proof awaits the emulator
+                job (JVM contract test only)
+                4) string literals in app source externalise at PH-01
+                (review issue I-001)
+Traps:          mavenCentral 429s the sandbox (use aliyun mirror);
+                lintDebug reports stale XML without --rerun-tasks;
+                ktlint multiline chains = every dot on own line; detekt
+                MagicNumber needs const or documented @Suppress; doccheck
+                id-gate requires | D-nnn | table rows (not ### headings);
+                doccheck marker-gate scans docs/*.md too - quote markers
+                as prose, never literals; ext-junit latest is 1.3.0
+State of build: GREEN - check + assembleDebug local (single worker,
+                whole-project daemon OOMs at 2 CPU/4 GB); PR #4 pending
+                final emulator job
+```
+
+---
+
+## Session 3 — hardening items (user-directed)
+
+- **Item 1 (mirror + verification metadata) — DONE, commit 965e55a:**
+  `settings.gradle.kts` resolves from `google()` + `mavenCentral()` only;
+  `git grep aliyun` over tracked files returns nothing. The sandbox's
+  429 workaround moved to an **untracked**
+  `~/.gradle/init.d/mirror-for-sandbox.init.gradle` (env-gated
+  `KOSHA_SANDBOX_MIRROR=1`, URL *swap* not repo-add so
+  FAIL_ON_PROJECT_REPOS stays intact). Trap: the aliyun mirror began
+  returning 502 for the KSP plugin pom; the sandbox init now points at
+  the huaweicloud mirror (probed 200 for KSP pom + nativeruntime jar).
+  `gradle/verification-metadata.xml` added: **1206 sha256 checksums**
+  generated against the pinned set resolved from Central
+  (`--write-verification-metadata sha256`), trap fixed: XML comments may
+  not contain `--` (my annotation did; `--write-...` itself is illegal in
+  a comment). **Gate proven:** corrupting one checksum failed
+  `:app:assembleDebug` with `Dependency verification failed ... One
+  artifact failed verification: activity-1.11.0.aar (androidx.activity)` —
+  restored, BUILD SUCCESSFUL.
+- **Item 2 (coverage gate) — DONE, commit 2ef0106:** a §9 module with
+  Kotlin main sources but no report data now FAILs
+  (`NO REPORT DATA but core-domain has Kotlin sources -> FAIL`); the
+  not-built exemption applies only to sourceless modules. Fail-proof:
+  a synthetic Kotlin source in the gated module + an empty XML report → exit 1;
+  source removed → exit 0.
+- **Item 3 (redo fail-first evidence) — DONE:**
+  - StrictMode: broke `deathOnDiskAndNetwork=true→false` →
+    `AssertionError: death on disk/network is the spec` in
+    `policy enables death penalty for all specified detections`; restored
+    → 3/3.
+  - PH-00-07 fixtures: broke determinism (`createdAt=System.currentTimeMillis()`)
+    → `expected:<[NoteFixture(id=id-1, ...)]` in `a fixture generates 1000
+    items deterministically` (both tests failed); restored → 3/3.
+- **Item 4 (GIT_ASKPASS) — DONE:** pushes now use
+  `GIT_ASKPASS=~/.kosha-bin/git-askpass-kosha` (700, outside the repo):
+  the token is read from the token file at call time and echoed to git's
+  stdin; it never appears in a URL, argv, or `.git/config`
+  (`git config --get-regexp http|credential|url` is empty).
+- **Item 5 (dependabot) — DONE, commit 228d020:** `.github/dependabot.yml`
+  for gradle (weekly, compose/hilt grouped per D-210, AGP ignored per
+  D-211), github-actions (weekly, SHA pins), pip (monthly),
+  npm (monthly, /tools). YAML validated locally; GitHub parses it on its
+  next cycle.
