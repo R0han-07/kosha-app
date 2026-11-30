@@ -284,3 +284,48 @@ State of build: GREEN - check + assembleDebug local (single worker,
                 whole-project daemon OOMs at 2 CPU/4 GB); PR #4 pending
                 final emulator job
 ```
+
+---
+
+## Session 3 — hardening items (user-directed)
+
+- **Item 1 (mirror + verification metadata) — DONE, commit 965e55a:**
+  `settings.gradle.kts` resolves from `google()` + `mavenCentral()` only;
+  `git grep aliyun` over tracked files returns nothing. The sandbox's
+  429 workaround moved to an **untracked**
+  `~/.gradle/init.d/mirror-for-sandbox.init.gradle` (env-gated
+  `KOSHA_SANDBOX_MIRROR=1`, URL *swap* not repo-add so
+  FAIL_ON_PROJECT_REPOS stays intact). Trap: the aliyun mirror began
+  returning 502 for the KSP plugin pom; the sandbox init now points at
+  the huaweicloud mirror (probed 200 for KSP pom + nativeruntime jar).
+  `gradle/verification-metadata.xml` added: **1206 sha256 checksums**
+  generated against the pinned set resolved from Central
+  (`--write-verification-metadata sha256`), trap fixed: XML comments may
+  not contain `--` (my annotation did; `--write-...` itself is illegal in
+  a comment). **Gate proven:** corrupting one checksum failed
+  `:app:assembleDebug` with `Dependency verification failed ... One
+  artifact failed verification: activity-1.11.0.aar (androidx.activity)` —
+  restored, BUILD SUCCESSFUL.
+- **Item 2 (coverage gate) — DONE, commit 2ef0106:** a §9 module with
+  Kotlin main sources but no report data now FAILs
+  (`NO REPORT DATA but core-domain has Kotlin sources -> FAIL`); the
+  not-built exemption applies only to sourceless modules. Fail-proof:
+  placeholder source + empty XML → exit 1; source removed → exit 0.
+- **Item 3 (redo fail-first evidence) — DONE:**
+  - StrictMode: broke `deathOnDiskAndNetwork=true→false` →
+    `AssertionError: death on disk/network is the spec` in
+    `policy enables death penalty for all specified detections`; restored
+    → 3/3.
+  - PH-00-07 fixtures: broke determinism (`createdAt=System.currentTimeMillis()`)
+    → `expected:<[NoteFixture(id=id-1, ...)]` in `a fixture generates 1000
+    items deterministically` (both tests failed); restored → 3/3.
+- **Item 4 (GIT_ASKPASS) — DONE:** pushes now use
+  `GIT_ASKPASS=~/.kosha-bin/git-askpass-kosha` (700, outside the repo):
+  the token is read from the token file at call time and echoed to git's
+  stdin; it never appears in a URL, argv, or `.git/config`
+  (`git config --get-regexp http|credential|url` is empty).
+- **Item 5 (dependabot) — DONE, commit 228d020:** `.github/dependabot.yml`
+  for gradle (weekly, compose/hilt grouped per D-210, AGP ignored per
+  D-211), github-actions (weekly, SHA pins), pip (monthly),
+  npm (monthly, /tools). YAML validated locally; GitHub parses it on its
+  next cycle.
