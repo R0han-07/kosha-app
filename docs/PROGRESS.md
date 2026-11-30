@@ -107,3 +107,24 @@
   thresholds (TESTING.md §9 gates) are not yet wired; StrictMode in debug
   (penaltyDeath) awaits the Application onCreate code — all belong to the
   remainder of PH-00-03, next session.
+
+---
+
+## Session handoff (SOP.md §7)
+
+```
+Completed:      PH-00-01 (17-module skeleton, PR#1 b2af2f9),
+                PH-00-02 (Hilt 2.57.2/KSP/Compose wiring, PR#2 8ff47b8),
+                PH-00-03 partial (detekt+ktlint gates proven, PR#3 b912eb3),
+                CI workflow J-1..J-4 green (run 46393288967)
+Next:           finish PH-00-03: Android lint per-module, JaCoCo coverage
+                thresholds (TESTING.md §9), StrictMode penaltyDeath in debug
+Decisions made: none new requiring D-nnn (Hilt/BOM pins are version
+                constraints from official metadata, recorded in
+                libs.versions.toml comments + CHANGELOG)
+Open gaps:      1) no emulator/device in sandbox (launch proof + L3/L5
+                tests + D-176..186 measurements impossible here)
+                2) branch-protection API 403 on private free repos
+                3) PH-00-05..07 not started
+State of build: GREEN - ./gradlew check + assembleDebug pass; CI green
+```
