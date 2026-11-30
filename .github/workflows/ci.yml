@@ -6,6 +6,8 @@ name: "CI — Kosha build gates"
 # 2026-11-30 by resolving refs/tags/vN on each repository.
 
 on:
+  schedule:
+    - cron: "0 3 * * *"  # nightly 03:00 UTC — J-2 emulator job runs here to save PR minutes
   push:
     branches: ["main"]
   pull_request:
@@ -146,3 +148,42 @@ jobs:
           path: |
             **/build/reports/
           retention-days: 7
+
+  # J-2 instrumented job (PH-00-04). Nightly-scheduled to save free-tier
+  # minutes (workflow_dispatch gives a manual trigger). Emulator-measured
+  # numbers are labelled "emulator", never "device".
+  emulator:
+    name: "J-2 instrumented tests (emulator)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: "Checkout"
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: "Set up JDK"
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: "temurin"
+          java-version: "17"
+      - name: "AVD cache"
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-34-default
+      - name: "Run instrumented tests on emulator (API 34, emulator-labelled)"
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          target: "default"
+          arch: x86_64
+          profile: Nexus 6
+          cores: 2
+          ram: 4096
+          heap: 512
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: |
+            ./gradlew :app:connectedDebugAndroidTest --stacktrace
