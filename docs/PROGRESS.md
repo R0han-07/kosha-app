@@ -225,3 +225,56 @@ State of build: GREEN - ./gradlew check + assembleDebug pass; CI green
   hits a ktlint class-signature parse quirk; switched to a `@Provides`
   module (cleaner DI style anyway). Imports must be lexicographically
   ordered; `@Module` objects need `@InstallIn` — Hilt's KSP check caught it.
+
+---
+
+## Session handoff (SOP.md §7) — session 2 (final)
+
+```
+Completed:      PH-00-03 finished (detekt/ktlint re-proofs with dedicated
+                plants, Android lint gate + LINT-TRIAGE, JaCoCo §9 gate,
+                StrictMode + test), PH-00-02 real Hilt graph test,
+                PH-00-05 core-common, PH-00-06 44 routes (TC-NAV-09),
+                PH-00-07 fixtures, PH-01-01 design tokens (ddbaec3,
+                NOT in PR #4 - lands with PH-01 group),
+                D-210/D-211 decisions, LICENSES §4a ledger, REVIEW-LOG
+                HR-001 first hostile review, CHANGELOG session-2 entries
+Branch/PR:      feat/PH-00-quality-gates -> PR #4, 8 commits b912eb3..92dbab0
+Last green CI:  run 46414538925 (docs gates) + 46416563447; main matrix
+                46414538885: J-1/J-2-static/J-3-J-4 green, emulator job
+                fixed twice (KVM udev rule; runner/rules/ext-junit deps
+                + smoke test) - final verification run 46418830451:
+                3/4 jobs green as of handoff, emulator job in progress.
+                NEXT SESSION: check its conclusion before merging PR #4.
+Next tasks:     1) observe run 46418830451 emulator job -> if green,
+                merge PR #4 (branch protection unavailable on free plan;
+                merge only after green CI), record run IDs here
+                2) push PH-01-01 (already committed on this branch:
+                cherry-pick ddbaec3 to a fresh PH-01 branch or continue
+                here after merge) then PH-01-02 glass component (blur
+                path + tonal path + cost guard per DESIGN-SYSTEM.md §6)
+                3) hostile review after ~15 commits (HR-002 = PR #4
+                merge review)
+Decisions made: D-210 (AGP 8.13.2 pins BOM/Hilt), D-211 (AGP 9 task),
+                Maven Central via aliyun mirror in sandbox only (429),
+                KVM udev rule for J-2, emulator-runner inputs ram-size/
+                heap-size naming
+Open gaps:      1) sandbox has no KVM - all emulator/device claims stay
+                Unverified/emulator-labelled
+                2) coverage gate is vacuously green until :core-domain/
+                :core-data etc. gain code (§9 binds then)
+                3) StrictMode platform-policy proof awaits the emulator
+                job (JVM contract test only)
+                4) string literals in app source externalise at PH-01
+                (review issue I-001)
+Traps:          mavenCentral 429s the sandbox (use aliyun mirror);
+                lintDebug reports stale XML without --rerun-tasks;
+                ktlint multiline chains = every dot on own line; detekt
+                MagicNumber needs const or documented @Suppress; doccheck
+                id-gate requires | D-nnn | table rows (not ### headings);
+                doccheck marker-gate scans docs/*.md too - quote markers
+                as prose, never literals; ext-junit latest is 1.3.0
+State of build: GREEN - check + assembleDebug local (single worker,
+                whole-project daemon OOMs at 2 CPU/4 GB); PR #4 pending
+                final emulator job
+```
