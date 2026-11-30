@@ -1,0 +1,21 @@
+# Detekt configuration (PH-00-03). Deliberately near-default: the project's
+# real style gates live in AGENT.md HR-12/13 and the CI forbidden-marker
+# scan. Only rules that would contradict the doc suite are adjusted.
+build:
+  maxIssues: 0
+
+complexity:
+  active: true
+
+style:
+  active: true
+  # Docs quote prose with long lines in KDoc; formatting is ktlint's job.
+  MaxLineLength:
+    active: false
+
+naming:
+  active: true
+  # Compose previews and test backtick names are idiomatic.
+  FunctionNaming:
+    active: true
+    ignoreAnnotated: ['Preview', 'Composable', 'Test']
