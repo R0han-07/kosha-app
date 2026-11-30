@@ -22,6 +22,10 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    buildFeatures {
+        buildConfig = true
+    }
+
     buildTypes {
         debug {
             enableAndroidTestCoverage = true
@@ -51,10 +55,11 @@ tasks.register("jacocoTestReport", JacocoReport::class) {
         html.required.set(true)
         csv.required.set(false)
     }
-    val execFiles = files(
-        fileTree(layout.buildDirectory.dir("outputs/unit_test_code_coverage/debugUnitTest")).include("*.exec"),
-        fileTree(layout.buildDirectory.dir("outputs/unit_test_code_coverage/releaseUnitTest")).include("*.exec"),
-    )
+    val execFiles =
+        files(
+            fileTree(layout.buildDirectory.dir("outputs/unit_test_code_coverage/debugUnitTest")).include("*.exec"),
+            fileTree(layout.buildDirectory.dir("outputs/unit_test_code_coverage/releaseUnitTest")).include("*.exec"),
+        )
     executionData.setFrom(execFiles.filter { it.exists() })
     sourceDirectories.setFrom(files("src/main/kotlin"))
     classDirectories.setFrom(

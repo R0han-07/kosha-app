@@ -181,3 +181,19 @@ State of build: GREEN - ./gradlew check + assembleDebug pass; CI green
   and has **no §9 threshold**; §9 gates real logic modules. Coverage is a
   floor, not a goal (§9 rule verbatim).
 - **Next:** StrictMode + installed-policy test.
+
+## PH-00-03 StrictMode (session 2)
+
+- **Status:** DONE (code + JVM contract test); platform-policy proof needs
+  the emulator job (listed unproven)
+- `StrictModeInstaller` (`app/diagnostics`): debug policy = penaltyDeath +
+  disk reads/writes + network + leaked closables + leaked SQLite +
+  leaked registrations (API 29+); double-install refused via `error()`.
+  `KoshaApplication` installs it only when `BuildConfig.DEBUG`
+  (buildFeatures.buildConfig=true added; AGP 8.13 defaults it off).
+- **Test-first:** test written before class (compile error
+  `Unresolved reference StrictModeInstaller` captured) → passing
+  `tests="3" failures="0"`.
+- **Traps recorded:** ktlint chain-wrapping (every dot on its own line in a
+  multiline chain) and detekt MagicNumber/UseCheckOrError both fired on this
+  small file — the gates work; fixed by named constant + `error()`.
