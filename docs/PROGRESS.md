@@ -310,7 +310,8 @@ State of build: GREEN - check + assembleDebug local (single worker,
   Kotlin main sources but no report data now FAILs
   (`NO REPORT DATA but core-domain has Kotlin sources -> FAIL`); the
   not-built exemption applies only to sourceless modules. Fail-proof:
-  placeholder source + empty XML → exit 1; source removed → exit 0.
+  a synthetic Kotlin source in the gated module + an empty XML report → exit 1;
+  source removed → exit 0.
 - **Item 3 (redo fail-first evidence) — DONE:**
   - StrictMode: broke `deathOnDiskAndNetwork=true→false` →
     `AssertionError: death on disk/network is the spec` in
