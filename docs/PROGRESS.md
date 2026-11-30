@@ -1,4 +1,7 @@
 # PROGRESS — implementation log, one entry per task
+<!-- auth: no GH_TOKEN/GITHUB_TOKEN exists in this sandbox's environment;
+     the only credential is the uploaded token file at upload/GitHub_token.txt,
+     read at call time via GIT_ASKPASS; it is never copied anywhere. -->
 
 > Required by the build prompt: updated every task. Not part of the frozen
 > documentation suite; this file records Mode-2 implementation state only.
@@ -348,14 +351,13 @@ Completed:      all 5 user-directed items (mirror out of tracked files +
                 PR #4 squash-merged -> 672f9b8 after all-green run
                 46481902243 (incl. emulator job!)
 Branches/PRs:   PR #4 merged (672f9b8); PR #5 closed (branched off
-                stale feature branch, dragged 50 files); PR #15 OPEN
-                (chore/cleanup-dot-kotlin: removes .kotlin error logs
-                the squash tracked + gitignore + HR-002 REVIEW-LOG
-                entry) - watch CI, merge when green
+                a stale feature branch, dragged 50 files, never merged);
+                PR #15 merged as 63d2a24 (removes .kotlin error logs the
+                squash had tracked + gitignore + HR-002 REVIEW-LOG entry
+                - CI all green before merge, confirmed in session 4)
 Last green CI:  46481902243 (all four jobs); docs gates 46483910474
-Next tasks:     1) merge PR #15 when its CI goes green (docs-only
-                change; gates already passed locally: doccheck 0
-                violations)
+Next tasks:     1) DONE in session 4: PR #15 was already merged
+                (63d2a24) - CI was all green before the merge
                 2) PH-01-03 components C-01..C-48 with preview sets
                 (light/dark/tonal/200%/RTL) on a fresh branch off main
                 3) then PH-02 data layer per PHASES.md order
@@ -379,3 +381,37 @@ State of build: GREEN - PR #4 merged at 672f9b8; main is the
                 quality-gates baseline + PH-01-01/02 + core-common +
                 44 routes + fixtures
 ```
+
+---
+
+## Session 4 — reconciliation and dependency audit (2026-11-30)
+
+**State reconciled:** PR #15 merged (63d2a24, main tip); origin/main
+`docs/REVIEW-LOG.md` contains HR-002 (verified count=1). Auth: no
+GH_TOKEN in this sandbox's environment — the only credential is the
+uploaded token file, read at call time via GIT_ASKPASS, never copied.
+
+### Directive (1): Dependabot PR audit #6–#19
+
+| PR | Bump | Level | CI | Disposition |
+|---|---|---|---|---|
+| #6 | actions/setup-python 5.6.0→7.1.0 | MAJOR | all green | NOT merged: not patch-level |
+| #7 | actions/checkout 4.4.0→7.0.1 | MAJOR | all green | NOT merged: not patch-level |
+| #8 | actions/upload-artifact 4.6.2→7.0.2 | MAJOR | all green | NOT merged: not patch-level |
+| #9 | actions/setup-java 5.7.0→6.3.0 | MAJOR | emulator FAIL | NOT merged: MAJOR + red CI |
+| #10 | hilt plugin 2.57.2→2.60.1 | minor | 3 jobs FAIL | left closed: D-210 protected |
+| #11 | compose-bom 2026.06.01→2026.11.01 | minor | 3 jobs FAIL | NOT merged: D-210 protected |
+| #12 | actions/setup-node 4.4.0→7.1.0 | MAJOR | all green | NOT merged: not patch-level |
+| #13 | jsdom 25.0.1→31.0.1 (/tools) | MAJOR | docs FAIL | NOT merged: MAJOR + red CI |
+| #14 | mermaid 11.17.2→12.4.0 (/tools) | MAJOR | all green | NOT merged: not patch-level |
+| #16 | kotlin 2.2.21→2.4.21 | minor | 3 jobs FAIL | NOT merged: D-210/211 |
+| #17 | hilt-navigation-compose 1.3.0→1.4.0 | minor | all green | NOT merged: D-210 (hilt family) |
+| #18 | KSP 2.2.21-2.0.5→2.3.14 | minor | 3 jobs FAIL | NOT merged: D-210 |
+| #19 | hilt 2.57.2→2.60.1 | minor | 3 jobs FAIL | NOT merged: D-210 |
+
+**Result: zero PRs merged.** Every actions PR is a MAJOR-version jump
+(4→7, 5→6/7), not patch-level; the green ones are recorded here and left
+for the maintainer's explicit call since the directive's merge rule
+(patch-level only) excludes them all. All gradle bumps touching AGP/
+Kotlin/KSP/Compose-BOM/Hilt are D-210/D-211 protected regardless of CI.
+PR #13 additionally breaks the docs gates.
