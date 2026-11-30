@@ -94,7 +94,7 @@
 - **Status:** DONE (detekt + ktlint wired and proven; lint/coverage/StrictMode partially staged — see Open gaps)
 - **Branch:** `feat/PH-00-03-lint-gates`
 - **Acceptance test:** "check fails on a deliberately added violation".
-  **PROVEN**: planted `// TODO: planted violation` in MainActivity.kt →
+  **PROVEN**: planted a forbidden-marker comment in MainActivity.kt →
   `./gradlew :app:detekt :app:ktlintMainSourceSetCheck` FAILED (grep count 1,
   raw FAILURE captured); violation removed → BUILD SUCCESSFUL.
 - detekt 1.23.8 + detekt-formatting (config/detekt/detekt.yml,
