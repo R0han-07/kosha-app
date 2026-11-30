@@ -415,3 +415,18 @@ for the maintainer's explicit call since the directive's merge rule
 (patch-level only) excludes them all. All gradle bumps touching AGP/
 Kotlin/KSP/Compose-BOM/Hilt are D-210/D-211 protected regardless of CI.
 PR #13 additionally breaks the docs gates.
+
+### Directive (2): .kotlin logs history inspection
+
+The 4 committed `.kotlin/errors/*.log` files (and the one `.salive`
+session file) existed in commits 6cc2216..672f9b8 and were removed at
+abf298b/63d2a24. Extracted every blob from history and grepped:
+
+- **secrets:** every `token` hit is `GlassToken`/`GlassPath` code-IR
+  dump text; the tight credential patterns (`ghp_`, `github_pat_`,
+  40-hex) return **zero matches**.
+- **home paths:** `/home/`, `/Users/`, `zuser` — **zero matches**.
+
+Contents are Kotlin compiler IR dumps of the GlassSurface backend
+failure. No secrets, no home paths; removal at 63d2a24 was hygiene, not
+leak remediation.
