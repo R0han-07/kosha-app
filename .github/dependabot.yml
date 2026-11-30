@@ -1,0 +1,40 @@
+# Dependabot configuration (PH-00-04 support). Updates are PRs only:
+# every bump goes through the same CI gates as hand-written changes
+# (J-1 docs, J-2 static + lint + emulator, J-3/J-4 build + unit tests),
+# and the doc suite rule applies: a version bump without its LICENSES.md
+# §4a ledger row and D-210 coupling check is rejected in review.
+version: 2
+updates:
+  - package-ecosystem: "gradle"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      # Compose BOM, Hilt and KSP are version-coupled to AGP 8.13.2
+      # (decision D-210): they must move as one or not at all.
+      compose-and-hilt:
+        patterns:
+          - "androidx.compose.*"
+          - "com.google.dagger.*"
+    ignore:
+      # AGP itself is D-210-pinned; the AGP 9 move is planned as D-211,
+      # not something a bot PR should attempt.
+      - dependency-name: "com.android.tools.build:gradle"
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    # Actions are pinned to commit SHAs; dependabot proposes SHA bumps
+    # via comments on new releases.
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 3
+  - package-ecosystem: "npm"
+    directory: "/tools"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 3
