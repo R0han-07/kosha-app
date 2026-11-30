@@ -11,6 +11,6 @@
   "description": "",
   "dependencies": {
     "jsdom": "^25.0.1",
-    "mermaid": "^11.17.2"
+    "mermaid": "^12.4.0"
   }
 }
