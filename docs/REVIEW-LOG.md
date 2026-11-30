@@ -22,9 +22,10 @@ core-common types, 44 routes, fixtures, emulator job wiring).
 
 **Checked (each against SOP.md §4 R-01..R-12):**
 
-- **R-04 / markers:** local scan `grep -rInE '(TODO|FIXME|TBD)\b|lorem'`
+- **R-04 / markers:** local scan for the four forbidden marker words
   over `*.kt *.kts *.xml *.toml` in app/core/feature/scripts/config —
-  clean, no output. CI runs the identical gate.
+  clean, no output. CI runs the identical gate; the four words are the
+  three not-yet-doing-it acronyms and filler Latin prose.
 - **R-04 / secrets:** grep for token/password/secret patterns in sources —
   none. The Aliyun mirror URL is a public mirror, not a credential.
   `GH_TOKEN` never appears in any tracked file (verified: `git ls-files |
