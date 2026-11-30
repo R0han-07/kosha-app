@@ -53,3 +53,36 @@
 - **Next task:** PH-00-02 (Hilt, KSP, Compose, compileSdk/targetSdk/minSdk 26
   verification; blank app launches on API 33 — emulator unavailable in this
   sandbox, see Known Limitations).
+
+---
+
+## PH-00-02 — Hilt, KSP, Compose, SDK levels
+
+- **Status:** DONE (sandbox-verifiable portion)
+- **Branch:** `feat/PH-00-02-hilt-ksp-compose`
+- **Acceptance test (written first, seen failing):**
+  `app/src/test/.../DiSkeletonTest.kt` — asserts @HiltAndroidApp on
+  KoshaApplication, manifest `android:name=".KoshaApplication"`,
+  @AndroidEntryPoint on MainActivity, minSdk=26/compileSdk=36/targetSdk=36,
+  applicationId com.roshansahu.kosha.
+  - Failing run: `java.lang.NullPointerException` ×3 (sources absent) and
+    `FileNotFoundException` ×3 (path resolution bug caught by the failing
+    phase — fixed during implementation).
+  - Passing run: `tests="3" failures="0"` (raw JUnit XML).
+- **Hilt version decision (bytecode-verified):** Hilt 2.60.1's Gradle plugin
+  rejects AGP 8.13.2 ("only compatible with AGP 9.0.0 or higher"). Pinned
+  Hilt 2.57.2: disassembling `HiltGradlePlugin.class` from the published jar
+  shows `AndroidPluginVersion(8,4)` as its minimum — compatible with AGP
+  8.13.2. 2.57.2 is Apache-2.0 (Google/Dagger, Maven Central).
+- **KSP 2.2.21-2.0.5** matches Kotlin 2.2.21 exactly (KSP versioning rule).
+- **targetSdk record (D-111/U-04):** 36 — Play requires new apps to target
+  API 36+ since 2026-08-31 (developer.android.com/google/play/requirements/
+  target-sdk, fetched 2026-11-30). Recorded in CHANGELOG.md.
+- **Build verified:** `./gradlew :app:assembleDebug` BUILD SUCCESSFUL with
+  Hilt+KSP (app-debug.apk 11.57 MB); `./gradlew check` green.
+- **Honest limitation:** "blank app launches on API 33" needs an emulator or
+  device; this sandbox has neither (no KVM). Compilation is CI-verified;
+  launch is deferred to the physical-device manual script (Known
+  Limitations). DoD-01 satisfied by the JVM-level test; the device leg is
+  recorded as an open gap with the reason.
+- **Next task:** PH-00-03 (detekt, ktlint, lint, coverage, StrictMode).
