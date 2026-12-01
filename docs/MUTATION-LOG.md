@@ -15,6 +15,7 @@ here as the durable record.
 | 5 | DestructiveConfirmModel (C-20) | hold never resets on early release (release() no-op) | ActionComponentsStatesTest: `destructive hold resets when released early` | KILLED |
 | 5 | MenuGeometry width cap (C-22) | 280 dp cap removed (width grows unbounded) | ActionComponentsStatesTest: `menu width grows with item count but is capped` | KILLED |
 | 5 | LinearProgressModel (C-30) | 0-100 clamp removed (out-of-range fractions pass through) | StatusComponentsStatesTest: `determinate progress clamps to 0-100` | KILLED |
+=======
 
 ## Method
 
