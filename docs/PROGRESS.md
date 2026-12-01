@@ -430,3 +430,63 @@ abf298b/63d2a24. Extracted every blob from history and grepped:
 Contents are Kotlin compiler IR dumps of the GlassSurface backend
 failure. No secrets, no home paths; removal at 63d2a24 was hygiene, not
 leak remediation.
+## Session 4 — PH-01-03 component library begins (slices 1–2)
+
+- **Slice 1 (C-01..C-08, commit 6ad42ff):** state models test-first
+  (8 tests red → green) + composables (KoshaTopAppBar with DS-G-BAR
+  glass on SCROLLED, KoshaNavItem+badge, KoshaListRow with locked
+  semantics, KoshaSwipeBackground armed/fired semantics) + the five-axis
+  preview set (light/dark/RTL/200%/dark+200%). I-001 started:
+  strings.xml + MainActivity externalised. 2 mutants killed.
+- **Slice 2 (C-09..C-16, commit 4c6eec5):** 11 more tests red → green
+  (chip/FAB/segmented/field/checkbox-tri-state/switch/slider-snap),
+  composables for chip/segmented/textfield/slider-value, previews.
+  2 more mutants killed (4 total this session).
+- **PR #21** carries both slices (16 of 48 components); PR #20 carries
+  the four hardening items. All gates green locally on every commit.
+
+### Session 4 handoff (SOP.md §7) — final
+
+```
+Completed:      directive items 1-4 (PR #20: dependabot audit - zero
+                mergeable, all actions bumps are MAJOR and D-210/211
+                protects every gradle one; .kotlin history clean of
+                secrets/home paths; 8 hand-injected checksums all
+                re-resolved locally with identical sha256s, none
+                removable; regen-verification-metadata workflow with
+                tag-verified action SHAs; auth note in first line),
+                PH-01-03 slices 1-2 (C-01..C-16, 19 tests, 4 mutants
+                killed, previews on 5 axes, I-001 started)
+Branches/PRs:   PR #20 open (session-4 hardening, CI running);
+                PR #21 open (C-01..C-16, all local gates green);
+                PRs #6-#19 dependabot, audited, NONE merged (see table)
+Last green CI:  docs gates 46483910474; main CI run on PR #20 pending
+                at handoff - check before merge
+Next tasks:     1) merge PR #20 and PR #21 when their CI goes green
+                2) PH-01-03 slices 3-6: C-17..C-48 (buttons, menus,
+                sheets/dialogs, feedback, states, reader components)
+                same pattern (~8 components per PR, test-first,
+                previews, mutation spot-checks)
+                3) HR-003 hostile review over the actual code diff at
+                the end of PH-01 (include slices 1-6 + PH-01-01/02)
+Open gaps:      1) sandbox has no KVM; emulator claims stay
+                emulator-labelled/Unverified locally (CI proves them)
+                2) I-001 incomplete: only app_name externalised so far;
+                each component PR must add its strings
+                3) coverage gate vacuously green until :core-domain
+                etc. gain code (§9 binds then)
+Traps:          verification-metadata cannot be generated for CI-only
+                configs from this sandbox (regen workflow added; run it
+                on a runner); XML comments forbid double hyphens;
+                aliyun mirror 502s the KSP pom (huaweicloud works);
+                .kotlin error logs must never be committed;
+                ktlint: @file: annotations go BEFORE the package line,
+                Modifier factories must be Modifier extensions using
+                the receiver, composables' LongParameterList threshold 8
+                documented in detekt.yml; 'modifier =' chains want
+                continuation indent +4 (extract Modifier extension
+                helpers instead of nesting)
+State of build: GREEN locally on every commit; PRs #20/#21 await CI
+```
+
+CONTINUE: next task = PH-01-03
