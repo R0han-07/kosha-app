@@ -7,6 +7,18 @@
 # androidTest unified test platform), so hand-injected checksums were
 # needed; on the runner the write-verification-metadata run covers
 # everything in one pass.
+#
+# SECURITY POSTURE (directive item 2, session 5):
+# - permissions are scoped PER JOB (contents: write for the branch push,
+#   pull-requests: write for the PR), with a job-level default of
+#   contents: read for everything else.
+# - The opened PR is NEVER auto-merged. GITHUB_TOKEN-created PRs do not
+#   trigger CI workflows (GitHub blocks the recursive-workflow loop), so
+#   the PR diff is verified by a HUMAN reviewer who runs
+#   ./gradlew :app:assembleDebug locally on the PR head: dependency
+#   verification itself is the check - the build only passes if every
+#   sha256 in the regenerated file matches what the runner resolved.
+# - After human merge, the next CI run on main re-verifies the whole set.
 name: Regenerate verification metadata
 
 on:
@@ -17,14 +29,18 @@ on:
         required: false
         default: "routine refresh"
 
+# job-level scopes only (no workflow-wide write); see SECURITY POSTURE above.
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
   regenerate:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      # only this job may write: branch push + PR creation.
+      contents: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -75,6 +91,12 @@ jobs:
           PR_BODY="Regenerated on a CI runner so every configuration that
           actually resolves (buildscript classpath, lint toolchain,
           androidTest unified test platform) is covered in one pass.
-          Note: ${{ github.event.inputs.note }}"
+          Note: ${{ github.event.inputs.note }}
+
+          HUMAN REVIEW REQUIRED - never auto-merge this PR. CI does not run
+          on GITHUB_TOKEN-created PRs (GitHub blocks the loop); verify by
+          checking out this head and running ./gradlew :app:assembleDebug:
+          dependency verification itself is the check - the build passes
+          only if every sha256 here matches what the runner resolved."
           gh pr create --title "chore(deps): regenerate verification metadata (runner-generated)" \
             --body "$PR_BODY" --base main --head "$BRANCH"
