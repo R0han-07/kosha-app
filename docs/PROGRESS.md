@@ -489,6 +489,7 @@ Traps:          verification-metadata cannot be generated for CI-only
 State of build: GREEN locally on every commit; PRs #20/#21 await CI
 ```
 
+<<<<<<< HEAD
 CONTINUE: next task = PH-01-03
 CONTINUE: next task = PH-01-03
 
@@ -554,4 +555,6 @@ Traps:          Roborazzi: group is io.github.takahirom.roborazzi
                 (bootstrap.sh now rebuilds in one call)
 ```
 
+=======
+>>>>>>> d7a0e0f (docs: session-4 PROGRESS entries + handoff block)
 CONTINUE: next task = PH-01-03
