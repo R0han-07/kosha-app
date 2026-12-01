@@ -34,7 +34,7 @@ private const val SURFACE_LIGHT = 0xFFF7F5F0
  * for screenshots (TC-UI-01/04 parity is judged from these).
  */
 @Composable
-private fun PreviewHost(
+internal fun PreviewHost(
     isDark: Boolean,
     rtl: Boolean = false,
     scale200: Boolean = false,

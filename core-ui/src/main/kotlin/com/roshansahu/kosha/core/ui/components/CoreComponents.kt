@@ -168,7 +168,7 @@ fun KoshaNavItem(
     }
 }
 
-private val Int.dpValue: androidx.compose.ui.unit.Dp
+internal val Int.dpValue: androidx.compose.ui.unit.Dp
     get() = this.dp
 
 /**
