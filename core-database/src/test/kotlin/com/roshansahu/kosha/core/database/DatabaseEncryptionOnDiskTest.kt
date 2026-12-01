@@ -2,14 +2,11 @@ package com.roshansahu.kosha.core.database
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import androidx.room.Room
-import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.After
-import org.junit.Assume.assumeTrue
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -26,7 +23,6 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class DatabaseEncryptionOnDiskTest {
-
     private lateinit var context: Context
     private lateinit var db: KoshaDatabase
     private lateinit var provider: DatabaseKeyProvider
@@ -49,6 +45,9 @@ class DatabaseEncryptionOnDiskTest {
             System.loadLibrary("sqlcipher")
             true
         } catch (t: Throwable) {
+            // Reported as a skip, not a pass (skipped tests surface in
+            // the JUnit XML with the reason; CI treats skips as skip).
+            println("SQLCipher native unavailable: " + t.javaClass.simpleName)
             false
         }
 
@@ -61,32 +60,33 @@ class DatabaseEncryptionOnDiskTest {
     }
 
     @Test
-    fun `raw db file contains no readable note content`() = runBlocking {
-        val dao = db.noteDao()
-        dao.insert(
-            com.roshansahu.kosha.core.database.NoteEntity(
-                title = marker,
-                body = "body-$marker",
-                createdAt = 1L,
-            ),
-        )
-        // Room may not have flushed to disk until checkpoint/close:
-        // close (through Room's close, which checkpoints) then read bytes.
-        db.close()
-        val dbFile = context.getDatabasePath("kosha.db")
-        assertTrue("db file must exist: ${dbFile.absolutePath}", dbFile.exists())
+    fun `raw db file contains no readable note content`() =
+        runBlocking {
+            val dao = db.noteDao()
+            dao.insert(
+                com.roshansahu.kosha.core.database.NoteEntity(
+                    title = marker,
+                    body = "body-$marker",
+                    createdAt = 1L,
+                ),
+            )
+            // Room may not have flushed to disk until checkpoint/close:
+            // close (through Room's close, which checkpoints) then read bytes.
+            db.close()
+            val dbFile = context.getDatabasePath("kosha.db")
+            assertTrue("db file must exist: ${dbFile.absolutePath}", dbFile.exists())
 
-        val raw = dbFile.readBytes()
-        val text = raw.toString(Charsets.ISO_8859_1)
-        assertFalse(
-            "marker text found in raw db file - encryption not effective",
-            text.contains(marker),
-        )
-        assertFalse(
-            "marker body found in raw db file",
-            text.contains("body-$marker"),
-        )
-    }
+            val raw = dbFile.readBytes()
+            val text = raw.toString(Charsets.ISO_8859_1)
+            assertFalse(
+                "marker text found in raw db file - encryption not effective",
+                text.contains(marker),
+            )
+            assertFalse(
+                "marker body found in raw db file",
+                text.contains("body-$marker"),
+            )
+        }
 
     @Test
     fun `wrong passphrase cannot open the encrypted database`() {
@@ -105,9 +105,11 @@ class DatabaseEncryptionOnDiskTest {
 
         val wrongKey = ByteArray(32) { 7.toByte() }
         val wrong = DatabaseFactory.create(context, wrongKey)
-        val error = kotlin.runCatching {
-            runBlocking { wrong.noteDao().observeAll() }
-        }.exceptionOrNull()
+        val error =
+            kotlin
+                .runCatching {
+                    runBlocking { wrong.noteDao().observeAll() }
+                }.exceptionOrNull()
         wrong.close()
         assertTrue(
             "opening with a wrong key must fail, got: $error",

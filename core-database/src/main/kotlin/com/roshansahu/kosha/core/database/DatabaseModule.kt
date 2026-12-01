@@ -16,16 +16,18 @@ import javax.inject.Singleton
 @Module
 @InstallIn(dagger.hilt.components.SingletonComponent::class)
 object DatabaseModule {
+    @Provides
+    @Singleton
+    fun provideKeyProvider(
+        @ApplicationContext context: Context,
+    ): DatabaseKeyProvider = DatabaseKeyProvider(context)
 
     @Provides
     @Singleton
-    fun provideKeyProvider(@ApplicationContext context: Context): DatabaseKeyProvider =
-        DatabaseKeyProvider(context)
-
-    @Provides
-    @Singleton
-    fun provideDatabase(provider: DatabaseKeyProvider): KoshaDatabase =
-        DatabaseFactory.create(context = provider.context, passphrase = provider.passphrase())
+    fun provideDatabase(
+        @ApplicationContext context: Context,
+        provider: DatabaseKeyProvider,
+    ): KoshaDatabase = DatabaseFactory.create(context = context, passphrase = provider.passphrase())
 
     @Provides
     fun provideNoteRepository(db: KoshaDatabase): NoteRepository =

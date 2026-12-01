@@ -10,13 +10,15 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
  * this slice proves the SupportFactory wiring itself.
  */
 object DatabaseFactory {
-
-    fun create(context: Context, passphrase: ByteArray): KoshaDatabase =
-        androidx.room.Room.databaseBuilder(
-            context.applicationContext,
-            KoshaDatabase::class.java,
-            KoshaDatabase.NAME,
-        )
-            .openHelperFactory(SupportOpenHelperFactory(passphrase))
+    fun create(
+        context: Context,
+        passphrase: ByteArray,
+    ): KoshaDatabase =
+        androidx.room.Room
+            .databaseBuilder(
+                context.applicationContext,
+                KoshaDatabase::class.java,
+                KoshaDatabase.NAME,
+            ).openHelperFactory(SupportOpenHelperFactory(passphrase))
             .build()
 }

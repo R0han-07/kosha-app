@@ -39,7 +39,6 @@ class DatabaseKeyProvider(
     private val context: Context,
     private val keyStoreOps: KeyStoreOps = AndroidKeyStoreOps(),
 ) {
-
     private var cached: ByteArray? = null
 
     /** Returns the 32-byte database passphrase, unwrapping it on demand. */
@@ -123,16 +122,17 @@ class DatabaseKeyProvider(
 /** The Keystore seam: Android Keystore in prod, BouncyCastle-backed in JVM tests. */
 interface KeyStoreOps {
     fun containsAlias(alias: String): Boolean
+
     fun deleteAlias(alias: String)
+
     fun secretKey(alias: String): SecretKey
+
     fun generateKey(alias: String): SecretKey
 }
 
 /** Production seam: the Android Keystore (AES-256-GCM wrapping key). */
 class AndroidKeyStoreOps : KeyStoreOps {
-
-    private fun keystore(): KeyStore =
-        KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+    private fun keystore(): KeyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
 
     override fun containsAlias(alias: String): Boolean = keystore().containsAlias(alias)
 
@@ -149,11 +149,12 @@ class AndroidKeyStoreOps : KeyStoreOps {
         if (existing != null) return existing
         val generator = KeyGenerator.getInstance("AES", "AndroidKeyStore")
         generator.init(
-            android.security.keystore.KeyGenParameterSpec.Builder(
-                alias,
-                android.security.keystore.KeyProperties.PURPOSE_ENCRYPT or
-                    android.security.keystore.KeyProperties.PURPOSE_DECRYPT,
-            )
+            android.security.keystore.KeyGenParameterSpec
+                .Builder(
+                    alias,
+                    android.security.keystore.KeyProperties.PURPOSE_ENCRYPT or
+                        android.security.keystore.KeyProperties.PURPOSE_DECRYPT,
+                )
                 // SECURITY.md §5.5(a): false so a device PIN change does
                 // not invalidate the wrapping key (App Lock handles
                 // the credential side).
@@ -176,4 +177,3 @@ class AndroidKeyStoreOps : KeyStoreOps {
 class DatabaseKeyLostException : IllegalStateException("database key lost") {
     val code: String = "ERR-DB-KEY"
 }
-

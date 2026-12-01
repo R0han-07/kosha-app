@@ -18,6 +18,14 @@ style:
   MaxLineLength:
     active: false
 
+formatting:
+  active: true
+  # D-213 (session 8): Indentation is disabled here - ktlint is the
+  # repo's formatting authority and the two rules deadlock on the
+  # ktlint-canonical annotated-constructor/modifier-chain forms.
+  Indentation:
+    active: false
+
 naming:
   active: true
   # Compose previews, composables and test backtick names are idiomatic.

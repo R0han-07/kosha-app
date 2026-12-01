@@ -1,6 +1,5 @@
 package com.roshansahu.kosha.core.database
 
-import java.security.KeyStore
 import java.security.SecureRandom
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -13,14 +12,12 @@ import javax.crypto.SecretKey
  * device.
  */
 class TestKeyStoreOps : KeyStoreOps {
-
-    private val keystore: KeyStore = KeyStore.getInstance("PKCS12").apply { load(null, null) }
-
     companion object {
         // Static like the real Android Keystore: one per JVM/app,
         // shared across provider instances (the app has one provider).
         internal val sharedKeys = mutableMapOf<String, SecretKey>()
     }
+
     private val keys: MutableMap<String, SecretKey> get() = sharedKeys
 
     override fun containsAlias(alias: String): Boolean = keys.containsKey(alias)
@@ -29,8 +26,7 @@ class TestKeyStoreOps : KeyStoreOps {
         keys.remove(alias)
     }
 
-    override fun secretKey(alias: String): SecretKey =
-        keys[alias] ?: throw DatabaseKeyLostException()
+    override fun secretKey(alias: String): SecretKey = keys[alias] ?: throw DatabaseKeyLostException()
 
     override fun generateKey(alias: String): SecretKey {
         keys[alias]?.let { return it }

@@ -22,16 +22,17 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class NoteRepositoryTest {
-
     private lateinit var db: KoshaDatabase
     private lateinit var repository: NoteRepository
 
     @Before
     fun setUp() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        db = Room.inMemoryDatabaseBuilder(context, KoshaDatabase::class.java)
-            .allowMainThreadQueries()
-            .build()
+        db =
+            Room
+                .inMemoryDatabaseBuilder(context, KoshaDatabase::class.java)
+                .allowMainThreadQueries()
+                .build()
         repository = NoteRepository(db.noteDao())
     }
 
@@ -41,33 +42,37 @@ class NoteRepositoryTest {
     }
 
     @Test
-    fun `create persists a note and list returns it`() = runBlocking {
-        val id = repository.create(title = "First note", body = "Body text")
-        assertTrue(id > 0)
+    fun `create persists a note and list returns it`() =
+        runBlocking {
+            val id = repository.create(title = "First note", body = "Body text")
+            assertTrue(id > 0)
 
-        val notes = repository.notes().first()
-        assertEquals(1, notes.size)
-        assertEquals("First note", notes[0].title)
-        assertEquals("Body text", notes[0].body)
-    }
-
-    @Test
-    fun `list starts empty`() = runBlocking {
-        assertEquals(0, repository.notes().first().size)
-    }
+            val notes = repository.notes().first()
+            assertEquals(1, notes.size)
+            assertEquals("First note", notes[0].title)
+            assertEquals("Body text", notes[0].body)
+        }
 
     @Test
-    fun `created notes carry a non-blank id and creation timestamp`() = runBlocking {
-        repository.create(title = "T", body = "B")
-        val note = repository.notes().first().single()
-        assertTrue(note.id > 0)
-        assertTrue(note.createdAt > 0)
-    }
+    fun `list starts empty`() =
+        runBlocking {
+            assertEquals(0, repository.notes().first().size)
+        }
 
     @Test
-    fun `delete removes the note`() = runBlocking {
-        val id = repository.create(title = "Gone", body = "soon")
-        repository.delete(id)
-        assertEquals(0, repository.notes().first().size)
-    }
+    fun `created notes carry a non-blank id and creation timestamp`() =
+        runBlocking {
+            repository.create(title = "T", body = "B")
+            val note = repository.notes().first().single()
+            assertTrue(note.id > 0)
+            assertTrue(note.createdAt > 0)
+        }
+
+    @Test
+    fun `delete removes the note`() =
+        runBlocking {
+            val id = repository.create(title = "Gone", body = "soon")
+            repository.delete(id)
+            assertEquals(0, repository.notes().first().size)
+        }
 }

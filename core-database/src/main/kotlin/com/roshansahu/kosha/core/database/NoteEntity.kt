@@ -25,7 +25,6 @@ data class NoteEntity(
 /** Queries for [NoteEntity]; pinned by [NoteRepositoryTest]. */
 @Dao
 interface NoteDao {
-
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(note: NoteEntity): Long
 

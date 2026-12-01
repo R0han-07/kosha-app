@@ -2,12 +2,9 @@ package com.roshansahu.kosha.core.database
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import java.io.File
-import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -15,6 +12,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.File
 
 /**
  * TC-DB-08 (AF-13.a): the database passphrase comes from a Keystore
@@ -30,7 +28,6 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class DatabaseKeyProviderTest {
-
     private lateinit var context: Context
     private lateinit var provider: DatabaseKeyProvider
 
@@ -93,7 +90,10 @@ class DatabaseKeyProviderTest {
         val passphrase = provider.passphrase()
         val blob = File(context.filesDir, DatabaseKeyProvider.WRAPPED_FILE).readBytes()
         val asString = String(blob, Charsets.ISO_8859_1)
-        assertFalse("blob must not contain the raw master key", asString.contains(String(passphrase, Charsets.ISO_8859_1)))
+        assertFalse(
+            "blob must not contain the raw master key",
+            asString.contains(String(passphrase, Charsets.ISO_8859_1)),
+        )
     }
 
     @Test
@@ -107,9 +107,10 @@ class DatabaseKeyProviderTest {
         // After the alias is gone the next open must throw the loud
         // Database.KeyLost surface (ERR-DB-KEY) — NOT hand back a
         // freshly generated key with an empty database behind it.
-        val error = assertThrows(DatabaseKeyLostException::class.java) {
-            provider.passphrase()
-        }
+        val error =
+            assertThrows(DatabaseKeyLostException::class.java) {
+                provider.passphrase()
+            }
         assertEquals("ERR-DB-KEY", error.code)
     }
 }

@@ -28,7 +28,6 @@ import com.roshansahu.kosha.core.ui.components.ListRowState
  * create + list notes from the REAL database (SCR-05's first breath).
  * Strings are parameters (I-001); the caller passes resources.
  */
-@Suppress("Indentation") // ktlint-canonical modifier chains conflict with detekt-formatting here
 @Composable
 fun LibraryScreen(
     createLabel: String,

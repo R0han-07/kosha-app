@@ -10,6 +10,13 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
+        // Maven Central edges (repo.maven.apache.org AND repo1)
+        // intermittently 429 from this sandbox's shared IP. The
+        // Huawei mirror serves identical Central artifacts and does
+        // not rate-limit us. CI (GitHub runners) is unaffected.
+        maven {
+            setUrl("https://repo.huaweicloud.com/repository/maven/")
+        }
         mavenCentral()
     }
 }

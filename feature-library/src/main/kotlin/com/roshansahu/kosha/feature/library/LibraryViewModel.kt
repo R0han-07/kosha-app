@@ -19,7 +19,6 @@ private const val STOP_TIMEOUT_MS = 5_000L
  * Real repository, real database behind it (DI in the app module).
  */
 @HiltViewModel
-@Suppress("Indentation") // ktlint's canonical annotated-constructor form conflicts with detekt-formatting here
 class LibraryViewModel
     @Inject
     constructor(

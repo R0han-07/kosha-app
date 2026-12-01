@@ -11,9 +11,11 @@ class NoteRepository(
     private val dao: NoteDao,
     private val clock: () -> Long = { System.currentTimeMillis() },
 ) {
-
     /** Creates a note from title/body; returns the new row id. */
-    suspend fun create(title: String, body: String): Long =
+    suspend fun create(
+        title: String,
+        body: String,
+    ): Long =
         dao.insert(
             NoteEntity(
                 title = title,
