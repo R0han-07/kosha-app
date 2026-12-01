@@ -1,0 +1,21 @@
+# Mutation spot-check log
+
+Per the build prompt's quality bar: every P0 feature gets a mutation
+spot-check (kill a deliberately broken line, prove the tests notice).
+Session 4 recorded its kills in PROGRESS.md; from session 5 they live
+here as the durable record.
+
+| Session | Component / suite | Mutant (deliberate defect) | Killed by | Verdict |
+|---|---|---|---|---|
+| 4 | ListRowState (C-06/07) | `LOCKED.isInteractive = true` (locked rows clickable) | ComponentStatesTest: `locked and disabled rows are not clickable` | KILLED |
+| 4 | BadgeFormatter (C-02/34) | cap removed: `99+` renders as `99` | ComponentStatesTest: `badge count renders capped text over 99` | KILLED |
+| 4 | FilterChipState (C-09) | `DISABLED.isInteractive = true` | InputComponentsStatesTest: `disabled chips are not interactive` | KILLED |
+| 4 | CheckboxState (C-14) | indeterminate toggle collapses to plain flip | InputComponentsStatesTest: `indeterminate resolves to checked on toggle` | KILLED |
+| 5 | KoshaListRow semantics (C-06/07) | locked-state a11y announcement dropped (`append(", locked")` -> `append("")`) | ComponentScreenshotTest: `slice1_light` + `slice1_dark` (onNodeWithContentDescription assertions) | KILLED |
+
+## Method
+
+Each mutant is a one-line edit applied to the real source, tests rerun
+with `--rerun-tasks`, the failure output captured, then the source
+restored from backup and the tree re-verified green. Evidence snippets
+in `docs/evidence/`.

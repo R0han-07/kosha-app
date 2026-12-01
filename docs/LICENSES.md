@@ -67,6 +67,7 @@
 | LIB-29 | Gradle, AGP | Apache-2.0 | Compatible (build-time) |
 | LIB-30 | OWASP dependency-check | Apache-2.0 | Compatible (CI) |
 | LIB-31 | gitleaks | MIT | Compatible (CI) |
+| LIB-32 | Roborazzi 1.80.0 (+ compose/junit-rule modules) | Apache-2.0 | Compatible (test-only; licence verified from github.com/takahirom/roborazzi LICENSE, release 1.80.0 of 2026-11-30) |
 
 ## 4a. Ledger — dependencies actually in the build (added through 2026-11-30)
 
