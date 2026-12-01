@@ -555,5 +555,3 @@ Traps:          Roborazzi: group is io.github.takahirom.roborazzi
 ```
 
 
-=======
-CONTINUE: next task = PH-01-03
