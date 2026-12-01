@@ -78,3 +78,21 @@ internal fun Modifier.snackbarModifier(
                 contentDescription = text
             },
         )
+
+internal fun Modifier.textAnnouncement(text: String): Modifier =
+    this
+        .then(Modifier.padding(Spacing.SP_4.dp))
+        .then(
+            Modifier.semantics {
+                contentDescription = text
+            },
+        )
+
+internal fun Modifier.chipAnnouncement(text: String): Modifier =
+    this
+        .then(Modifier.padding(horizontal = Spacing.SP_2.dp))
+        .then(
+            Modifier.semantics {
+                contentDescription = text
+            },
+        )
