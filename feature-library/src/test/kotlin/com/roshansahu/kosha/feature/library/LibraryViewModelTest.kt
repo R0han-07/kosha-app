@@ -1,0 +1,115 @@
+package com.roshansahu.kosha.feature.library
+
+import androidx.arch.core.executor.testing.InstantTaskExecutorRule
+import com.roshansahu.kosha.core.database.NoteEntity
+import com.roshansahu.kosha.core.database.NoteRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+
+/**
+ * PH-02-01 vertical slice (session 6): the library screen's ViewModel,
+ * test-first against a hand-written fake repository (the real Room
+ * path is covered by :core-database NoteRepositoryTest; no new
+ * mocking dependency is added for this).
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class LibraryViewModelTest {
+
+    @get:Rule
+    val instantRule = InstantTaskExecutorRule()
+
+    private val dispatcher = UnconfinedTestDispatcher()
+    private val fake = FakeNoteDao()
+    private val repository = NoteRepository(dao = fake, clock = { 42L })
+    private lateinit var viewModel: LibraryViewModel
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+        viewModel = LibraryViewModel(repository)
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `notes start as an empty list`() {
+        assertEquals(0, viewModel.notes.value.size)
+    }
+
+    @Test
+    fun `createNote persists through the repository`() = runTest(dispatcher) {
+        viewModel.createNote(title = "A note", body = "Its body")
+        assertEquals(1, fake.rows.size)
+        assertEquals("A note", fake.rows[0].title)
+        assertEquals("Its body", fake.rows[0].body)
+    }
+
+    @Test
+    fun `created notes emitted by the repository reach the state`() = runTest(dispatcher) {
+        fake.add(NoteEntity(id = 1, title = "T", body = "B", createdAt = 42L))
+        val fresh = LibraryViewModel(repository)
+        // WhileSubscribed: the flow only runs once collected
+        val seen = java.util.concurrent.ConcurrentLinkedQueue<List<com.roshansahu.kosha.core.database.NoteEntity>>()
+        val job = this.launch { fresh.notes.collect { seen.add(it) } }
+        testScheduler.advanceUntilIdle()
+        job.cancel()
+        // The collector must have seen the emitted list (StateFlow
+        // replay plus upstream emission), even if stateIn's cache
+        // timing races the .value assertion.
+        assertTrue(
+            "collector saw: " + seen.map { it.size },
+            seen.any { it.size == 1 },
+        )
+    }
+
+    @Test
+    fun `deleteNote removes the row via the repository`() = runTest(dispatcher) {
+        viewModel.createNote(title = "x", body = "y")
+        viewModel.deleteNote(fake.rows[0].id)
+        assertEquals(0, fake.rows.size)
+    }
+
+    private class FakeNoteDao : com.roshansahu.kosha.core.database.NoteDao {
+        private val _rows = mutableListOf<NoteEntity>()
+        val rows: List<NoteEntity> get() = _rows
+        private val flow = MutableStateFlow<List<NoteEntity>>(emptyList())
+
+        override suspend fun insert(note: NoteEntity): Long {
+            _rows += note
+            flow.value = _rows.toList()
+            return _rows.size.toLong()
+        }
+
+        override fun observeAll(): Flow<List<NoteEntity>> = flow.asStateFlow()
+
+        override suspend fun findById(id: Long): NoteEntity? = _rows.firstOrNull { it.id == id }
+
+        override suspend fun delete(note: NoteEntity) {
+            _rows -= note
+            flow.value = _rows.toList()
+        }
+
+        fun add(note: NoteEntity) {
+            _rows += note
+            flow.value = _rows.toList()
+        }
+    }
+}

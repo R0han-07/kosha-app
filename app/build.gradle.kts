@@ -78,6 +78,8 @@ dependencies {
     implementation(libs.compose.foundation)
     implementation(libs.compose.material3)
 
+    implementation(project(":feature-library"))
+    implementation(project(":core-database"))
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
 
