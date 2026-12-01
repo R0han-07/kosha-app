@@ -47,8 +47,6 @@ fun KoshaSkeletonRow(
     val rowTint = colour(Colours.SECONDARY_CONTAINER, isDark).copy(alpha = if (isDark) 0.2f else 0.1f)
     val strongShade = colour(Colours.SECONDARY_CONTAINER, isDark).copy(alpha = if (isDark) 0.6f else 0.5f)
     val softShade = colour(Colours.SECONDARY_CONTAINER, isDark).copy(alpha = if (isDark) 0.4f else 0.3f)
-=======
-=======
     Column(
         modifier = modifier.skeletonRowModifier(rowTint),
     ) {
