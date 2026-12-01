@@ -12,6 +12,8 @@ here as the durable record.
 | 4 | FilterChipState (C-09) | `DISABLED.isInteractive = true` | InputComponentsStatesTest: `disabled chips are not interactive` | KILLED |
 | 4 | CheckboxState (C-14) | indeterminate toggle collapses to plain flip | InputComponentsStatesTest: `indeterminate resolves to checked on toggle` | KILLED |
 | 5 | KoshaListRow semantics (C-06/07) | locked-state a11y announcement dropped (`append(", locked")` -> `append("")`) | ComponentScreenshotTest: `slice1_light` + `slice1_dark` (onNodeWithContentDescription assertions) | KILLED |
+| 5 | DestructiveConfirmModel (C-20) | hold never resets on early release (release() no-op) | ActionComponentsStatesTest: `destructive hold resets when released early` | KILLED |
+| 5 | MenuGeometry width cap (C-22) | 280 dp cap removed (width grows unbounded) | ActionComponentsStatesTest: `menu width grows with item count but is capped` | KILLED |
 
 ## Method
 
