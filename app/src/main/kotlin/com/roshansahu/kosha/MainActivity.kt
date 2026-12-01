@@ -9,6 +9,10 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+<<<<<<< HEAD
+=======
+import com.roshansahu.kosha.R
+>>>>>>> fd02cef (feat(PH-01-03): slice 1 components C-01..C-08 (state models, composables, previews))
 import dagger.hilt.android.AndroidEntryPoint
 
 /**

@@ -168,7 +168,11 @@ fun KoshaNavItem(
     }
 }
 
+<<<<<<< HEAD
 internal val Int.dpValue: androidx.compose.ui.unit.Dp
+=======
+private val Int.dpValue: androidx.compose.ui.unit.Dp
+>>>>>>> fd02cef (feat(PH-01-03): slice 1 components C-01..C-08 (state models, composables, previews))
     get() = this.dp
 
 /**
