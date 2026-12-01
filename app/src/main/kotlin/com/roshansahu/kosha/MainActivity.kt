@@ -9,7 +9,6 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import com.roshansahu.kosha.R
 import dagger.hilt.android.AndroidEntryPoint
 
 /**
