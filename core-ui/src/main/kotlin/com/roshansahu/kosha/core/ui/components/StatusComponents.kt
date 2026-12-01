@@ -44,8 +44,9 @@ fun KoshaSkeletonRow(
     isDark: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val rowTint = colour(Colours.SECONDARY_CONTAINER, isDark).copy(alpha = if (isDark) 0.2f else 0.1f)
     Column(
-        modifier = modifier.skeletonRowModifier(),
+        modifier = modifier.skeletonRowModifier(rowTint),
     ) {
         SkeletonBar(style = TypeTokens.TITLE_M.textStyle(), shade = strongShade)
         SkeletonBar(style = TypeTokens.BODY_M.textStyle(), shade = softShade)
@@ -115,10 +116,11 @@ internal fun Modifier.skeletonBarModifier(shade: Color): Modifier =
         .then(Modifier.height(12.dp))
         .then(Modifier.background(shade))
 
-internal fun Modifier.skeletonRowModifier(): Modifier =
+internal fun Modifier.skeletonRowModifier(tint: Color): Modifier =
     this
         .then(Modifier.fillMaxWidth())
         .then(Modifier.padding(horizontal = Spacing.SP_5.dp, vertical = Spacing.SP_2.dp))
+        .then(Modifier.background(tint))
         .then(
             Modifier.semantics { contentDescription = "loading row" },
         )
