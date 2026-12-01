@@ -29,4 +29,3 @@ object DatabaseModule {
             clock = { System.currentTimeMillis() },
         )
 }
-

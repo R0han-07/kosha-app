@@ -8,10 +8,9 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -29,7 +28,6 @@ import org.junit.Test
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LibraryViewModelTest {
-
     @get:Rule
     val instantRule = InstantTaskExecutorRule()
 
@@ -55,37 +53,40 @@ class LibraryViewModelTest {
     }
 
     @Test
-    fun `createNote persists through the repository`() = runTest(dispatcher) {
-        viewModel.createNote(title = "A note", body = "Its body")
-        assertEquals(1, fake.rows.size)
-        assertEquals("A note", fake.rows[0].title)
-        assertEquals("Its body", fake.rows[0].body)
-    }
+    fun `createNote persists through the repository`() =
+        runTest(dispatcher) {
+            viewModel.createNote(title = "A note", body = "Its body")
+            assertEquals(1, fake.rows.size)
+            assertEquals("A note", fake.rows[0].title)
+            assertEquals("Its body", fake.rows[0].body)
+        }
 
     @Test
-    fun `created notes emitted by the repository reach the state`() = runTest(dispatcher) {
-        fake.add(NoteEntity(id = 1, title = "T", body = "B", createdAt = 42L))
-        val fresh = LibraryViewModel(repository)
-        // WhileSubscribed: the flow only runs once collected
-        val seen = java.util.concurrent.ConcurrentLinkedQueue<List<com.roshansahu.kosha.core.database.NoteEntity>>()
-        val job = this.launch { fresh.notes.collect { seen.add(it) } }
-        testScheduler.advanceUntilIdle()
-        job.cancel()
-        // The collector must have seen the emitted list (StateFlow
-        // replay plus upstream emission), even if stateIn's cache
-        // timing races the .value assertion.
-        assertTrue(
-            "collector saw: " + seen.map { it.size },
-            seen.any { it.size == 1 },
-        )
-    }
+    fun `created notes emitted by the repository reach the state`() =
+        runTest(dispatcher) {
+            fake.add(NoteEntity(id = 1, title = "T", body = "B", createdAt = 42L))
+            val fresh = LibraryViewModel(repository)
+            // WhileSubscribed: the flow only runs once collected
+            val seen = java.util.concurrent.ConcurrentLinkedQueue<List<com.roshansahu.kosha.core.database.NoteEntity>>()
+            val job = this.launch { fresh.notes.collect { seen.add(it) } }
+            testScheduler.advanceUntilIdle()
+            job.cancel()
+            // The collector must have seen the emitted list (StateFlow
+            // replay plus upstream emission), even if stateIn's cache
+            // timing races the .value assertion.
+            assertTrue(
+                "collector saw: " + seen.map { it.size },
+                seen.any { it.size == 1 },
+            )
+        }
 
     @Test
-    fun `deleteNote removes the row via the repository`() = runTest(dispatcher) {
-        viewModel.createNote(title = "x", body = "y")
-        viewModel.deleteNote(fake.rows[0].id)
-        assertEquals(0, fake.rows.size)
-    }
+    fun `deleteNote removes the row via the repository`() =
+        runTest(dispatcher) {
+            viewModel.createNote(title = "x", body = "y")
+            viewModel.deleteNote(fake.rows[0].id)
+            assertEquals(0, fake.rows.size)
+        }
 
     private class FakeNoteDao : com.roshansahu.kosha.core.database.NoteDao {
         private val _rows = mutableListOf<NoteEntity>()

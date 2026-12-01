@@ -30,6 +30,11 @@ kotlin {
     }
 }
 
+ksp {
+    // Room schema export for migration testing (TESTING.md TC-DB-*).
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.room.runtime)

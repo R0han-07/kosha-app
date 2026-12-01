@@ -1,7 +1,6 @@
 package com.roshansahu.kosha.feature.library
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -19,7 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.roshansahu.kosha.core.ui.components.KoshaListRow
 import com.roshansahu.kosha.core.ui.components.ListRowState
@@ -29,6 +28,7 @@ import com.roshansahu.kosha.core.ui.components.ListRowState
  * create + list notes from the REAL database (SCR-05's first breath).
  * Strings are parameters (I-001); the caller passes resources.
  */
+@Suppress("Indentation") // ktlint-canonical modifier chains conflict with detekt-formatting here
 @Composable
 fun LibraryScreen(
     createLabel: String,
@@ -44,21 +44,20 @@ fun LibraryScreen(
     var body by rememberSaveable { mutableStateOf("") }
 
     Column(
-        modifier = modifier
-            .then(Modifier.fillMaxSize())
-            .then(Modifier.padding(8.dp)),
+        modifier = modifier.then(Modifier.fillMaxSize()).then(Modifier.padding(8.dp)),
     ) {
         OutlinedTextField(
             value = title,
             onValueChange = { title = it },
             label = { Text(titleHint) },
-            modifier = Modifier
-                .then(Modifier.fillMaxWidth())
-                .then(
-                    Modifier.semantics {
-                        contentDescription = "$titleHint, ${if (title.isNotBlank()) title else "empty"}"
-                    },
-                ),
+            modifier =
+                Modifier
+                    .then(Modifier.fillMaxWidth())
+                    .then(
+                        Modifier.semantics {
+                            contentDescription = "$titleHint, ${if (title.isNotBlank()) title else "empty"}"
+                        },
+                    ),
         )
         OutlinedTextField(
             value = body,
