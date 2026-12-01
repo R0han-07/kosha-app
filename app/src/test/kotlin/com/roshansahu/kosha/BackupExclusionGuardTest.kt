@@ -1,8 +1,8 @@
 package com.roshansahu.kosha
 
-import java.io.File
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 /**
  * Directive (session 8, item 6): the encrypted database and the
@@ -12,7 +12,6 @@ import org.junit.Test
  * on-device behaviour is exercised by the J-2 emulator gate).
  */
 class BackupExclusionGuardTest {
-
     private val manifest = File("src/main/AndroidManifest.xml")
     private val rules = File("src/main/res/xml/data_extraction_rules.xml")
 
@@ -40,7 +39,8 @@ class BackupExclusionGuardTest {
         val cloudBackup = text.substringAfter("<cloud-backup>").substringBefore("</cloud-backup>")
         for (domain in listOf("database", "file")) {
             assertTrue(
-                "domain $domain must be excluded from cloud-backup (kosha.db lives in database; the wrapped key blob in file)",
+                "domain $domain must be excluded from cloud-backup " +
+                    "(kosha.db lives in database; the wrapped key blob in file)",
                 """<exclude domain="$domain" />""" in cloudBackup,
             )
         }
