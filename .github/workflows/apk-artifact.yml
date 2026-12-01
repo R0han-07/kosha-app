@@ -1,0 +1,51 @@
+# Debug APK artifact on every push to main (marathon rule 4;
+# session-6 directive item 2). Produces app-debug.apk plus its
+# SHA-256 and the exact commit id as evidence for every main push.
+name: Debug APK artifact
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0 (tag verified)
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3 (tag verified)
+
+      - name: Build debug APK
+        run: ./gradlew :app:assembleDebug --no-daemon --console=plain
+
+      - name: Artifact identity (SHA-256 + commit id)
+        run: |
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          SHA=$(sha256sum "$APK" | cut -d' ' -f1)
+          COMMIT="${GITHUB_SHA}"
+          {
+            echo "artifact: app-debug.apk"
+            echo "sha256: $SHA"
+            echo "commit: $COMMIT"
+            echo "built: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } | tee apk-identity.txt
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886d4a52e9d9f # v4.6.2 (tag verified)
+        with:
+          name: debug-apk-${{ github.sha }}
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            apk-identity.txt
+          if-no-files-found: error

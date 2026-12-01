@@ -554,4 +554,61 @@ Traps:          Roborazzi: group is io.github.takahirom.roborazzi
                 (bootstrap.sh now rebuilds in one call)
 ```
 
-CONTINUE: next task = PH-01-03
+
+
+---
+
+## Session 7 — key management, PR #22 rebase + CI prep (2026-12-01)
+
+Task | result | evidence | still unproven
+---|---|---|---|
+PR #22 CI red | guava-parent-33.2.1-jre.pom checksum missing (J-2/J-3/J-4); fixed in verification-metadata, cross-checked vs Maven Central | b037d67 | CI on new head unknown
+PR #22 rebase | rebased onto main (22/22; conflicts: PROGRESS/CHANGELOG/MUTATION-LOG/core-ui files — resolved to main's side, 3 files restored wholesale); style gates (ktlint+detekt) green locally, incl. documented @Suppress(Indentation) for the two forms the linters deadlock on | b037d67 | CI result
+Key mgmt (directive 2) | DatabaseKeyProvider: Keystore AES-256-GCM-wrapped 32-byte random K_master, KeyStoreOps seam, TC-DB-06/08 tests (5 green), DatabaseKeyLostException (ERR-DB-KEY) loud on alias loss, DatabaseModule on REAL provider, tools/check-no-default-keys.sh release guard (caught the live byteArrayOf(0) stub) | 6d055b2, docs/evidence/session7-key-mgmt.md | TC-DB-06 disk tests skipped on JVM (SQLCipher native; J-2 emulator gate); Room schema export AbstractMethodError unresolved (hypotheses in evidence file) |
+
+### Session 7 handoff (SOP.md §7) — final
+
+```
+Completed:      PR #22 rebased + checksum fix + all local gates green +
+                pushed (b037d67); key management (provider, tests,
+                release guard, real DI wiring) committed (6d055b2);
+                check-no-default-keys.sh passing
+Not finished:   PR #22 CI result unknown; apk-artifact workflow_dispatch
+                run (directive 3); Roborazzi golden re-record on CI
+                (directive 4); HR-003 (directive 5); DECISIONS.md v1
+                scope cut (directive 6); Room schema export
+                AbstractMethodError (hypotheses 1-3 in
+                docs/evidence/session7-key-mgmt.md: add
+                serialization-core-jvm 1.8.1 checksum; clear gradle
+                transforms cache; last resort exportSchema=false)
+Branches/PRs:   PR #22 open, head b037d67 (+ 6d055b2 pushed after);
+                base main
+Last green CI:  (unknown — main CI at da9c93b9 was in progress at
+                session-6 end; PR #22 new head unobserved)
+Next tasks:     1) fix Room schema export AbstractMethodError per
+                   evidence file hypotheses, restore schemas/1.json
+                2) check PR #22 CI on b037d67+6d055b2; fix red once;
+                   merge when green
+                3) apk-artifact.yml: add workflow_dispatch + run +
+                   confirm artifact (directive 3)
+                4) re-record Roborazzi goldens on CI, verify mode
+                5) HR-003 hostile review (directive 5) over PH-01 +
+                   slice diff
+                6) DECISIONS.md v1 scope cut (directive 6)
+Traps:          rebase of PR #22 onto main conflicts resolved to MAIN's
+                side for component files (restored wholesale via git
+                checkout origin/main --); ktlint vs detekt-formatting
+                deadlock on annotated constructors + modifier chains:
+                ktlint-canonical form + @Suppress("Indentation")
+                documented (LibraryViewModel.kt, LibraryScreen.kt);
+                Room schema export re-deserializing an existing
+                schemas/1.json triggers AbstractMethodError (deleting
+                it clears the error once); stale core-database/build
+                masks new compile errors as old test failures AGAIN;
+                SQLCipher native lib cannot load on Robolectric JVM -
+                TC-DB-06 disk tests assume-guarded, J-2 emulator runs
+                them; TestKeyStoreOps uses a STATIC key map to mirror
+                the real Keystore's per-app sharing
+```
+
+CONTINUE: next task = PH-03-01

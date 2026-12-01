@@ -19,6 +19,28 @@ plugins {
 // ktlint (format), detekt (analysis), both fail the build on any violation.
 // No baseline files: AGENT.md §6 forbids raising baselines, so none exist to
 // grow.
+
+// D-176 (session 8): one kotlinx-serialization-core version everywhere.
+// androidx.savedstate 1.3.2 (via compose.ui 1.11.4 -> runtime-saveable)
+// drags serialization-core 1.7.3 into the compile classpath while Room
+// 2.8.5's processor path resolves 1.8.1. KSP1 runs both in one JVM:
+// 1.7.3's ABSTRACT GeneratedSerializer.typeParametersSerializers()
+// wins linkage over 1.8.1's default method, so Room's schema export
+// (FieldBundle$$serializer has no override) throws AbstractMethodError.
+// Forcing 1.8.1 project-wide gives a single binary-compatible version.
+subprojects {
+    configurations.configureEach {
+        resolutionStrategy {
+            force("org.jetbrains.kotlinx:kotlinx-serialization-core:1.8.1")
+            force("org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.8.1")
+            // Same-classloader rule for stdlib (ktlintReporter's
+            // sarif4k needs 2.1.20 while ktlint-cli pins 2.1.0;
+            // 2.2.21 is the project's Kotlin and satisfies both).
+            force("org.jetbrains.kotlin:kotlin-stdlib:2.2.21")
+        }
+    }
+}
+
 subprojects {
     apply(plugin = "org.jlleitschuh.gradle.ktlint")
     apply(plugin = "io.gitlab.arturbosch.detekt")
