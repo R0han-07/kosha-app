@@ -151,6 +151,7 @@ Even a solo developer reviews their own change against this list; an agent's out
 | Update test | Full gate + a manual smoke test of the affected feature |
 | Removal | When a dependency is removed, its `LIB-nn` row is marked `SUPERSEDED`, not deleted |
 | CVE response | A critical CVE is patched within 72 hours or the dependency is removed; a suppression needs a Decision row with an expiry date |
+| Verification metadata | `gradle/verification-metadata.xml` is regenerated ON A CI RUNNER via the "Regenerate verification metadata" workflow (workflow_dispatch; job-scoped `contents:write` + `pull-requests:write`). The PR it opens REQUIRES HUMAN REVIEW and is NEVER auto-merged: GitHub does not run CI on `GITHUB_TOKEN`-created PRs (loop protection), so the reviewer verifies the diff by checking out the PR head and running `./gradlew :app:assembleDebug` — dependency verification itself is the check; the build passes only if every sha256 matches what the runner resolved. After merge, the next CI run on `main` re-verifies the whole set |
 
 ## 7. Documentation upkeep and session handoff
 

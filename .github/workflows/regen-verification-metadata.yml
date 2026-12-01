@@ -1,0 +1,102 @@
+# PH-00-01 (session 4): dependency-verification metadata regeneration.
+# manual trigger only: a maintainer runs this when the pinned set changes
+# (e.g. after a dependabot gradle PR merges). The job regenerates
+# verification-metadata.xml ON THE CI RUNNER - where every configuration
+# actually resolves - and opens a PR. This closes the session-3 trap:
+# the sandbox cannot resolve CI-only configurations (plugin classpaths,
+# androidTest unified test platform), so hand-injected checksums were
+# needed; on the runner the write-verification-metadata run covers
+# everything in one pass.
+#
+# SECURITY POSTURE (directive item 2, session 5):
+# - permissions are scoped PER JOB (contents: write for the branch push,
+#   pull-requests: write for the PR), with a job-level default of
+#   contents: read for everything else.
+# - The opened PR is NEVER auto-merged. GITHUB_TOKEN-created PRs do not
+#   trigger CI workflows (GitHub blocks the recursive-workflow loop), so
+#   the PR diff is verified by a HUMAN reviewer who runs
+#   ./gradlew :app:assembleDebug locally on the PR head: dependency
+#   verification itself is the check - the build only passes if every
+#   sha256 in the regenerated file matches what the runner resolved.
+# - After human merge, the next CI run on main re-verifies the whole set.
+name: Regenerate verification metadata
+
+on:
+  workflow_dispatch:
+    inputs:
+      note:
+        description: "Why regeneration is needed (lands in the PR body)"
+        required: false
+        default: "routine refresh"
+
+# job-level scopes only (no workflow-wide write); see SECURITY POSTURE above.
+permissions:
+  contents: read
+
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      # only this job may write: branch push + PR creation.
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0 (tag verified)
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3 (tag verified)
+        with:
+          # the regeneration run itself runs WITHOUT verification so it
+          # can rewrite the file; everything downstream of the opened
+          # PR verifies against the fresh file.
+          cache-disabled: true
+
+      - name: Regenerate metadata (assemble + test + lint + androidTest configs)
+        env:
+          GRADLE_ARGS: >-
+            --no-daemon --stacktrace
+        run: |
+          ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest \
+            :app:testDebugUnitTest :app:lintDebug :app:lintDebugAndroidTest \
+            :core-ui:testDebugUnitTest :core-common:test \
+            buildEnvironment --write-verification-metadata sha256 \
+            --console=plain || true
+          # first pass may fail on missing verification for NEW deps; the
+          # metadata file is already rewritten with everything resolved
+          # so far. Second pass verifies closure:
+          ./gradlew :app:assembleDebug --console=plain
+
+      - name: Open PR if metadata changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet gradle/verification-metadata.xml; then
+            echo "metadata unchanged; no PR needed"
+            exit 0
+          fi
+          BRANCH="chore/regen-verification-metadata"
+          git checkout -b "$BRANCH"
+          git add gradle/verification-metadata.xml
+          git commit -m "chore(deps): regenerate verification metadata on CI runner"
+          git push origin "$BRANCH"
+          PR_BODY="Regenerated on a CI runner so every configuration that
+          actually resolves (buildscript classpath, lint toolchain,
+          androidTest unified test platform) is covered in one pass.
+          Note: ${{ github.event.inputs.note }}
+
+          HUMAN REVIEW REQUIRED - never auto-merge this PR. CI does not run
+          on GITHUB_TOKEN-created PRs (GitHub blocks the loop); verify by
+          checking out this head and running ./gradlew :app:assembleDebug:
+          dependency verification itself is the check - the build passes
+          only if every sha256 here matches what the runner resolved."
+          gh pr create --title "chore(deps): regenerate verification metadata (runner-generated)" \
+            --body "$PR_BODY" --base main --head "$BRANCH"
