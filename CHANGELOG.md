@@ -9,6 +9,34 @@ All notable changes to this project are recorded here. The format follows [Keep 
 ## [Unreleased]
 
 ### Added (Mode 2 — implementation)
+- `PR #20` (session 4) — dependency-audit hardening: dependabot audit
+  table for PRs #6-#19 (zero mergeable: every actions PR a MAJOR jump,
+  gradle ones D-210/211 protected); `.kotlin` log history proven clean
+  of secrets/home paths; the 8 hand-injected verification checksums
+  re-resolved locally with identical sha256s (all required, none
+  removable); new `regen-verification-metadata.yml` workflow_dispatch
+  job regenerates verification-metadata.xml ON a CI runner and opens a
+  PR (job-scoped permissions; human-reviewed, never auto-merged).
+  Session 5: permissions scoped per job + SOP §6 row documenting the
+  GITHUB_TOKEN/no-CI behaviour and the assembleDebug-based verification
+  of the PR diff.
+- `PR #21` (sessions 4-5) — PH-01-03 component library slices 1-2:
+  C-01..C-16 state models (19 test-first tests), composables for app
+  bar (glass on scroll), nav item + capped badge, list rows with
+  locked/disabled a11y semantics, swipe background armed/fired
+  semantics, filter chip, segmented control, text field, slider value;
+  preview sets on the five axes (light/dark/tonal/200%/RTL); I-001
+  started (strings.xml + MainActivity externalised); Roborazzi 1.80.0
+  (Apache-2.0, LIB-32) screenshot tests for all five axes with golden
+  PNGs committed; detekt LongParameterList threshold 8 documented for
+  composables. Mutation spot-checks: 4 kills (session 4) + 1 kill
+  (session 5, screenshot suite catching a dropped a11y description).
+- Session 5 — `tools/sandbox-bootstrap.sh`: one-call sandbox rebuild
+  with pinned versions and SHA-256 checksums (JDK 21 Temurin
+  bb8a93f9..., cmdline-tools 2d2d5085...), no secrets; clean-state run
+  evidenced in docs/evidence/sandbox-bootstrap-run.log. Dependabot
+  hardened: major-version bumps ignored across ecosystems, 12 stale
+  bot PRs closed with one-line reasons.
 - `PH-00-03` (session 2 completion) — gate re-proofs with dedicated
   plants: a genuine detekt violation (unused private function) fails
   `:app:detekt` with `UnusedPrivateMember`; a genuine ktlint violation
