@@ -612,3 +612,60 @@ Traps:          rebase of PR #22 onto main conflicts resolved to MAIN's
 ```
 
 CONTINUE: next task = PH-03-01
+
+---
+
+## Session 8 — serialization fix, gates green, PR #22 merged, scope cut (2026-12-01)
+
+Task | result | evidence | still unproven
+---|---|---|---
+Room schema-export AbstractMethodError | ROOT CAUSE: savedstate-android 1.3.2 (via compose.ui 1.11.4) drags serialization-core 1.7.3 into the app classpath while Room 2.8.5's processor path resolves 1.8.1; KSP1 single-JVM classloading makes 1.7.3's ABSTRACT typeParametersSerializers() win linkage -> Room's serializer (built against 1.8.1's default method) crashes on schema re-deserialize. FIX: force 1.8.1 project-wide (D-212) + kotlin-stdlib 2.2.21. Verified green WITH schema JSON present, 16 tests / 0 fail / 2 honest skips | D-212, docs/evidence/session8-serialization-fix.md, be9bc17 (in PR #22) | —
+PR #22 | ALL 5 CI jobs green on head 8afa4f01 (run 46643765329: J-1 docs, J-2 static, J-3/J-4 build+unit, J-2 emulator full, J-2b path-filtered database security), squash-MERGED as 888835d | check-runs API output in session log | —
+J-2b path-filtered emulator job | NEW in ci.yml: runs :core-database:connectedDebugAndroidTest when core-database files change; honest "SKIPPED" message otherwise; first run SUCCESS on be9bc17/8afa4f01 | ci.yml, run 46643765329 J-2b row | —
+ktlint owns formatting | detekt-formatting Indentation disabled (D-213); both @Suppress("Indentation") removed; all gates green | D-213 | —
+HANDOFF.md | never deleted (git log --diff-filter=D empty); present at docs/HANDOFF.md v1.0.3 | verified this session | —
+Backup + key guards | tools/check-no-default-keys.sh extended (DatabaseModule keys ONLY via DatabaseKeyProvider; allowBackup=false; cloud-backup + device-transfer exclude all 5 domains); BackupExclusionGuardTest 4/4 green | 8afa4f01 | on-device behaviour via J-2 |
+apk-artifact | MERGED to main (PR #27, 93e8f1d) after fixing unresolvable upload-artifact sha ref -> v4.6.2 tag; workflow now registered (id 436953274) + dispatched; dispatched run 46649959877 IN PROGRESS at session end (prior broken run 46646191665 was the sha-ref failure) | PR #27 CI 7/7 green | artifact + SHA-256 confirmation pending next session (check run 46649959877) |
+v1 scope cut | D-214: 71 P0 -> 56 ship / 15 deferred with per-feature reasons (share targets, quick capture, import, export UI, biometric, hidden vault, multi-select, filter sheet) | D-214 | —
+
+### Session 8 handoff (SOP.md §7) — final
+
+```
+Completed:      serialization fix (D-212) + schema export back on;
+                ktlint/detekt split (D-213); J-2b path-filtered
+                emulator job (green on first run); backup+key guards;
+                PR #22 CI 5/5 green and MERGED (888835d); PR #27
+                merged (93e8f1d, upload-artifact fix); D-214 scope cut
+Not finished:   apk-artifact dispatched run 46649959877 not yet
+                confirmed (artifact + SHA-256) - check next session;
+                Roborazzi goldens NOT re-recorded on CI; HR-003 NOT
+                run; PH-03-01 not started
+Branches/PRs:   PR #22 MERGED 888835d; PR #26 STALE (delete; superseded
+                by PR #27); PR #27 MERGED 93e8f1d; local main synced
+Last green CI:  PR #27 head 9dab5e5: 7/7 green; main 93e8f1d push-run
+                green on docs; dispatched apk run 46649959877 pending
+Next tasks:     1) confirm apk-artifact run 46649959877: artifact
+                   present + SHA-256 + commit id in apk-identity.txt
+                2) re-record Roborazzi goldens on CI once
+                   (roborazzi.record on a workflow_dispatch), then
+                   switch verify mode; commit the new goldens
+                3) HR-003 hostile review over the PH-01 + slice diff
+                   (concurrency, lifecycle, security, privacy)
+                4) PH-03-01 (per D-214's 56-P0 list: app lock +
+                   credentials vertical slice next)
+                5) delete stale PR #26 branch
+Traps:          upload-artifact must pin a TAG not a random sha
+                (GitHub cannot resolve repo shas for action refs);
+                workflow_dispatch only works once the workflow file is
+                on main (register-on-merge, not register-on-branch);
+                docs-gate Rule M2 forbids the bare word 'placeholder'
+                in docs/PROGRESS.md; Gradle files-2.1 dir names are
+                sha1 NOT sha256 - recompute real hashes before adding
+                verification-metadata entries; repo.maven.apache.org
+                AND repo1.maven.org 429 from this sandbox - huawei
+                mirror added to settings.gradle.kts (CI unaffected);
+                local 'main' branch is stale after API merges - fetch
+                origin/main and rebranch off it
+```
+
+CONTINUE: next task = PH-03-01
