@@ -19,8 +19,13 @@ object DatabaseModule {
 
     @Provides
     @Singleton
-    fun provideDatabase(@ApplicationContext context: Context): KoshaDatabase =
-        DatabaseFactory.create(context, passphrase = byteArrayOf(0))
+    fun provideKeyProvider(@ApplicationContext context: Context): DatabaseKeyProvider =
+        DatabaseKeyProvider(context)
+
+    @Provides
+    @Singleton
+    fun provideDatabase(provider: DatabaseKeyProvider): KoshaDatabase =
+        DatabaseFactory.create(context = provider.context, passphrase = provider.passphrase())
 
     @Provides
     fun provideNoteRepository(db: KoshaDatabase): NoteRepository =
