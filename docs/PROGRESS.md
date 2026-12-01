@@ -515,13 +515,14 @@ Completed:      directive items 1-6 done (PR #20 green; PR #21 CI
                 fixed+green at c4ed8c1, slices 3-4 stacked on the
                 branch); items 7 partial: slices 3+4 of 6 done
                 (C-01..C-24, C-27..C-35); 8 mutants killed total
-Branches/PRs:   PR #20 open/green (hardening; merge when convenient);
+Branches/PRs:   PR #20 MERGED as 48d6674 (squash; CI green at head);
                 PR #21 open (C-01..C-35 + screenshots + bootstrap +
                 dependabot; CI green at c4ed8c1, later heads queued);
                 PRs #6-#19 CLOSED (12 with reasons)
 Last green CI:  c4ed8c1 all 5 checks (before slices 3-4 were pushed)
-Next tasks:     1) merge PR #20 then PR #21 (squash) once their
-                latest heads are green
+Next tasks:     1) DONE: PR #20 merged (48d6674). merge PR #21
+                (squash) once its final head CI is green (fix commit
+                for skeleton shades pushed last; CI queued)
                 2) slice 5 (C-36..C-44: tag chip, editor toolbar,
                 keypad, pattern grid, strength meter, TOC, page
                 indicator, thumbnail rail, annotation palette)
