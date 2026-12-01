@@ -31,6 +31,12 @@ All notable changes to this project are recorded here. The format follows [Keep 
   PNGs committed; detekt LongParameterList threshold 8 documented for
   composables. Mutation spot-checks: 4 kills (session 4) + 1 kill
   (session 5, screenshot suite catching a dropped a11y description).
+- `PH-01-03` slices 3-4 (session 5) — C-17..C-24 (buttons,
+  hold-to-confirm destructive, overflow menu geometry 200-280 dp,
+  sheets, snackbar, banners) and C-27..C-35 (skeleton shimmer 1.2 s,
+  error state, linear progress clamp, search states, breadcrumb indent,
+  badge geometry, lock chip): 21 more test-first tests, previews on the
+  five axes, 3 more mutation kills (8 total across the library).
 - Session 5 — `tools/sandbox-bootstrap.sh`: one-call sandbox rebuild
   with pinned versions and SHA-256 checksums (JDK 21 Temurin
   bb8a93f9..., cmdline-tools 2d2d5085...), no secrets; clean-state run

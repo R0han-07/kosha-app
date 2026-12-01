@@ -490,3 +490,67 @@ State of build: GREEN locally on every commit; PRs #20/#21 await CI
 ```
 
 CONTINUE: next task = PH-01-03
+CONTINUE: next task = PH-01-03
+
+---
+
+## Session 5 — hardening, CI green, slices 3–4 (2026-12-01)
+
+Task | result | evidence | still unproven
+---|---|---|---
+PR #20 CI | all 5 checks green | check-runs API | —
+PR #21 CI | detekt fixed (same-package R import), coroutines-bom 1.7.1 checksum injected; prior head all green; slice 3/4 heads queued | docs/evidence/pr21-detekt-fix.md | slice-4 head CI pending
+Regen workflow perms | job-scoped (workflow default contents:read; only regenerate job write) + SOP §6 row + PR-body review note | 3c7c3de | —
+Bot PRs #6–#19 | 12 closed with one-line reasons; dependabot majors ignored, limits tightened | cf606b8 | —
+sandbox-bootstrap.sh | written + clean-run evidenced | be5e9c3, docs/evidence/sandbox-bootstrap-run.log | —
+Roborazzi | 1.80.0 Apache-2.0 verified (LICENSE fetched); 5 screenshot tests, 5 axes, golden PNGs committed; mutation 5 killed by a11y assertions | cf00a23 | none
+CHANGELOG #20/#21 | entries added | 933867d | —
+Slice 3 C-17..C-24 | 11 tests, 2 mutants killed (hold-reset, width cap) | 159446d | —
+Slice 4 C-27..C-35 | 10 tests, mutant 8 killed (progress clamp) | 3b00dd8 | detekt UnusedParameter on KoshaSkeletonRow.isDark left open (gates otherwise green)
+
+### Session 5 handoff (SOP.md §7) — final
+
+```
+Completed:      directive items 1-6 done (PR #20 green; PR #21 CI
+                fixed+green at c4ed8c1, slices 3-4 stacked on the
+                branch); items 7 partial: slices 3+4 of 6 done
+                (C-01..C-24, C-27..C-35); 8 mutants killed total
+Branches/PRs:   PR #20 open/green (hardening; merge when convenient);
+                PR #21 open (C-01..C-35 + screenshots + bootstrap +
+                dependabot; CI green at c4ed8c1, later heads queued);
+                PRs #6-#19 CLOSED (12 with reasons)
+Last green CI:  c4ed8c1 all 5 checks (before slices 3-4 were pushed)
+Next tasks:     1) merge PR #20 then PR #21 (squash) once their
+                latest heads are green
+                2) slice 5 (C-36..C-44: tag chip, editor toolbar,
+                keypad, pattern grid, strength meter, TOC, page
+                indicator, thumbnail rail, annotation palette)
+                3) slice 6 (C-45..C-48: diff view, code block, widget
+                layouts, countdown button) then HR-003 over the full
+                PH-01 diff
+                4) debug APK artifact + SHA-256 on every main push
+                (marathon rule 4; not yet implemented - next session)
+                5) fix detekt UnusedParameter isDark on
+                KoshaSkeletonRow (suppress or use it in Slice4Previews)
+Open gaps:      1) screenshot golden PNGs recorded from the sandbox
+                mirror build - re-record on CI once, then verify mode
+                2) I-001 incomplete (only app_name externalised;
+                component strings are parameters, callers must pass
+                resources)
+                3) a11y semantics tests run in
+                ComponentScreenshotTest (onNodeWithContentDescription)
+                + the two JVM state test classes
+Traps:          Roborazzi: group is io.github.takahirom.roborazzi
+                (NESTED); @GraphicsMode(NATIVE) is mandatory or
+                capture silently no-ops; gradle plugin required for
+                output dirs; -Proborazzi.test.record=true gates
+                recording; new test deps need verification-metadata
+                checksums (runner resolves a different set than the
+                mirror); detekt NoUnusedImports flags same-package R
+                imports; ktlint wants 'modifier = x.then(...)' flat
+                chains at +4 - extract Modifier extension helpers
+                instead of nesting; sandbox was recycled again
+                (bootstrap.sh now rebuilds in one call)
+```
+
+CONTINUE: next task = PH-01-03
