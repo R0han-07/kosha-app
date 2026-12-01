@@ -564,7 +564,7 @@ Task | result | evidence | still unproven
 ---|---|---|---|
 PR #22 CI red | guava-parent-33.2.1-jre.pom checksum missing (J-2/J-3/J-4); fixed in verification-metadata, cross-checked vs Maven Central | b037d67 | CI on new head unknown
 PR #22 rebase | rebased onto main (22/22; conflicts: PROGRESS/CHANGELOG/MUTATION-LOG/core-ui files — resolved to main's side, 3 files restored wholesale); style gates (ktlint+detekt) green locally, incl. documented @Suppress(Indentation) for the two forms the linters deadlock on | b037d67 | CI result
-Key mgmt (directive 2) | DatabaseKeyProvider: Keystore AES-256-GCM-wrapped 32-byte random K_master, KeyStoreOps seam, TC-DB-06/08 tests (5 green), DatabaseKeyLostException (ERR-DB-KEY) loud on alias loss, DatabaseModule on REAL provider, tools/check-no-default-keys.sh release guard (caught the live placeholder) | 6d055b2, docs/evidence/session7-key-mgmt.md | TC-DB-06 disk tests skipped on JVM (SQLCipher native; J-2 emulator gate); Room schema export AbstractMethodError unresolved (hypotheses in evidence file) |
+Key mgmt (directive 2) | DatabaseKeyProvider: Keystore AES-256-GCM-wrapped 32-byte random K_master, KeyStoreOps seam, TC-DB-06/08 tests (5 green), DatabaseKeyLostException (ERR-DB-KEY) loud on alias loss, DatabaseModule on REAL provider, tools/check-no-default-keys.sh release guard (caught the live byteArrayOf(0) stub) | 6d055b2, docs/evidence/session7-key-mgmt.md | TC-DB-06 disk tests skipped on JVM (SQLCipher native; J-2 emulator gate); Room schema export AbstractMethodError unresolved (hypotheses in evidence file) |
 
 ### Session 7 handoff (SOP.md §7) — final
 
