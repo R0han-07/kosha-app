@@ -42,7 +42,7 @@ jobs:
             echo "built: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
           } | tee apk-identity.txt
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886d4a52e9d9f # v4.6.2 (tag verified)
+      - uses: actions/upload-artifact@v4.6.2
         with:
           name: debug-apk-${{ github.sha }}
           path: |
