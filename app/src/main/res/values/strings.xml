@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- I-001 (PH-01-01 acceptance): every user-visible string externalised.
+     Start with the launcher/app name used by MainActivity's placeholder
+     surface; the PH-01-03 component library adds its strings here as the
+     components land. -->
+<resources>
+    <string name="app_name">Kosha</string>
+</resources>

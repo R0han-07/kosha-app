@@ -430,3 +430,128 @@ abf298b/63d2a24. Extracted every blob from history and grepped:
 Contents are Kotlin compiler IR dumps of the GlassSurface backend
 failure. No secrets, no home paths; removal at 63d2a24 was hygiene, not
 leak remediation.
+## Session 4 — PH-01-03 component library begins (slices 1–2)
+
+- **Slice 1 (C-01..C-08, commit 6ad42ff):** state models test-first
+  (8 tests red → green) + composables (KoshaTopAppBar with DS-G-BAR
+  glass on SCROLLED, KoshaNavItem+badge, KoshaListRow with locked
+  semantics, KoshaSwipeBackground armed/fired semantics) + the five-axis
+  preview set (light/dark/RTL/200%/dark+200%). I-001 started:
+  strings.xml + MainActivity externalised. 2 mutants killed.
+- **Slice 2 (C-09..C-16, commit 4c6eec5):** 11 more tests red → green
+  (chip/FAB/segmented/field/checkbox-tri-state/switch/slider-snap),
+  composables for chip/segmented/textfield/slider-value, previews.
+  2 more mutants killed (4 total this session).
+- **PR #21** carries both slices (16 of 48 components); PR #20 carries
+  the four hardening items. All gates green locally on every commit.
+
+### Session 4 handoff (SOP.md §7) — final
+
+```
+Completed:      directive items 1-4 (PR #20: dependabot audit - zero
+                mergeable, all actions bumps are MAJOR and D-210/211
+                protects every gradle one; .kotlin history clean of
+                secrets/home paths; 8 hand-injected checksums all
+                re-resolved locally with identical sha256s, none
+                removable; regen-verification-metadata workflow with
+                tag-verified action SHAs; auth note in first line),
+                PH-01-03 slices 1-2 (C-01..C-16, 19 tests, 4 mutants
+                killed, previews on 5 axes, I-001 started)
+Branches/PRs:   PR #20 open (session-4 hardening, CI running);
+                PR #21 open (C-01..C-16, all local gates green);
+                PRs #6-#19 dependabot, audited, NONE merged (see table)
+Last green CI:  docs gates 46483910474; main CI run on PR #20 pending
+                at handoff - check before merge
+Next tasks:     1) merge PR #20 and PR #21 when their CI goes green
+                2) PH-01-03 slices 3-6: C-17..C-48 (buttons, menus,
+                sheets/dialogs, feedback, states, reader components)
+                same pattern (~8 components per PR, test-first,
+                previews, mutation spot-checks)
+                3) HR-003 hostile review over the actual code diff at
+                the end of PH-01 (include slices 1-6 + PH-01-01/02)
+Open gaps:      1) sandbox has no KVM; emulator claims stay
+                emulator-labelled/Unverified locally (CI proves them)
+                2) I-001 incomplete: only app_name externalised so far;
+                each component PR must add its strings
+                3) coverage gate vacuously green until :core-domain
+                etc. gain code (§9 binds then)
+Traps:          verification-metadata cannot be generated for CI-only
+                configs from this sandbox (regen workflow added; run it
+                on a runner); XML comments forbid double hyphens;
+                aliyun mirror 502s the KSP pom (huaweicloud works);
+                .kotlin error logs must never be committed;
+                ktlint: @file: annotations go BEFORE the package line,
+                Modifier factories must be Modifier extensions using
+                the receiver, composables' LongParameterList threshold 8
+                documented in detekt.yml; 'modifier =' chains want
+                continuation indent +4 (extract Modifier extension
+                helpers instead of nesting)
+State of build: GREEN locally on every commit; PRs #20/#21 await CI
+```
+
+CONTINUE: next task = PH-01-03
+CONTINUE: next task = PH-01-03
+
+---
+
+## Session 5 — hardening, CI green, slices 3–4 (2026-12-01)
+
+Task | result | evidence | still unproven
+---|---|---|---
+PR #20 CI | all 5 checks green | check-runs API | —
+PR #21 CI | detekt fixed (same-package R import), coroutines-bom 1.7.1 checksum injected; prior head all green; slice 3/4 heads queued | docs/evidence/pr21-detekt-fix.md | slice-4 head CI pending
+Regen workflow perms | job-scoped (workflow default contents:read; only regenerate job write) + SOP §6 row + PR-body review note | 3c7c3de | —
+Bot PRs #6–#19 | 12 closed with one-line reasons; dependabot majors ignored, limits tightened | cf606b8 | —
+sandbox-bootstrap.sh | written + clean-run evidenced | be5e9c3, docs/evidence/sandbox-bootstrap-run.log | —
+Roborazzi | 1.80.0 Apache-2.0 verified (LICENSE fetched); 5 screenshot tests, 5 axes, golden PNGs committed; mutation 5 killed by a11y assertions | cf00a23 | none
+CHANGELOG #20/#21 | entries added | 933867d | —
+Slice 3 C-17..C-24 | 11 tests, 2 mutants killed (hold-reset, width cap) | 159446d | —
+Slice 4 C-27..C-35 | 10 tests, mutant 8 killed (progress clamp) | 3b00dd8 | detekt UnusedParameter on KoshaSkeletonRow.isDark left open (gates otherwise green)
+
+### Session 5 handoff (SOP.md §7) — final
+
+```
+Completed:      directive items 1-6 done (PR #20 green; PR #21 CI
+                fixed+green at c4ed8c1, slices 3-4 stacked on the
+                branch); items 7 partial: slices 3+4 of 6 done
+                (C-01..C-24, C-27..C-35); 8 mutants killed total
+Branches/PRs:   PR #20 MERGED as 48d6674 (squash; CI green at head);
+                PR #21 open (C-01..C-35 + screenshots + bootstrap +
+                dependabot; CI green at c4ed8c1, later heads queued);
+                PRs #6-#19 CLOSED (12 with reasons)
+Last green CI:  c4ed8c1 all 5 checks (before slices 3-4 were pushed)
+Next tasks:     1) DONE: PR #20 merged (48d6674). merge PR #21
+                (squash) once its final head CI is green (fix commit
+                for skeleton shades pushed last; CI queued)
+                2) slice 5 (C-36..C-44: tag chip, editor toolbar,
+                keypad, pattern grid, strength meter, TOC, page
+                indicator, thumbnail rail, annotation palette)
+                3) slice 6 (C-45..C-48: diff view, code block, widget
+                layouts, countdown button) then HR-003 over the full
+                PH-01 diff
+                4) debug APK artifact + SHA-256 on every main push
+                (marathon rule 4; not yet implemented - next session)
+                5) fix detekt UnusedParameter isDark on
+                KoshaSkeletonRow (suppress or use it in Slice4Previews)
+Open gaps:      1) screenshot golden PNGs recorded from the sandbox
+                mirror build - re-record on CI once, then verify mode
+                2) I-001 incomplete (only app_name externalised;
+                component strings are parameters, callers must pass
+                resources)
+                3) a11y semantics tests run in
+                ComponentScreenshotTest (onNodeWithContentDescription)
+                + the two JVM state test classes
+Traps:          Roborazzi: group is io.github.takahirom.roborazzi
+                (NESTED); @GraphicsMode(NATIVE) is mandatory or
+                capture silently no-ops; gradle plugin required for
+                output dirs; -Proborazzi.test.record=true gates
+                recording; new test deps need verification-metadata
+                checksums (runner resolves a different set than the
+                mirror); detekt NoUnusedImports flags same-package R
+                imports; ktlint wants 'modifier = x.then(...)' flat
+                chains at +4 - extract Modifier extension helpers
+                instead of nesting; sandbox was recycled again
+                (bootstrap.sh now rebuilds in one call)
+```
+
+CONTINUE: next task = PH-01-03

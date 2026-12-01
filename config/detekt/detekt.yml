@@ -6,6 +6,11 @@ build:
 
 complexity:
   active: true
+  # Compose component functions take (data, state, theme, modifier,
+  # content slots) — 6-8 parameters is idiomatic; threshold set
+  # accordingly for the component library (PH-01-03).
+  LongParameterList:
+    functionThreshold: 8
 
 style:
   active: true

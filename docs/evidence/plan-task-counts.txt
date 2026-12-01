@@ -1,0 +1,21 @@
+| Phase | Tasks | Done | Remaining |
+|---|---|---|---|
+| PH-00 | 7 | 7 | 0 |
+| PH-01 | 6 | 1 | 5 |
+| PH-02 | 8 | 0 | 8 |
+| PH-03 | 10 | 0 | 10 |
+| PH-04 | 11 | 0 | 11 |
+| PH-05 | 8 | 0 | 8 |
+| PH-06 | 13 | 0 | 13 |
+| PH-07 | 9 | 0 | 9 |
+| PH-08 | 8 | 0 | 8 |
+| PH-09 | 7 | 0 | 7 |
+| PH-10 | 8 | 0 | 8 |
+| PH-11 | 8 | 0 | 8 |
+| PH-12 | 10 | 0 | 10 |
+| TOTAL | 113 | 8 | 105 |
+SRC core-database: EMPTY
+SRC core-data: EMPTY
+SRC core-security: EMPTY
+SRC feature-library: EMPTY
+goldens committed: 5

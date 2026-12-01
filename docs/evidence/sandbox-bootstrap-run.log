@@ -1,0 +1,10 @@
+[bootstrap] JDK already present: javac 21.0.13.1
+[bootstrap] SDK already present: android-36
+[bootstrap] mirror init script written (KOSHA_SANDBOX_MIRROR=1 to activate)
+[bootstrap] git askpass helper written (reads upload/GitHub_token.txt at call time)
+[bootstrap] verification: gradle wrapper + compile probe
+
+[bootstrap] compile probe GREEN (:core-common:compileKotlin)
+[bootstrap] bootstrap complete. Suggested env:
+[bootstrap]   export JAVA_HOME=~/jdk ANDROID_HOME=~/android-sdk KOSHA_SANDBOX_MIRROR=1
+[bootstrap]   export GIT_ASKPASS=/home/z/.kosha-bin/git-askpass-kosha
