@@ -734,3 +734,32 @@ CONTINUE: next task = PH-03-02
 - Test names with dots (`CAVS 14.0`) break the JVM method-name rule — use `14_0` in backticked names.
 
 CONTINUE: next task = PH-03-03
+
+## Session 11 (2026-12-02)
+
+**PH-03-03 merged as ead501d (PR #30); PH-03-04 merged as 7d3379b (PR #31); both via tools/merge-if-green.sh. State rebuilt from git after a mid-task cutoff — PR #31's lint fixes (c7d847d) were already pushed, all 8 head checks green, only the merge + docs remained.**
+
+1. **PH-03-03 vertical slice** (PR #30, ead501d): `LockerManager` (INT-05) in `:core-security` — three independent lockers, verifier = HKDF(Argon2id(credential, salt), info = per-locker branch label); constant-time `MessageDigest.isEqual` at all three compare sites (unlock/VAL-56/change); independent failure counters; first D-144 back-off tier (30 s at attempt 5); VAL-56 cross-locker rejection implemented as re-deriving the candidate under the OTHER locker's salt + label (with per-locker salts a plain cross-compare could never fire). TBL-11: `LockerEntity`/`LockerDao`, DB v2, schema 2.json exported; CHECK-set enforced at write time. 35/35 core-security + 21/21 core-database green.
+2. **Mutation kills (PH-03-03, both logged in MUTATION-LOG.md)**: M1 label swap (item-lock→app-lock) SURVIVED the functional suite — killed by a `labelFor` pin test + an independent BC-computed verifier vector (c8646efa…, computed with Bouncy Castle directly, not through LockerManager). M2 constant-time compare → `Arrays.equals` SURVIVED (same boolean) — killed by a source-level pin test asserting the three `MessageDigest.isEqual` call sites. Lesson recorded: security-critical *code-shape* guarantees (constant time) and label values need dedicated pins; behavioural tests cannot observe them.
+3. **PH-03-04 vertical slice** (PR #31, 7d3379b): new `:feature-security` module (from the feature-library template); `CredentialGateScreen` — SCR-21 core: keypad PIN gate (dots per digit, unlock disabled until non-empty, "Wrong PIN. N attempts left") + password gate (VAL-04: 8+ chars, letter+digit); AC-SCR21-1: content composes only through `onContentBehind` after a successful unlock (TC-SEC-01). 5/5 Robolectric compose tests green (TC-SEC-02's per-type rules pinned). **MainActivity now hosts the real LibraryScreen** (PH-02-01 slice: create + list notes over the encrypted Room DB) — the debug APK shows a working app (F-019 closed).
+4. **CI lint fixes in the same PR**: Compose `ModifierParameter` (modifier must be the first optional parameter); manifest label → `@string/app_name` (was hardcoded "Kosha", so the resource read unused); unused `gate_*` strings removed until the gate is actually hosted (AF-02 slice). Gradle dependency-verification checksums written for the compose-test artifacts (espresso/runner/ext-junit) via `--write-verification-metadata`.
+
+**PH-03-03 test evidence:** fail-first `Unresolved reference 'LockerManager'` (18 tests pre-implementation); PH-03-04 fail-first `Unresolved reference 'CredentialGateScreen'` (5 tests).
+
+**Last green CI:** PR #31 head c7d847d — all 8 check-runs success (goldens job skipped by design); merged 7d3379b. Main head ead501d all success.
+
+**Next 5 tasks:**
+1. PH-03-05: brute-force back-off, clock-safe (TC-SEC-07/08/09) — full D-144 schedule on LockerManager, monotonic + wall-clock cross-check.
+2. PH-03-06: `LockerInterceptor` at the repository boundary (TC-SEC-22 reflective coverage).
+3. PH-03-07: `FLAG_SECURE` policy + clipboard hygiene (TC-SEC-20/21/28).
+4. PH-03-08: hidden vault SCR-23 + session lifecycle.
+5. Hostile review over the PH-03 commits (HR-002-style); MANUAL-TEST-SCRIPT.md update for the now-visible library surface.
+
+**Traps:**
+- Compose lint (CI `app:lintDebug`) is a real gate: modifier-parameter order and UnusedResources both fail the build — run `:app:lintDebug` locally before pushing UI slices.
+- The `createComposeRule` NPE (`Build.FINGERPRINT` null) means Robolectric isn't running — add `@RunWith(RobolectricTestRunner)` + `@Config(sdk=[36])`.
+- New modules with compose-test deps hit dependency verification — write the checksums with `--write-verification-metadata sha256`, don't disable the gate.
+- VAL-56's "derived verifier matches" cannot be a plain cross-locker compare (per-locker salts make it impossible to fire); re-derive under the other locker's parameters.
+- Keep test imports ASCII-sorted (ktlint ImportOrdering); `assertEquals` on data-object states needs `is` checks, and `Result` must be `getOrThrow()`-ed before casting to `UnlockResult.Success`.
+
+CONTINUE: next task = PH-03-05
