@@ -699,3 +699,5 @@ CONTINUE: next task = PH-03-01
 - Gradle module caches name directories by SHA-1 — recompute real SHA-256 from the cached artifact when adding verification-metadata entries.
 - Sandbox recycles mid-session: JDK/SDK/askpass vanish (bootstrap; sdkmanager attempt-2 fallback works); never trust stale build outputs (the roborazzi lesson).
 - A green local suite with a stale `build/` directory is not evidence (the F-013 lesson: production code paths must run on device or they are unproven).
+
+CONTINUE: next task = PH-03-02
