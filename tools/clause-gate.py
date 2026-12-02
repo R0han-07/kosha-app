@@ -45,7 +45,8 @@ def catalogue_rows():
         if len(c) < 7:
             continue
         out[m.group(1)] = {'id': m.group(1), 'item': c[1], 'ac': c[2], 'pri': c[3],
-                           'screen': c[5], 'test': c[6]}
+                           'screen': c[5], 'test': c[6],
+                           'scope': (c[7] if len(c) > 7 else '')}
     return out
 
 # ------------------------------------------------------------------ splitting
@@ -102,6 +103,11 @@ def numbers(clause):
 
 # ------------------------------------------------------------------ corpus
 rows_cat = catalogue_rows()
+
+# D-214 scope split (owner 2026-12-02): clauses of v1.1-tagged features are
+# PLANNED — reported separately, never failing the gate. v1.0 clauses must be
+# fully covered.
+SCOPE_V11 = {k for k, v in rows_cat.items() if v.get('scope') == 'v1.1'}
 p0 = {k: v for k, v in rows_cat.items() if v['pri'] == 'P0'}
 
 tc_rows = {}
@@ -170,6 +176,7 @@ def citing_tests(fid, cid):
     return [tid for tid, ids in tc_covers().items() if cid in ids]
 
 report, uncovered, unscreened = [], [], []
+v11_uncovered, v11_unscreened = [], []
 for fid in sorted(p0):
     clauses = split_clauses(p0[fid]['ac'])
     for idx, cl in enumerate(clauses):
@@ -179,10 +186,17 @@ for fid in sorted(p0):
         ok_t, ok_s = bool(tests), sref is not None
         report.append({'clause': cid, 'feature': fid, 'text': cl, 'screen': sref,
                        'screen_hits': stok, 'tests': tests, 'ok_test': ok_t, 'ok_screen': ok_s})
-        if not ok_t:
-            uncovered.append(cid)
-        if not ok_s:
-            unscreened.append(cid)
+        if fid in SCOPE_V11:
+            # v1.1 planned clause: never fails the gate, reported separately.
+            if not ok_t:
+                v11_uncovered.append(cid)
+            if not ok_s:
+                v11_unscreened.append(cid)
+        else:
+            if not ok_t:
+                uncovered.append(cid)
+            if not ok_s:
+                unscreened.append(cid)
 
 # ---------------------------------------------------------------- report
 # No hand-adjudication layer any more. Under D-196 the two legs are mechanical and
@@ -203,12 +217,14 @@ if not json_only:
             print(f'{r["clause"]:10}  {"+" if r["ok_test"] else "-"}  {"+" if r["ok_screen"] else "-"}  '
                   f'{",".join(r["tests"])[:44]:44}  {r["text"][:66]}')
         print()
-    print(f'P0 features          : {len(p0)}')
+    print(f'P0 features          : {len(p0)}  (v1.0 {len(p0) - len(SCOPE_V11)}, v1.1 planned {len(SCOPE_V11)})')
     print(f'P0 clauses           : {len(report)}')
     print(f'clauses with a TC    : {len(report)-len(uncovered)} / {len(report)}')
     print(f'clauses with an SCR  : {len(report)-len(unscreened)} / {len(report)}')
     print(f'UNCOVERED (no test)  : {len(uncovered)}  {", ".join(uncovered) if uncovered else "(none)"}')
     print(f'UNSCREENED (no text) : {len(unscreened)}  {", ".join(unscreened) if unscreened else "(none)"}')
+    print(f'v1.1 planned clauses : {len([c for c in report if c["feature"] in SCOPE_V11])}  (not claimed done, never failing this gate)')
+    print(f'v1.1 without TC      : {sorted(set(v11_uncovered)) if v11_uncovered else "(none)"}')
     print()
     print(f'fully covered (both legs): {len([c for c in report if c["ok_test"] and c["ok_screen"]])} / {len(report)}')
     print('rule (D-196): a TC row counts only when its Covers cell lists the clause id;')
