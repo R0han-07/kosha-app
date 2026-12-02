@@ -669,3 +669,33 @@ Traps:          upload-artifact must pin a TAG not a random sha
 ```
 
 CONTINUE: next task = PH-03-01
+
+
+---
+
+## Session 9 (2026-12-02)
+
+**Directives (1)-(5) all done; PH-03-01 slice done and PR #28 squash-merged as ab7341c.**
+
+1. **D-214 revised** (pushed 6971848): status **Proposed — awaiting owner approval**; all **15 deferred P0s named individually** (CF-04, CF-50, CF-52, AF-46, TL-50, AF-03, AF-07, CF-23, CF-26, ED-18, CF-36, CF-37, CF-38, NW-50, AF-22 — each re-verified P0 in FEATURE-CATALOG.md); **v1.0 ships 59** (CF-06/07 share intake + CF-51 single export kept in v1 per revision); "~2 sessions/week" claim removed.
+2. **apk-artifact confirmed**: artifact `debug-apk-69718481f04ae7cc0b916f7bd1d4ebe8809127e1` (19 MB); apk-identity.txt sha256 `23195d5542b140a1820035cd42995de4deca2361cd9db40df5ca3b7918fbb264` — recomputed over the downloaded APK: **match**; commit id `69718481f0...` = pushed HEAD: match; built 2026-12-01T12:57:51Z.
+3. **Roborazzi: real root cause found + fixed** (958672e): the session-5 `roborazzi.properties` output.dir was NEVER honored (Roborazzi 1.80 reads the Gradle `roborazzi{}` extension, injected as a test-JVM system property — proven by bytecode inspection of the plugin jar after CI verify failed with "The original file was not found"). Local verify had "passed" only via stale build/outputs goldens. Fix: `roborazzi { outputDir.set(src/test/resources/roborazzi) }`; record round-trip proven locally byte-identical; CI verify now genuinely runs in J-3/J-4 (5/5). CI green on 958672e incl. APK job.
+4. **HR-003 logged** (docs/REVIEW-LOG.md, range 48d6674..69718481): 3 HIGH fixed same session — **F-013** SQLCipher native lib never loaded in production (first DB open on device would crash; fixed + new OnDeviceDatabaseOpenTest proving open+round-trip+not-plaintext on the emulator J-2b job); **F-014** passphrase() Keystore work on main thread at DI graph construction (fixed with dagger.Lazy); **F-015** fire-and-forget note writes silently dropping user data on failure (fixed: typed one-shot event + snackbar + delete affordance via KoshaListRow trailing slot). F-016..021 logged open/low.
+5. **PR #26 closed** with reason (superseded by #27).
+
+**PH-03-01 (CryptoEngine) — test-first, device-runnable, one PR (#28, squash-merged ab7341c):** `:core-security` CryptoEngine (Argon2id m=64MiB t=3 p=1 via BC 1.87, HKDF-SHA256, PBKDF2-600k fallback) pinned by **RFC known-answer vectors**: RFC 9106 §5.3 Argon2id KAT (P/S/K/X populated) + RFC 5869 A.1/A.3 HKDF — 15 module tests. DatabaseKeyProvider now hands SQLCipher **K_data = HKDF(K_master, "kosha/data/v1")** (SECURITY.md §5.2 diagram S-1) via a DerivationEngine seam — 3 derivation tests. Fail-first proofs captured ("Unresolved reference CryptoEngine"; "No parameter engine"). **Mutation check per P0 feature (AF-13/13.a): M1 HKDF label v1→v2 KILLED by KAT test; M2 tuple t=3→2 KILLED; M3 skip-derivation KILLED by derivation test — 3/3.** Coverage §9 for core-security wired into the app report (jacoco plugin + aggregation): line 91.9% / branch 88.2% = PASS. bcprov 1.87 checksums in verification-metadata. no-default-keys guard scoped to src/main (RFC KAT vectors are public vectors, not default keys).
+
+**Last green CI:** 958672e (all jobs + APK). ab7341c CI was in flight at session end; J-1/J-2/J-2b green through ea8b06c, the exact 82b08d0 head had detekt/ktlint+full suite green locally and coverage gate PASS.
+
+**Next 5 tasks:**
+1. Confirm ab7341c CI green (esp. J-3/J-4 coverage gate + J-2b on-device DB test); if red, fix forward.
+2. PH-03-02: VaultFileService + .obj container (TC-TOOL-13): AES-256-GCM round trip using K_data-derived file key; known-answer AES-GCM vectors (NIST) test-first.
+3. PH-03-03: LockerManager (INT-05) + TBL-11 credential rows (verifier/salt/kdfParams) on CryptoEngine.
+4. PH-03-04: credential screens SCR-21/22 (set/change PIN/pattern) — wire LibraryScreen into MainActivity as part of it (F-019).
+5. Re-run HR-002-style review after ~15 commits; check emulator nightly (J-2) still green.
+
+**Traps:**
+- `roborazzi.properties` is a no-op in Roborazzi 1.80 — the `roborazzi{}` Gradle extension is the only way to redirect goldens; verify CI actually fails with "original file not found" before trusting a green verify.
+- Gradle module caches name directories by SHA-1 — recompute real SHA-256 from the cached artifact when adding verification-metadata entries.
+- Sandbox recycles mid-session: JDK/SDK/askpass vanish (bootstrap; sdkmanager attempt-2 fallback works); never trust stale build outputs (the roborazzi lesson).
+- A green local suite with a stale `build/` directory is not evidence (the F-013 lesson: production code paths must run on device or they are unproven).
