@@ -9,6 +9,26 @@ All notable changes to this project are recorded here. The format follows [Keep 
 ## [Unreleased]
 
 ### Added (Mode 2 — implementation)
+- `PR #36` (session 13) — **PH-03-07**: `SecureScreenPolicy` (TC-SEC-20/21:
+  credential/item-lock/vault surfaces always FLAG_SECURE; item detail
+  secure iff its item is locked; unlocked screens capturable by design,
+  FR-SEC-10) + `ClipboardHygiene` (D-146, TC-SEC-28: locked-content
+  copies marked sensitive and auto-cleared at 60 s; unlocked copies never
+  touched; another app's clip never cleared; pure logic over
+  ClipboardOps/Clock seams). Two mutants killed fail-first (60 s window
+  dropped; ownership check dropped).
+- `PR #35` (session 13) — **PH-03-05.b**: reboot tests — a simulated
+  reboot (elapsedRealtime reset + fresh manager: in-memory anchors die
+  with the process) does not shorten the wait at tiers 5/10/15 (the
+  persisted wall leg carries it); tier 20 clears only on a real
+  `onDeviceRestart`, never by waiting a day.
+- `PR #34` (session 13) — **PH-02-08**: Room migrations v1→v2→v3
+  (TC-DB-05, NFR-MAINT-05). **Fixed a real defect: `DatabaseFactory`
+  registered NO migrations — v1/v2 installs would throw on open.**
+  `KoshaMigrations` (1→2 locker table; 2→3 `notes.isLocked DEFAULT 0`),
+  registered explicitly, no destructive fallback anywhere (pinned by a
+  source test); `MigrationTest` over the exported schema JSONs; mutant
+  (DEFAULT 0 dropped) killed.
 - `PR #33` (session 12) — **PH-03-06**: `LockerInterceptor` at the
   repository boundary (AC-ARCH-03): unlocked/open-session rows pass
   through; a locked row with a closed session yields a
