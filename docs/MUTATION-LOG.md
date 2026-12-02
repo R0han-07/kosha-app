@@ -36,3 +36,4 @@ in `docs/evidence/`.
 | 13 | ClipboardHygiene 60 s window (PH-03-07, P0 AF-10) | `clearAtMs = now` (clear fires immediately) | `copying locked content marks the clip sensitive and clears it at 60s` (59.999 s no clear, 60 s clear) | KILLED |
 | 13 | ClipboardHygiene ownership check (PH-03-07, P0 AF-10) | `isOurClipStillActive()` guard dropped (clears whatever is on the clipboard) | `a clip replaced by another app is not cleared - it is no longer ours` | KILLED |
 | 13 | KoshaMigrations 2→3 default (PH-02-08, P0 NFR-MAINT-05) | `DEFAULT 0` dropped from the ALTER TABLE | `migrate 2 to 3 adds isLocked defaulting existing rows to unlocked` + the 1→3 chain test | KILLED |
+| 14 | HR-004 F1 change() back-off (P0 D-144) | revert the fix (change() compares without counting failures again) | `change with a wrong old credential burns an attempt and engages the tier` (red evidence captured live: expected:<5> but was:<4>) | KILLED (fail-first on the un-fixed code) |
