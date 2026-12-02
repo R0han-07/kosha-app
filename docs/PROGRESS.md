@@ -701,3 +701,36 @@ CONTINUE: next task = PH-03-01
 - A green local suite with a stale `build/` directory is not evidence (the F-013 lesson: production code paths must run on device or they are unproven).
 
 CONTINUE: next task = PH-03-02
+
+---
+
+## Session 10 (2026-12-02)
+
+**All 6 directives done; PH-03-02 squash-merged as 8edf0a4 (PR #29, merged via tools/merge-if-green.sh — its first live green-path use).**
+
+1. **merge-if-green.sh** (2c496a8): refuses red/skipped/timeout heads (manual-dispatch-only jobs exempted explicitly), polls to N minutes, squash-merges with the head SHA pinned. Refusal verified against the red `apk[failure]` head 888835d; two bugs found during its own testing (stdin-clobbered JSON parsing; `Record Roborazzi goldens (manual)` reported `skipped` on every PR head and would have blocked all merges). SOP §4 records tool-gated merging.
+2. **Vacuity audit** (7c13852, full matrix + raw outputs in `docs/evidence/session10-vacuity-audit.md`): 13 gates probed by planting defects. **Three vacuous gates found and fixed**: dupe-sentences always exited 0; check-no-default-keys.sh was never wired into any workflow despite its header claim (now a J-2 step); the CryptoEngine K_data↔K_app label swap SURVIVED the KAT suite (exact HKDF vectors pinned; swap now KILLED). Everything else proven able to fail: goldens byte-flip, coverage both legs, doccheck marker, verify-literals, clause-gate, traceability, dependency verification (corrupted bcprov sha256), wrapper validation, architecture check (rogue module).
+3. **MANUAL-TEST-SCRIPT.md** (c7d6108): the current debug APK is a skeleton launcher (only "Kosha" text — F-019: LibraryScreen not hosted); key lifecycle + DB round-trip proven via `:core-database:connectedDebugAndroidTest`; error surface, restart/process-kill/airplane-mode expectations; recording rule.
+4. **Bouncy Castle 1.87 licence** (c7d6108, LICENSES.md §4a): verified from the Maven-Central POM (Bouncy Castle Licence), the jar's bundled `META-INF/LICENSE.md` (MIT text verbatim), and bouncycastle.org + SPDX (= MIT); jar/pom sha256s match verification-metadata.
+5. **D-214 OWNER DECISION applied** (3834647, in PR #29): AF-03 biometric unlock back in v1.0 → **v1.0 = 71 − 14 = 57** (full ID list printed in D-214; the session-9 "59" double-counted CF-06/07/51, which were never deferred — corrected). `docs/V1.1-BACKLOG.md`: the 14 deferred with what/why/deps/required tests+screens in v1.1 priority order; CF-36/37/38 explained plainly. FEATURE-CATALOG Scope column on all 260 rows; SCREENS v1.1 tags on 12 sections. **tools/scope-check.py = CI J-1 Gate 9/9** (fail-on-purpose verified: AF-03 flip → exit 1). traceability + clause gates split v1.0/v1.1: **v1.0 100%** (0 gaps, 151/151 clauses); 29 v1.1 clauses = planned, never claimed done. Status: **Accepted by owner, 2026-12-02**, rationale recorded.
+6. **PH-03-02 vertical slice** (PR #29, 8edf0a4): `:core-files` VaultObjectCodec — the `.obj` container per SECURITY.md §5.4 (KOSH magic, version 1, kind, 12-byte IV, AES-256-GCM, AAD = the 18-byte header) — plus VaultFileService (INT-06 stage→vault/tmp, commit→atomic encrypt+move+fsync into `vault/objects/<shard>/`, openRead, delete, sha256, sweepTmp). Sandbox recycled mid-session: the uncommitted core-files work was recovered from the wip branch and pushed first per the new rule (4411ff5); from now on a wip branch is pushed after every green run.
+
+**PH-03-02 test evidence:** fail-first `Unresolved reference 'VaultObjectCodec'` (pre-implementation compile), then 17/17 green. **KAT = NIST CAVS 14.0** (gcmEncryptExtIV256.rsp: PTlen-128 CT||Tag vector + AAD-only GMAC vector; both cross-checked with JDK javax.crypto before pinning; the earlier JDK-pinned self-vector was replaced per directive). **Mutation kills (AF-14): M1** kind byte (AAD region) flipped post-encryption → KILLED by round-trip test; **M2** decrypt `updateAAD` dropped → KILLED. Coverage: core-files line **99.3%** / branch **100%** (floors 85/75) → gate PASS.
+
+**Last green CI:** PR #29 head 3834647 — J-1 (now 9 gates incl. scope-check), J-2, J-2b, J-3/J-4, docs gates all success; merged 8edf0a4. Main CI on 8edf0a4 was in flight at session end (J-1/J-2b/docs green early; J-2/J-3/J-4/apk running) — confirm first next session.
+
+**Next 5 tasks:**
+1. Confirm 8edf0a4 main CI green (all jobs + apk artifact); if red, fix forward.
+2. PH-03-03: LockerManager (INT-05) + TBL-11 credential rows (verifier/salt/kdfParams) on CryptoEngine (TC-SEC-23/11), test-first, mutation check.
+3. PH-03-04: credential screens SCR-21/22 — and wire LibraryScreen into MainActivity (F-019) in that slice.
+4. PH-03-05: brute-force back-off, clock-safe (TC-SEC-07/08/09).
+5. Hostile review (HR-002-style) over the PH-03 commits; MANUAL-TEST-SCRIPT.md update with the next visible-surface change.
+
+**Traps:**
+- `cmd | tail` hides exit codes — always capture `$?` from the command itself (the verify-literals probe initially looked like exit 0 through the pipe).
+- merge-if-green's JSON goes through argv, not stdin (heredoc + pipe collision); manual-dispatch-only CI jobs report `skipped` on PR heads and must be exempted explicitly or every merge is refused.
+- The NIST 800-38D PDF itself contains NO test vectors — use the CAVP .rsp files (CAVS 14.0, gcmEncryptExtIV256.rsp) mirrored in pyca/cryptography's vectors dir; verify each vector with JDK javax.crypto before pinning.
+- Sandbox recycles mid-session (again this session): bootstrap JDK/SDK (sdkmanager retry-once for the rate-limit race), rebuild askpass, and push a wip branch after EVERY green test run — nothing may live only in the sandbox.
+- Test names with dots (`CAVS 14.0`) break the JVM method-name rule — use `14_0` in backticked names.
+
+CONTINUE: next task = PH-03-03

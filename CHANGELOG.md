@@ -9,6 +9,22 @@ All notable changes to this project are recorded here. The format follows [Keep 
 ## [Unreleased]
 
 ### Added (Mode 2 — implementation)
+- `PR #29` (session 10) — **PH-03-02**: `:core-files` VaultObjectCodec (the
+  `.obj` container: KOSH magic, version, kind, 12-byte IV, AES-256-GCM with
+  AAD = the 18-byte header — truncated or reordered headers fail
+  authentication) + VaultFileService (INT-06 stage/commit/openRead/delete/
+  sha256/sweepTmp with shard directories and fsync). 17 module tests incl.
+  NIST CAVS 14.0 known-answer vectors (replacing the earlier JDK-pinned
+  KAT; fail-first red proven with a mutated tag length); two mutation kills
+  logged (AAD flip, decrypt-AAD drop); core-files wired into §9 coverage
+  (99.3% line / 100% branch, gate PASS). **D-214 owner decision landed**:
+  AF-03 back in v1.0 → 57 v1.0 features (the session-9 '59' double-counted
+  CF-06/07/51, which were never deferred — corrected in D-214);
+  docs/V1.1-BACKLOG.md with the 14 deferred features (what/why/deps/
+  required tests+screens; CF-36/37/38 explained); FEATURE-CATALOG Scope
+  column on all 260 rows + SCREENS v1.1 tags; tools/scope-check.py as CI
+  J-1 Gate 9/9 (pins 57/14, fail-on-purpose verified); traceability and
+  clause gates report v1.0/v1.1 separately (v1.0 100%, v1.1 planned-only).
 - (session 10) — vacuity audit (directive 2): 13 gates probed by planted
   defects with red-run output captured in
   `docs/evidence/session10-vacuity-audit.md`; three vacuous gates fixed —
