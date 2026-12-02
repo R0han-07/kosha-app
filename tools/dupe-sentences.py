@@ -50,4 +50,7 @@ for s, d in hits:
     print(f"  in: {screens}")
     print()
 # secondary signal: near-duplicates are not counted, and that is stated
-sys.exit(0)
+# Vacuity audit (session-10 directive 2): this gate used to exit 0 even
+# when it printed duplicate sentences — CI could never fail. Now any
+# sentence appearing in >=3 SCR sections is a hard failure (exit 1).
+sys.exit(1 if hits else 0)

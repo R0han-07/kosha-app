@@ -109,10 +109,37 @@ class CryptoEngineKATTest {
         val master = ByteArray(32) { (it * 7).toByte() }
         val kData = engine.deriveKData(master)
         assertEquals(32, kData.size)
+        // Exact known-answer vector (session-10 vacuity audit: the label was
+        // only checked self-consistently, so swapping K_DATA_LABEL for
+        // K_APP_LABEL survived the suite). Vector computed independently of
+        // the Kotlin code with Bouncy Castle 1.87 itself:
+        // HKDF-SHA256(ikm=ByteArray(32){i*7}, salt=empty, info="kosha/data/v1").
+        assertArrayEquals(
+            hex("42aff706af2c159a9af22b0aed28d2e0d81ff13e9ace888c2de82eedcc290853"),
+            kData,
+        )
         // stability pin: same inputs -> same output
         assertArrayEquals(kData, engine.deriveKData(master))
         // label really participates: a different info must differ
         assertFalse(kData.contentEquals(engine.hkdfSha256(master, ByteArray(0), "kosha/data/v2".toByteArray(), 32)))
+        // branch separation: K_data must not equal K_app (guards the exact
+        // same label-swap mutation live)
+        assertFalse(kData.contentEquals(engine.deriveKApp(master)))
+    }
+
+    @Test
+    fun `hkdf K_app derivation uses the app-lock label and is 32 bytes`() {
+        // SECURITY.md §5.2: K_app = HKDF(K_master, info="kosha/app-lock/v1").
+        val master = ByteArray(32) { (it * 7).toByte() }
+        val kApp = engine.deriveKApp(master)
+        assertEquals(32, kApp.size)
+        // Exact known-answer vector, same method as K_data above:
+        // HKDF-SHA256(ikm=ByteArray(32){i*7}, salt=empty, info="kosha/app-lock/v1").
+        assertArrayEquals(
+            hex("3b3a6d5f95ce894c4f4aa6ede92923ad672a644aacd2769768e778e11e544f87"),
+            kApp,
+        )
+        assertArrayEquals(kApp, engine.deriveKApp(master))
     }
 
     // ---------- PBKDF2 fallback (TC-SEC-06) ----------

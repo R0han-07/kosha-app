@@ -16,6 +16,9 @@ here as the durable record.
 | 5 | MenuGeometry width cap (C-22) | 280 dp cap removed (width grows unbounded) | ActionComponentsStatesTest: `menu width grows with item count but is capped` | KILLED |
 | 5 | LinearProgressModel (C-30) | 0-100 clamp removed (out-of-range fractions pass through) | StatusComponentsStatesTest: `determinate progress clamps to 0-100` | KILLED |
 | 6 | NoteRepository clock (PH-02-01, P0 vertical slice) | createdAt zeroed (0L) - newest-first ordering key silently corrupted | NoteRepositoryTest: `created notes carry a non-blank id and creation timestamp` | KILLED |
+| 10 | CryptoEngine K_data label (PH-03-01, P0 crypto) | label swap: deriveKData used K_APP_LABEL instead of K_DATA_LABEL (branch confusion) | CryptoEngineKATTest: `hkdf K_data derivation uses the kosha label and is 32 bytes` (exact-vector + branch-separation assertions added after the audit found the swap SURVIVED the old self-consistency-only test) | KILLED |
+| 10 | CryptoEngine K_app label (PH-03-01, P0 crypto) | exact-vector pin on K_app (info="kosha/app-lock/v1") | CryptoEngineKATTest: `hkdf K_app derivation uses the app-lock label and is 32 bytes` | KILLED (vector pinned; any label change breaks it) |
+
 
 ## Method
 

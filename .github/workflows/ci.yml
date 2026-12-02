@@ -91,6 +91,12 @@ jobs:
             --include='*.kt' --include='*.kts' --include='*.xml' \
             --include='*.toml' app core feature scripts config || \
             { echo "Forbidden markers found"; exit 1; }
+      - name: "Release key/backup guard (J-2 part)"
+        # Vacuity audit (session-10 directive 2): this script existed since
+        # session-7 but was never wired into any workflow — its "Run by CI on
+        # every push" header claim was vacuous. Verified to fail correctly
+        # (exit 1 on planted byteArrayOf(0) key material) before wiring.
+        run: bash tools/check-no-default-keys.sh
       - name: "Secret scan (gitleaks-equivalent patterns)"
         run: |
           # Token/keystore patterns must never appear in the repository.
