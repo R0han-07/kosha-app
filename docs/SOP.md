@@ -120,6 +120,15 @@ Even a solo developer reviews their own change against this list; an agent's out
 
 **Review turnaround:** a PR older than 3 days without review is either merged after self-review against R-01…R-12 or closed. Stale branches are debt.
 
+**Merging is tool-gated (session-10 directive).** No PR — self-reviewed or not — is merged by clicking the button or by ad-hoc `curl`. Every merge goes through `tools/merge-if-green.sh <PR-number> [max-minutes]`, which:
+
+1. resolves the PR **head SHA** (not the merge SHA — check-runs attach to the head);
+2. polls the head's check-runs until every one is `completed`, up to N minutes (default 10);
+3. refuses with exit 1 if any conclusion is not `success` — a red gate, a gate that never enqueued (`skipped`), or a gate still queued at timeout all block the merge. The only exemptions are jobs gated `if: github.event_name == 'workflow_dispatch'` (e.g. "Record Roborazzi goldens (manual)"), which cannot run on PR heads by design; the exemption list is explicit in the script;
+4. squash-merges with the head SHA pinned, so the exact commit whose check-runs were verified is the commit that lands.
+
+The refusal path was verified live: against a head whose `apk` check-run had failed the script prints `REFUSING to merge — red or skipped checks: apk[failure]` and exits 1. The tool refuses to merge an unknown PR, and re-running it on an already-merged PR idempotently re-reports the existing merge commit instead of creating a second one.
+
 ## 5. Local build and run
 
 | Action | Command (illustrative — the exact task names are created in PH-00-01) |
