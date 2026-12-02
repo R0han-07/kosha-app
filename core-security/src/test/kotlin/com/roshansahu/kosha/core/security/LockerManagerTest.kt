@@ -310,4 +310,35 @@ class LockerManagerTest {
         assertEquals("kosha/item-lock/v1", LockerManager.labelFor(Locker.ITEM_LOCK))
         assertEquals("kosha/hidden-vault/v1", LockerManager.labelFor(Locker.HIDDEN_VAULT))
     }
+    // ---------------- HR-004 F1: change() honours the back-off ----------------
+
+    @Test
+    fun `change with a wrong old credential burns an attempt and engages the tier`() {
+        manager.configure(Locker.APP_LOCK, "right credential".toCharArray())
+        repeat(4) { manager.unlock(Locker.APP_LOCK, "wrong credential".toCharArray()) }
+        val result =
+            manager.change(
+                Locker.APP_LOCK,
+                "wrong-old-1!".toCharArray(),
+                "new pass 123".toCharArray(),
+            )
+        assertTrue(result.isFailure)
+        assertEquals("change() failure must burn attempt 5", 5, manager.backoff.attempts(Locker.APP_LOCK))
+        assertTrue("tier engaged by the change() failure", manager.backoff.remainingMs(Locker.APP_LOCK) > 0)
+    }
+
+    @Test
+    fun `change refuses while a back-off is engaged - no verifier compare`() {
+        manager.configure(Locker.APP_LOCK, "right credential".toCharArray())
+        repeat(5) { manager.unlock(Locker.APP_LOCK, "wrong credential".toCharArray()) }
+        val result =
+            manager.change(
+                Locker.APP_LOCK,
+                "wrong-old-1!".toCharArray(),
+                "new pass 123".toCharArray(),
+            )
+        assertTrue(result.isFailure)
+        assertTrue(result.exceptionOrNull() is LockedException)
+        assertEquals("no extra burn while locked", 5, manager.backoff.attempts(Locker.APP_LOCK))
+    }
 }

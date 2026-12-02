@@ -122,7 +122,17 @@ class LockerManager(
     private val engine: CryptoEngine,
     private val store: LockerStore,
 ) {
-    private val sessions = HashMap<Locker, LockerKeyHandle>()
+    /**
+     * HR-004 F2 (fixed): the session map is read/written from any thread
+     * (unlock on a background coroutine, state on the main thread); a
+     * plain HashMap is a data race. One lock guards every session-map
+     * access — the Argon2id derivation happens OUTSIDE it, so the lock
+     * is never held during the KDF (64 MiB, ~1 s).
+     */
+    private val sessionLock = Any()
+
+    @Volatile
+    private var sessionsField: Map<Locker, LockerKeyHandle> = emptyMap()
 
     /**
      * The D-144 back-off face (PH-03-05): tiers, clock-safe remaining,
@@ -133,7 +143,7 @@ class LockerManager(
 
     fun state(locker: Locker): LockerState {
         val row = store.find(locker) ?: return LockerState.Unconfigured
-        return if (sessions.containsKey(locker)) {
+        return if (hasSession(locker)) {
             LockerState.Unlocked(expiresAt = null)
         } else {
             row as VerifierRow
@@ -176,7 +186,7 @@ class LockerManager(
                 "Use a different credential from your other lockers — they are meant to be independent."
             }
             store.upsert(locker, verifier, salt, LockerStore.KDF_PARAMS_TEMPLATE)
-            sessions.remove(locker)
+            removeSession(locker)
         }
 
     /**
@@ -216,7 +226,7 @@ class LockerManager(
             backoff.clearLock(locker)
             store.updateAttempts(locker, 0, 0L)
             val handle = LockerKeyHandle(locker)
-            sessions[locker] = handle
+            putSession(locker, handle)
             UnlockResult.Success(handle) as UnlockResult
         }
 
@@ -229,18 +239,39 @@ class LockerManager(
         runCatching {
             val row = store.find(locker) ?: requireNotNull(store.find(locker)) { "locker $locker is not configured" }
             row as VerifierRow
+            // HR-004 F1 (HIGH, fixed): change() is a verifier comparison, so it
+            // is exactly as brute-forceable as unlock() — a wrong old credential
+            // burns an attempt and engages the D-144 tier, and while a lock is
+            // engaged change() refuses BEFORE any verifier compare (same rule
+            // as unlock; without this the back-off had a second door).
+            val remainingMs = backoff.remainingMs(locker)
+            if (remainingMs > 0 || remainingMs == RESTART_SENTINEL_MS) {
+                throw LockedException(
+                    attemptsLeft = 0,
+                    retryAfterSeconds =
+                        if (remainingMs == RESTART_SENTINEL_MS) {
+                            0L
+                        } else {
+                            remainingMs / MS_PER_SECOND
+                        },
+                    lockedUntilRestart = remainingMs == RESTART_SENTINEL_MS,
+                    message = "locker $locker is in back-off (${remainingMs / MS_PER_SECOND} s left)",
+                )
+            }
             val derivedOld = deriveVerifier(locker, old, row.verifierSalt)
-            require(MessageDigest.isEqual(derivedOld, row.verifier)) { "old credential does not match" }
+            if (!MessageDigest.isEqual(derivedOld, row.verifier)) {
+                throw backoff.registerFailure(locker, row.failedAttempts + 1)
+            }
             requireValidCredential(new)
             val salt = engine.newSalt()
             val verifier = deriveVerifier(locker, new, salt)
             store.upsert(locker, verifier, salt, LockerStore.KDF_PARAMS_TEMPLATE)
-            sessions.remove(locker)
+            removeSession(locker)
         }
 
     /** End the session now (timeout, panic gesture, lifecycle stop). */
     fun lockNow(locker: Locker) {
-        sessions.remove(locker)
+        removeSession(locker)
     }
 
     /** Reset: delete the TBL-11 row (typedConfirmation handled by the caller UI, D-140). */
@@ -251,7 +282,7 @@ class LockerManager(
         runCatching {
             require(typedConfirmation == RESET_CONFIRMATION) { "typed confirmation does not match" }
             store.delete(locker)
-            sessions.remove(locker)
+            removeSession(locker)
         }
 
     // ---------- internals ----------
@@ -279,6 +310,19 @@ class LockerManager(
             outputLength = 32,
         )
     }
+
+    private fun putSession(
+        locker: Locker,
+        handle: LockerKeyHandle,
+    ) = synchronized(sessionLock) {
+        sessionsField = sessionsField + (locker to handle)
+    }
+
+    private fun removeSession(locker: Locker) {
+        synchronized(sessionLock) { sessionsField = sessionsField - locker }
+    }
+
+    private fun hasSession(locker: Locker): Boolean = synchronized(sessionLock) { locker in sessionsField }
 
     companion object {
         internal const val BACKOFF_FIRST_TIER = 5
@@ -333,12 +377,19 @@ internal fun requireValidCredential(credential: CharArray) {
 class BackoffPolicy(
     private val store: LockerStore,
 ) {
-    private val monotonicAnchors = HashMap<Locker, Long>()
+    /** HR-004 F2 (fixed): anchors are read/written from any thread — guarded. */
+    private val anchorLock = Any()
+
+    @Volatile
+    private var anchors: Map<Locker, Long> = emptyMap()
 
     /** Anchor the monotonic leg at the moment a lock engages. */
     fun recordLock(locker: Locker) {
-        monotonicAnchors[locker] = store.monotonicNow()
+        val now = store.monotonicNow()
+        synchronized(anchorLock) { anchors = anchors + (locker to now) }
     }
+
+    private fun anchorFor(locker: Locker): Long = synchronized(anchorLock) { anchors[locker] ?: 0L }
 
     /**
      * A wrong credential: increment, persist the tier's `lockedUntil`,
@@ -375,7 +426,7 @@ class BackoffPolicy(
 
     /** Success resets the anchor along with the lock. */
     fun clearLock(locker: Locker) {
-        monotonicAnchors.remove(locker)
+        synchronized(anchorLock) { anchors = anchors - locker }
     }
 
     fun attempts(locker: Locker): Int = (store.find(locker) as? VerifierRow)?.failedAttempts ?: 0
@@ -402,7 +453,7 @@ class BackoffPolicy(
                     } else {
                         val byWall = row.lockedUntil - store.now()
                         val byMono =
-                            tier.delayMs - (store.monotonicNow() - (monotonicAnchors[locker] ?: 0L))
+                            tier.delayMs - (store.monotonicNow() - (anchorFor(locker)))
                         maxOf(byWall, byMono).coerceAtLeast(0L)
                     }
                 }
