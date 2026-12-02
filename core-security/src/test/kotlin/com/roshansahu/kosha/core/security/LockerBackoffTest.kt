@@ -218,4 +218,100 @@ class LockerBackoffTest {
             rows.remove(locker)
         }
     }
+
+    // ---------------- PH-03-05.b: reboot (elapsedRealtime reset) ----------------
+
+    /**
+     * A reboot resets `elapsedRealtime` to ~0 — the monotonic anchor is
+     * suddenly in the future, so `byMono` reads as nearly the FULL tier
+     * delay again. The clock-safety max-rule must keep the remaining wait
+     * anchored to the wall-clock leg (`lockedUntil - wallNow`), never
+     * shorter than the true remaining time. Pinned at tiers 5, 10 and 15
+     * (directive: simulated reboot at each tier boundary).
+     */
+    @Test
+    fun `a reboot resetting elapsedRealtime does not shorten the wait at tiers 5 10 and 15`() {
+        val cases =
+            listOf(
+                5 to BackoffTier.T30S,
+                10 to BackoffTier.T5MIN,
+                15 to BackoffTier.T30MIN,
+            )
+        for ((failures, tier) in cases) {
+            val store = ManualClockStore()
+            val manager = LockerManager(engine, store)
+            store.wall = 1_000_000L
+            store.mono = 500_000L
+            manager.configure(Locker.APP_LOCK, "right credential".toCharArray())
+
+            // climb to `failures` with waits between (the app refuses
+            // attempts while a lock is engaged)
+            repeat(failures) {
+                manager.unlock(Locker.APP_LOCK, "wrong credential".toCharArray())
+                val wait = manager.backoff.remainingMs(Locker.APP_LOCK).coerceAtLeast(0L) + 1_000L
+                store.wall += wait
+                store.mono += wait
+            }
+            // the last wrong() engaged the tier; wait out only PART of it
+            // so a real remaining wait exists (~half the tier delay left)
+            val tierDelay = tier.delayMs
+            // simulate: only HALF the tier delay has passed since engagement —
+            // rewind the overshot half so a real remaining wait exists
+            store.wall -= tierDelay / 2
+            store.mono -= tierDelay / 2
+            val before = manager.backoff.remainingMs(Locker.APP_LOCK)
+            assertTrue("$failures: a real wait must remain, was $before", before in 1..tierDelay)
+
+            // REBOOT: the process dies, so in-memory monotonic anchors die with
+            // it and elapsedRealtime restarts near 0; the wall clock keeps
+            // running and the persisted lockedUntil (TBL-11) carries the wait.
+            // Model it exactly: elapsedRealtime reset + a FRESH manager over the
+            // same store (memory lost).
+            store.mono = 0L
+            val afterRebootManager = LockerManager(engine, store)
+            val after = afterRebootManager.backoff.remainingMs(Locker.APP_LOCK)
+            assertTrue(
+                "$failures: reboot must not shorten (before=$before after=$after)",
+                after >= before,
+            )
+            // the wait rests on the wall leg alone now, still within the tier
+            assertTrue(
+                "$failures: post-reboot wait must stay within the tier delay, was $after",
+                after in 1..tierDelay,
+            )
+            // and unlocking is still refused until the wall leg elapses
+            assertTrue(
+                afterRebootManager.unlock(Locker.APP_LOCK, "wrong credential".toCharArray()).isFailure,
+            )
+        }
+    }
+
+    /** Tier 20 is time-UNbounded ("until device restart") — a reboot clears it; nothing else does. */
+    @Test
+    fun `tier 20 clears only on a real restart - not by waiting or clock tricks`() {
+        configured()
+        repeat(4) { wrong() }
+        repeat(16) { wrong() } // climb to 20 with waits
+        assertEquals(20, manager.backoff.attempts(Locker.APP_LOCK))
+        assertEquals(LockerManager.RESTART_SENTINEL_MS, manager.backoff.remainingMs(Locker.APP_LOCK))
+
+        // waiting ANY amount does not clear it (time does not pass "until restart")
+        store.wall += 24L * 3_600_000L
+        store.mono += 24L * 3_600_000L
+        assertEquals(
+            "a day of waiting must not clear tier 20",
+            LockerManager.RESTART_SENTINEL_MS,
+            manager.backoff.remainingMs(Locker.APP_LOCK),
+        )
+        // unlock still refuses (LockedException with lockedUntilRestart)
+        val refused = manager.unlock(Locker.APP_LOCK, "wrong credential".toCharArray())
+        assertTrue(refused.isFailure)
+        assertTrue((refused.exceptionOrNull() as LockedException).lockedUntilRestart)
+        assertEquals("refusal does not burn attempts at tier 20", 20, manager.backoff.attempts(Locker.APP_LOCK))
+
+        // the device restart clears it — and ONLY that
+        manager.backoff.onDeviceRestart()
+        assertEquals(0, manager.backoff.attempts(Locker.APP_LOCK))
+        assertEquals(0L, manager.backoff.lockedUntil(Locker.APP_LOCK))
+    }
 }
