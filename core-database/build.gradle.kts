@@ -22,6 +22,14 @@ android {
             isIncludeAndroidResources = true
         }
     }
+    sourceSets {
+        // Exported Room schema JSONs become TEST assets: MigrationTestHelper
+        // (PH-02-08 / TC-DB-05) reads them to create v1/v2 databases and
+        // validate the migrated shape.
+        getByName("test") {
+            assets.srcDir("$projectDir/schemas")
+        }
+    }
 }
 
 kotlin {
@@ -57,6 +65,7 @@ dependencies {
     implementation(project(":core-security"))
 
     testImplementation(libs.junit)
+    testImplementation(libs.room.testing) // MigrationTestHelper (PH-02-08)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.rules)
     testImplementation(libs.androidx.test.ext.junit)
