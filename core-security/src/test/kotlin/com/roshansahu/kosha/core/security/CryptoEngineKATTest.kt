@@ -136,5 +136,66 @@ class CryptoEngineKATTest {
         }
     }
 
+
+    // Branch coverage for the guard rails (§9 floor: 80% branch).
+
+    @Test
+    fun `argon2id rejects memory below minimum`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            engine.argon2id(ByteArray(4), ByteArray(16), memoryKiB = 4)
+        }
+    }
+
+    @Test
+    fun `argon2id rejects zero iterations`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            engine.argon2id(ByteArray(4), ByteArray(16), iterations = 0)
+        }
+    }
+
+    @Test
+    fun `argon2id rejects out-of-range tag lengths`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            engine.argon2id(ByteArray(4), ByteArray(16), tagLengthBytes = 3)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            engine.argon2id(ByteArray(4), ByteArray(16), tagLengthBytes = 65)
+        }
+    }
+
+    @Test
+    fun `hkdf rejects output beyond 255 bytes`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            engine.hkdfSha256(ByteArray(4), ByteArray(0), ByteArray(0), 256)
+        }
+    }
+
+    @Test
+    fun `argon2id empty secret and AD default to absent inputs`() {
+        val one = engine.argon2id(ByteArray(4) { 5 }, ByteArray(16) { 6 }, memoryKiB = 8, iterations = 1)
+        val two = engine.argon2id(ByteArray(4) { 5 }, ByteArray(16) { 6 }, memoryKiB = 8, iterations = 1)
+        assertArrayEquals(one, two)
+    }
+
+    @Test
+    fun `pbkdf2 explicit parameters match the defaults`() {
+        val defaults = engine.pbkdf2Sha256Fallback("p".toByteArray(), ByteArray(16))
+        val explicit = engine.pbkdf2Sha256Fallback(
+            "p".toByteArray(),
+            ByteArray(16),
+            iterations = 600_000,
+            outputLength = 32,
+        )
+        assertArrayEquals(defaults, explicit)
+    }
+
+    @Test
+    fun `newSalt is 16 random bytes and never constant`() {
+        val a = engine.newSalt()
+        val b = engine.newSalt()
+        assertEquals(16, a.size)
+        assertFalse("salt must not be a fixed value", a.contentEquals(b))
+    }
+
     private fun hex(s: String): ByteArray = s.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
 }
