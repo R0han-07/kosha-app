@@ -1,6 +1,6 @@
 # LICENSES — Dependency audit and compatibility verdicts
 
-> **Status:** Living · **Version:** 1.0.4 · **Last updated:** 2026-11-30 · **Owner:** Roshan Sahu
+> **Status:** Living · **Version:** 1.0.5 · **Last updated:** 2026-12-02 · **Owner:** Roshan Sahu
 > **Repository state:** Build started (session 2). The first dependencies are **in the build** (see §4a ledger); everything else is still a candidate.
 
 **Purpose.** Prove, before a single dependency is added, that every library Kosha needs is free, licence-compatible with shipping on Play, and compatible with the project's own licence choice. Flag the traps — especially AGPL libraries that would silently poison a free app.
@@ -36,7 +36,7 @@
 | LIB-03 | Kotlin Coroutines | Apache-2.0 | Compatible | Concurrency |
 | LIB-04 | **SQLCipher for Android** (`net.zetetic:sqlcipher-android`) | BSD-3-Clause (Zetetic) with the SQLCipher Community Edition licence; the underlying SQLite is public domain | Compatible with conditions | Verify the exact artefact licence at build; the community edition is BSD-style. **This row is the single most important licence check in the project** — the alternative (an unencrypted DB) violates the product definition |
 | LIB-05 | Hilt / Dagger | Apache-2.0 | Compatible | DI with compile-time validation |
-| LIB-06 | **Bouncy Castle** (`bcprov-jdk18on`) — Argon2id, HKDF | MIT-style Bouncy Castle Licence | Compatible | Needed because the platform has no Argon2. Verify the artefact's licence file at build |
+| LIB-06 | **Bouncy Castle** (`bcprov-jdk18on`) — Argon2id, HKDF | MIT (Bouncy Castle Licence — verified record in §4a) | Compatible | Needed because the platform has no Argon2. Licence confirmed from official sources 2026-12-02: the Maven-Central POM names "Bouncy Castle Licence" (bouncycastle.org/licence.html, read-the-same-way-as-MIT); the 1.87 jar's `META-INF/LICENSE.md` is the MIT text itself (© 2000-2026 Legion of the Bouncy Castle); SPDX treats BC as the MIT identifier |
 | LIB-07 | kotlinx.serialization | Apache-2.0 | Compatible | Route objects, JSON backups, manifests |
 | LIB-08 | A Markdown renderer (candidates: `Markwon` Apache-2.0; or a Compose-native renderer) | Apache-2.0 (candidate) | Compatible (pending selection) | **Selection required before PH-06-02.** A Compose-native option is preferred to avoid a View interop layer; whichever is chosen must be recorded here |
 | LIB-09 | **PDFBox-Android** | Apache-2.0 | Compatible | Text extraction, page operations, annotations, form fill. Not a renderer — rendering uses the platform `PdfRenderer` |
@@ -86,8 +86,16 @@
 | detekt (+ formatting) | 1.23.8 | Apache-2.0 | PH-00-03 |
 | ktlint Gradle plugin | 14.2.0 | Apache-2.0 (jlleitschuh) | PH-00-03 |
 | JaCoCo (Gradle plugin, tool 0.8.13) | — | Apache-2.0 (Jacoco/JacocoPlexus group EPL/Ap dual) | PH-00-03 |
+| Bouncy Castle `bcprov-jdk18on` | **1.87** | MIT (Bouncy Castle Licence) — verified 2026-12-02 from the POM, the jar's `META-INF/LICENSE.md`, and bouncycastle.org | PH-03-01 |
 
 Every version above is also pinned in `gradle/libs.versions.toml`; the resolved set is re-audited when this table changes. Version coupling (AGP ↔ BOM ↔ Hilt) is decision D-210 in DECISIONS.md.
+
+**Bouncy Castle 1.87 — official-source verification record (session-10 directive 4):**
+
+- **Version.** `bcprov-jdk18on` **1.87** — resolved from Maven Central, pinned in `gradle/libs.versions.toml`, and matching the version the POM declares (`<version>1.87</version>`).
+- **Licence (three independent confirmations).** (1) The POM resolved from Maven Central lists exactly one licence: `Bouncy Castle Licence`, `https://www.bouncycastle.org/licence.html`. (2) The licence page states it "should be read in the same way as the MIT license"; SPDX issue #910 records Bouncy Castle using the `MIT` identifier. (3) The 1.87 jar bundles its licence in `META-INF/LICENSE.md`, and that file is the MIT License text verbatim — "Copyright (c) 2000-2026 The Legion of the Bouncy Castle Inc." with the standard MIT permission, condition, and warranty paragraphs.
+- **Integrity.** jar sha256 `12d2d3dd82a9ec15e92ec7c7943ee64f6097c6dc12c07e984f1693b77565b9aa` and pom sha256 `5f47acac9808ce09227323c51fb0d2301b1a985bfb8fb8eefdfd3c0dd9825a0c`, both equal to the values enforced in `gradle/verification-metadata.xml` — the licence was read from the exact bytes Gradle verified.
+- **Verdict.** Compatible (permissive MIT-style; no obligation beyond preserving notices, covered by the notification plan in §6).
 
 ## 5. Rejected dependencies (and why)
 

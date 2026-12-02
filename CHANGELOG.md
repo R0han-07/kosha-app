@@ -9,6 +9,24 @@ All notable changes to this project are recorded here. The format follows [Keep 
 ## [Unreleased]
 
 ### Added (Mode 2 — implementation)
+- (session 10) — vacuity audit (directive 2): 13 gates probed by planted
+  defects with red-run output captured in
+  `docs/evidence/session10-vacuity-audit.md`; three vacuous gates fixed —
+  `tools/dupe-sentences.py` now exits 1 on duplicate sentences (was always
+  exit 0), `tools/check-no-default-keys.sh` wired into CI J-2 (existed
+  since session 7 but no workflow ran it), and the CryptoEngine KAT suite
+  now pins exact HKDF known-answer vectors for K_data/K_app (a K_data↔K_app
+  label swap previously survived the suite; now KILLED, logged in
+  MUTATION-LOG.md). `tools/merge-if-green.sh` (directive 1): merges only
+  when every head check-run is completed/success (refusal verified against
+  a red head; manual-dispatch-only jobs exempted), SOP §4 records
+  tool-gated merging. `docs/MANUAL-TEST-SCRIPT.md` (directive 3): the
+  step-by-step script for exactly what the current debug APK does
+  (skeleton launcher; key lifecycle and DB round-trip proven via
+  connectedAndroidTest; restart/kill/airplane-mode expectations).
+  LICENSES.md: Bouncy Castle 1.87 licence verified from the official
+  POM + jar's META-INF/LICENSE.md (MIT text) + bouncycastle.org and
+  recorded with integrity sha256s (directive 4).
 - `PR #20` (session 4) — dependency-audit hardening: dependabot audit
   table for PRs #6-#19 (zero mergeable: every actions PR a MAJOR jump,
   gradle ones D-210/211 protected); `.kotlin` log history proven clean

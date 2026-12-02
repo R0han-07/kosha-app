@@ -73,6 +73,7 @@
 | 42 | [CLAUSE-REVIEW-SAMPLE.md](CLAUSE-REVIEW-SAMPLE.md) | 10 seeded P0 clauses (seed `20261202`) with the TC row, the resolved owning section, the mechanical result and the gate verdict; no hand adjudication exists under `D-196` | Written | 1.0.1 | 2026-11-29 |
 | 43 | [HANDOFF.md](HANDOFF.md) | One-page handoff: open items (D-176–D-186, LIB-04, LIB-11, L-01–L-08, Play fee), frozen versions, and the first three PHASES tasks | Written | 1.0.3 | 2026-11-30 |
 | 44 | [requirements.txt](../requirements.txt) | Pinned Python dependencies for the gate tools (`markdown-it-py`) | Written | — | 2026-11-30 |
+| 45 | [MANUAL-TEST-SCRIPT.md](MANUAL-TEST-SCRIPT.md) | Step-by-step manual script for the *current* debug APK: exactly what is reachable, key lifecycle, error surface, restart/kill/airplane-mode expectations | Written | 1.0.0 | 2026-12-02 |
 | 45 | [.github/workflows/docs-gates.yml](../.github/workflows/docs-gates.yml) | CI: all eight documentation gates on every push and pull request | Written | — | 2026-11-30 |
 
 ## 3. ID registry (who owns which range)
