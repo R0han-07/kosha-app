@@ -1,0 +1,39 @@
+plugins {
+    alias(libs.plugins.android.library)
+    alias(libs.plugins.kotlin.android)
+    jacoco
+}
+
+android {
+    namespace = "com.roshansahu.kosha.core.security"
+    compileSdk = 36
+
+    defaultConfig {
+        minSdk = 26
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+        }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
+
+dependencies {
+    // Argon2id + HKDF (SECURITY.md §5.1, LIB-06). bcprov-jdk18on 1.87:
+    // MIT-style licence, ledger row LIB-06; dependency verification is
+    // on (checksum lands with the first resolve).
+    implementation(libs.bouncycastle)
+
+    testImplementation(libs.junit)
+}

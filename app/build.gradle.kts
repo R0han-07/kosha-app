@@ -50,6 +50,8 @@ kotlin {
 // TESTING.md §9 floors are enforced by the CI step reading the XML report.
 tasks.register("jacocoTestReport", JacocoReport::class) {
     dependsOn("testDebugUnitTest", "testReleaseUnitTest")
+    // core-security's module tests produce the exec data consumed below.
+    dependsOn(":core-security:testDebugUnitTest")
     reports {
         xml.required.set(true)
         html.required.set(true)
@@ -61,11 +63,37 @@ tasks.register("jacocoTestReport", JacocoReport::class) {
             fileTree(layout.buildDirectory.dir("outputs/unit_test_code_coverage/releaseUnitTest")).include("*.exec"),
         )
     executionData.setFrom(execFiles.filter { it.exists() })
-    sourceDirectories.setFrom(files("src/main/kotlin"))
+    // §9-gated module: core-security (TESTING.md floor 90/80) has its
+    // own module tests (:core-security:testDebugUnitTest). The app
+    // report aggregates that module's classes, sources and exec data
+    // so the coverage gate sees real numbers instead of "NO REPORT
+    // DATA but has Kotlin sources" (session-9 PH-03-01 CI fix).
+    sourceDirectories.setFrom(
+        files(
+            "src/main/kotlin",
+            project.rootDir.resolve("core-security/src/main/kotlin"),
+        ),
+    )
+    val coreSecurityClasses =
+        fileTree(project.rootDir.resolve("core-security/build/tmp/kotlin-classes/debug")) {
+            exclude("**/R.class", "**/R$*.class", "**/BuildConfig.class")
+        }
     classDirectories.setFrom(
-        fileTree(layout.buildDirectory.dir("tmp/kotlin-classes/debug")) {
-            exclude("**/R.class", "**/R$*.class", "**/BuildConfig.class", "androidx/**")
-        },
+        files(
+            fileTree(layout.buildDirectory.dir("tmp/kotlin-classes/debug")) {
+                exclude("**/R.class", "**/R$*.class", "**/BuildConfig.class", "androidx/**")
+            },
+            coreSecurityClasses,
+        ),
+    )
+    val coreSecurityExec =
+        fileTree(
+            project.rootDir.resolve(
+                "core-security/build/outputs/unit_test_code_coverage/debugUnitTest",
+            ),
+        ).include("*.exec")
+    executionData.setFrom(
+        execFiles.filter { it.exists() } + coreSecurityExec,
     )
 }
 

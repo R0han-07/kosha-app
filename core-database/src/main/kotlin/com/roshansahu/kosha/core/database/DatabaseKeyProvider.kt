@@ -2,6 +2,7 @@ package com.roshansahu.kosha.core.database
 
 import android.content.Context
 import android.util.Base64
+import com.roshansahu.kosha.core.security.CryptoEngine
 import java.io.File
 import java.security.KeyStore
 import java.security.SecureRandom
@@ -11,42 +12,47 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 /**
- * DatabaseKeyProvider — AF-13.a (SECURITY.md §5.2, first slice of PH-03
- * key management, pulled forward because the vertical slice must not
- * ship a placeholder key).
+ * DatabaseKeyProvider — AF-13.a (SECURITY.md §5.2). PH-03-01 now
+ * derives the full hierarchy:
  *
  * K_master = 32 random bytes (SecureRandom) on first open, wrapped by
  * an AES-256-GCM key in the Android Keystore under alias
  * "kosha-master-key"; the wrapped blob (iv + ciphertext) is stored
  * app-privately under filesDir. The Keystore key uses
  * setUserAuthenticationRequired(false) per SECURITY.md §5.5 edge case
- * (a) so a device PIN change does not destroy the library; the App
- * Lock credential wrapping (K_app) is added by PH-03 when the
- * credential exists.
+ * (a) so a device PIN change does not destroy the library.
  *
- * Not the final hierarchy: the spec derives K_data = HKDF(K_master,
- * "kosha/data/v1") before it reaches SQLCipher. That derivation lands
- * with PH-03-01; the passphrase returned here IS K_master and is
- * already 32 random never-persisted-plaintext bytes, so TC-DB-06/08
- * hold either way (an HKDF derivation is monotone on entropy).
+ * The passphrase handed to SQLCipher is K_data = HKDF(K_master,
+ * info="kosha/data/v1") (diagram S-1), derived through the
+ * [DerivationEngine] seam — production wires CryptoEngine; tests may
+ * inject an identity engine to inspect K_master. K_data never
+ * touches disk: only the WRAPPED K_master is persisted, and the
+ * derivation is re-run per unwrap, so TC-DB-06/08 hold with the final
+ * hierarchy (derivation is monotone on entropy and deterministic).
+ *
+ * The App Lock credential wrapping (K_master wrapped by K_app) is the
+ * PH-03-03 LockerManager slice; the K_app label is already pinned in
+ * CryptoEngine.
  *
  * The Keystore operations go through [KeyStoreOps] so JVM tests run
  * the same wrapping logic over a BouncyCastle-backed store while the
- * production path uses AndroidKeyStore (verified on-device by the
- * J-2 instrumented gate); Robolectric has no AndroidKeyStore provider.
+ * production path uses AndroidKeyStore (verified on-device by the J-2
+ * instrumented gate); Robolectric has no AndroidKeyStore provider.
  */
 class DatabaseKeyProvider(
     private val context: Context,
     private val keyStoreOps: KeyStoreOps = AndroidKeyStoreOps(),
+    private val engine: DerivationEngine = KoshaDataKeyEngine(),
 ) {
     private var cached: ByteArray? = null
 
-    /** Returns the 32-byte database passphrase, unwrapping it on demand. */
+    /** Returns the 32-byte K_data passphrase, unwrapping on demand. */
     fun passphrase(): ByteArray {
         cached?.let { return it }
         val master = unwrap()
-        cached = master
-        return master
+        val kData = engine.derivePassphrase(master)
+        cached = kData
+        return kData
     }
 
     /**
@@ -176,4 +182,22 @@ class AndroidKeyStoreOps : KeyStoreOps {
  */
 class DatabaseKeyLostException : IllegalStateException("database key lost") {
     val code: String = "ERR-DB-KEY"
+}
+
+/**
+ * PH-03-01 seam: K_master -> K_data derivation
+ * (SECURITY.md §5.2: HKDF-SHA256, info="kosha/data/v1").
+ * Production: CryptoEngine. Tests: identity (to inspect K_master) or
+ * the real engine (to pin the derivation).
+ */
+interface DerivationEngine {
+    /** Returns the SQLCipher passphrase derived from K_master. */
+    fun derivePassphrase(kMaster: ByteArray): ByteArray
+}
+
+/** Production engine: K_data = HKDF(K_master, "kosha/data/v1") (CryptoEngine). */
+class KoshaDataKeyEngine : DerivationEngine {
+    private val engine = CryptoEngine()
+
+    override fun derivePassphrase(kMaster: ByteArray): ByteArray = engine.deriveKData(kMaster)
 }
