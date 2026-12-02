@@ -49,8 +49,9 @@ class NoteRepositoryTest {
 
             val notes = repository.notes().first()
             assertEquals(1, notes.size)
-            assertEquals("First note", notes[0].title)
-            assertEquals("Body text", notes[0].body)
+            val row = notes[0] as InterceptionResult.Passthrough
+            assertEquals("First note", row.entity.title)
+            assertEquals("Body text", row.entity.body)
         }
 
     @Test
@@ -63,9 +64,9 @@ class NoteRepositoryTest {
     fun `created notes carry a non-blank id and creation timestamp`() =
         runBlocking {
             repository.create(title = "T", body = "B")
-            val note = repository.notes().first().single()
-            assertTrue(note.id > 0)
-            assertTrue(note.createdAt > 0)
+            val note = repository.notes().first().single() as InterceptionResult.Passthrough
+            assertTrue(note.entity.id > 0)
+            assertTrue(note.entity.createdAt > 0)
         }
 
     @Test

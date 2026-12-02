@@ -20,6 +20,8 @@ data class NoteEntity(
     val title: String,
     val body: String,
     val createdAt: Long,
+    /** TBL-05 `isLocked`: Item Lock on this row (FR-SEC-05; PH-03-06). */
+    val isLocked: Boolean = false,
 )
 
 /** Queries for [NoteEntity]; pinned by [NoteRepositoryTest]. */

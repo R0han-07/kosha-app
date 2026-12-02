@@ -2,7 +2,7 @@ package com.roshansahu.kosha.feature.library
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.roshansahu.kosha.core.database.NoteEntity
+import com.roshansahu.kosha.core.database.InterceptionResult
 import com.roshansahu.kosha.core.database.NoteRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,7 +43,7 @@ class LibraryViewModel
     constructor(
         private val repository: NoteRepository,
     ) : ViewModel() {
-        val notes: StateFlow<List<NoteEntity>> =
+        val notes: StateFlow<List<InterceptionResult>> =
             repository
                 .notes()
                 .stateIn(
