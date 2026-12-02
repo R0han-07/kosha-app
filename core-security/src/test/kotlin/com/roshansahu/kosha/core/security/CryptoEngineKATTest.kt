@@ -136,7 +136,6 @@ class CryptoEngineKATTest {
         }
     }
 
-
     // Branch coverage for the guard rails (§9 floor: 80% branch).
 
     @Test
