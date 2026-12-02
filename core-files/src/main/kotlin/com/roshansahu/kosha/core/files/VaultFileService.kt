@@ -77,7 +77,10 @@ class VaultFileService(
         return VaultObjectId("$uuid.$ext").also { sweepTmp() }
     }
 
-    fun openRead(objectId: VaultObjectId): InputStream = codec.decrypt(keyProvider(), readContainer(objectId)).inputStream()
+    fun openRead(objectId: VaultObjectId): InputStream =
+        codec
+            .decrypt(keyProvider(), readContainer(objectId))
+            .inputStream()
 
     fun delete(objectId: VaultObjectId) {
         val file = resolve(objectId)
