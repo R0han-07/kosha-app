@@ -9,6 +9,25 @@ All notable changes to this project are recorded here. The format follows [Keep 
 ## [Unreleased]
 
 ### Added (Mode 2 — implementation)
+- `PR #39` (session 14, OPEN — CI blocked by Actions billing) — **HR-004**: two
+  HIGH findings fixed. F1: `change()` brute-force bypass (no failure counting,
+  no back-off, verifier compare while locked) — wrong old credential now burns
+  an attempt + engages the D-144 tier; engaged lock refuses change() before
+  any compare. F2: data races on `LockerManager.sessions` /
+  `BackoffPolicy.monotonicAnchors` (plain HashMaps across threads) — guard
+  locks with copy-on-write; KDF stays outside the lock.
+- `PR #38` (session 14, OPEN — CI blocked by Actions billing) — **PH-03-08**:
+  the AF-09/AF-10 Android adapters. `SecureScreenApplier` (FLAG_SECURE only,
+  unrelated flags survive); MainActivity hosts the SCR-21 gate for real with
+  FLAG_SECURE applied through `SecureScreenPolicy` while gated (cleared for
+  the unlocked library, FR-SEC-10) — nothing renders or injects behind the
+  gate; `AndroidClipboardAdapter` (real ClipboardManager: sensitive extra,
+  clear, ownership) + `SystemWallClock`; device tests in :app and
+  :core-security androidTest (J-2 emulator job extended to run both).
+- `PR #37` (session 14, OPEN — CI blocked by Actions billing) — **PH-02-08.b**:
+  migration proof through the real v1 code path (test-local v1 Room class,
+  DAO insert, upgrade v1→v3, data + defaults asserted; fail-first shown by
+  breaking the 2→3 migration DEFAULT).
 - `PR #36` (session 13) — **PH-03-07**: `SecureScreenPolicy` (TC-SEC-20/21:
   credential/item-lock/vault surfaces always FLAG_SECURE; item detail
   secure iff its item is locked; unlocked screens capturable by design,
