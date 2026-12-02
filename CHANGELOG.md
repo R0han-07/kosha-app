@@ -9,6 +9,27 @@ All notable changes to this project are recorded here. The format follows [Keep 
 ## [Unreleased]
 
 ### Added (Mode 2 — implementation)
+- `PR #33` (session 12) — **PH-03-06**: `LockerInterceptor` at the
+  repository boundary (AC-ARCH-03): unlocked/open-session rows pass
+  through; a locked row with a closed session yields a
+  `LockedItemReference` — masked title, body withheld. `NoteEntity.isLocked`
+  (TBL-05 column, DB v3, schema 3.json); `NoteRepository.notes()`
+  routes every row through the interceptor (session state injected as a
+  seam); TC-SEC-22 reflective test enumerates the repository's
+  content-returning methods and proves the interceptor is invoked
+  (recording subclass); LibraryScreen renders locked notes masked with
+  no delete button. Mutation kill: `intercept()` ignoring `sessionOpen`.
+- `PR #32` (session 12) — **PH-03-05**: the full clock-safe D-144
+  brute-force schedule on `LockerManager` via `BackoffPolicy`: tiers at
+  exactly 5/10/15/20 attempts (30 s / 5 min / 30 min / until-restart
+  sentinel); `remaining = max(wall leg, monotonic leg)` so neither a
+  backwards nor a forward wall-clock jump can shorten the wait; counter
+  + `lockedUntil` persist in TBL-11 (force-stop model); restart clears
+  only the ≥20 tier; attempts during back-off are refused without a
+  verifier compare (TC-SEC-07/08/09). The tests caught a real defect
+  pre-merge: the tier-20 sentinel was masked by the `lockedUntil==0`
+  guard order. Two mutants killed fail-first (tier boundary 5→6;
+  max-rule→min).
 - `PR #32` (session 12) — **PH-03-05**: the full clock-safe D-144
   brute-force schedule on `LockerManager` via `BackoffPolicy`: tiers at
   exactly 5/10/15/20 attempts (30 s / 5 min / 30 min / until-restart
