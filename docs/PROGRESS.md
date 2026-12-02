@@ -717,7 +717,7 @@ CONTINUE: next task = PH-03-02
 
 **PH-03-02 test evidence:** fail-first `Unresolved reference 'VaultObjectCodec'` (pre-implementation compile), then 17/17 green. **KAT = NIST CAVS 14.0** (gcmEncryptExtIV256.rsp: PTlen-128 CT||Tag vector + AAD-only GMAC vector; both cross-checked with JDK javax.crypto before pinning; the earlier JDK-pinned self-vector was replaced per directive). **Mutation kills (AF-14): M1** kind byte (AAD region) flipped post-encryption → KILLED by round-trip test; **M2** decrypt `updateAAD` dropped → KILLED. Coverage: core-files line **99.3%** / branch **100%** (floors 85/75) → gate PASS.
 
-**Last green CI:** PR #29 head 3834647 — J-1 (now 9 gates incl. scope-check), J-2, J-2b, J-3/J-4, docs gates all success; merged 8edf0a4. Main CI on 8edf0a4 was in flight at session end (J-1/J-2b/docs green early; J-2/J-3/J-4/apk running) — confirm first next session.
+**Last green CI:** PR #29 head 3834647 — J-1 (now 9 gates incl. scope-check), J-2, J-2b, J-3/J-4, docs gates all success; merged 8edf0a4. Main CI on 8edf0a4 **confirmed fully green** at session end: J-1 (9 gates), J-2, J-2 instrumented, J-2b, J-3/J-4, docs gates, apk — all success (goldens manual job skipped by design).
 
 **Next 5 tasks:**
 1. Confirm 8edf0a4 main CI green (all jobs + apk artifact); if red, fix forward.
