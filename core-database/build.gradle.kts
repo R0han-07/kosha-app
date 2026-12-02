@@ -51,6 +51,11 @@ dependencies {
     implementation(libs.sqlcipher.android)
     api(libs.sqlcipher.android)
 
+    // PH-03-01: K_data = HKDF(K_master, "kosha/data/v1") lives in
+    // :core-security (CryptoEngine, RFC-KAT-pinned). Project module,
+    // no new third-party surface.
+    implementation(project(":core-security"))
+
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.rules)

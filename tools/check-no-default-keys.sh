@@ -9,11 +9,16 @@ cd "$(dirname "$0")/.."
 status=0
 
 # 1) No default/empty key material in release sources.
+# Pattern 1 scope: src/main only. Test sources legitimately contain
+# RFC known-answer vectors whose byte patterns resemble "fixed key
+# material" (session-9 PH-03-01: CryptoEngineKATTest carries the RFC
+# 9106 vector ByteArray(32) { 0x01 } - a public test vector, not a
+# default key). Release sources must stay clean of default keys.
 while IFS=: read -r file line text; do
   echo "VIOLATION $file:$line: $text"
   status=1
 done < <(grep -rnE "byteArrayOf\(0\)|passphrase = ByteArray\(0\)|ByteArray\(32\) \{ 0" \
-  --include="*.kt" app/src core-database/src core-data/src core-security/src feature-*/src 2>/dev/null || true)
+  --include="*.kt" app/src/main core-database/src/main core-data/src/main core-security/src/main feature-*/src/main 2>/dev/null || true)
 
 # 2) DatabaseModule: the passphrase enters ONLY via DatabaseKeyProvider.
 DM=core-database/src/main/kotlin/com/roshansahu/kosha/core/database/DatabaseModule.kt
