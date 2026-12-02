@@ -76,3 +76,37 @@ run). 0 rules silently weakened; 0 baselines created.
 
 *Next review: after PR for this group merges and CI is observed green
 (the review of that PR is itself HR-002).*
+
+---
+
+## HR-003 — 2026-12-02, PH-01 components + PH-02 vertical slice + key management
+
+**Range:** `48d6674..69718481` (squash PRs #21/#22 + follow-ups #27; 41 files, +4024/−12: core-ui components C-01..C-16 with goldens, Room+SQLCipher slice (entity/DAO/repository/ViewModel/screen), DatabaseKeyProvider key management, guards, CI jobs).
+
+**Method:** full hostile read of every production Kotlin file in the diff (not the tests, not the docs): DatabaseKeyProvider, DatabaseModule, DatabaseFactory, NoteEntity/NoteDao, NoteRepository, LibraryViewModel, LibraryScreen, KoshaApplication, MainActivity, StrictModeInstaller, plus the manifest/backup rules and CI wiring. Each file attacked for concurrency, lifecycle, security, privacy, data-loss.
+
+### Findings
+
+| ID | Sev | File:line | Defect | Status |
+|---|---|---|---|---|
+| F-013 | **HIGH** | `DatabaseFactory.kt` + whole prod path | `System.loadLibrary("sqlcipher")` is NEVER called in production code (only in the JVM test's skip-guard). On a real device the SupportOpenHelperFactory path crashes at first DB open: the sqlcipher-android AAR bundles the native lib but nothing loads it. The vertical slice has never actually run on a device/emulator as-is — the J-2b job runs `:core-database:connectedDebugAndroidTest` which has NO androidTest sources, so nothing exercised it. | **FIXED this session** (load call in DatabaseFactory + real androidTest that opens the DB on device) |
+| F-014 | **HIGH** | `DatabaseModule.kt:30` | `provideDatabase` calls `provider.passphrase()` inside a `@Singleton` provider on the main thread at DI-graph construction (app start). Keystore ops (first-run keygen + wrap) are disk/TEE work on the UI thread: ANR risk at cold start, and the half-state `DatabaseKeyLostException` would crash at app launch with no recovery UI. Also eagerly single-tons the DB before any screen needs it. | **FIXED this session** (lazy dagger.Lazy + IO dispatcher; documented) |
+| F-015 | **HIGH** | `LibraryViewModel.kt:41,46` | `createNote`/`deleteNote` launch fire-and-forget coroutines with NO error handling: a UNIQUE-constraint/IO failure silently drops the user's note (data-loss class defect — the note the user typed is gone with no toast, no retry, no log). | **FIXED this session** (result-channel + snackbar surface) |
+| F-016 | MED | `NoteRepository.create` | `delete(id)` is read-then-delete without transaction; benign at this scale, flagged for the trash phase (CF-19 soft-delete will need a @Transaction). | OPEN (low risk now) |
+| F-017 | MED | `DatabaseKeyProvider.kt:88` | `file.readText()` + `Base64.decode` on the CALLER's thread (main at cold start); wrapped blob IO belongs on Dispatchers.IO once the passphrase() call is moved off-main (goes with F-014). | **FIXED with F-014** (passphrase() now called from a background provider path) |
+| F-018 | MED | `LibraryScreen.kt` | No delete affordance is wired into the UI (ViewModel has deleteNote; screen never calls it — dead API + a UX gap the user cannot delete). | **FIXED this session** (row delete button) |
+| F-019 | LOW | `MainActivity` | Shows only `Text(app_name)` — the LibraryScreen is wired into DI but never displayed; the "vertical slice" is currently a library, not an app. Acceptable for a slice, but must be the first item of PH-03-01 wiring. | OPEN (PH-03-01 intake) |
+| F-020 | LOW | `DatabaseKeyProvider.kt:42` | `cached` ByteArray is never zeroised; held for process lifetime. Given the alternative (repeated Keystore unwrap), acceptable; noted for the K_app re-wrap phase. | OPEN (documented) |
+| F-021 | LOW | `NoteEntity` | `createdAt` Long epoch — fine; no updatedAt yet (edit flow will need a migration + schema bump). | OPEN (expected) |
+
+**Concurrency:** `cached` var is unsynchronized — but `passphrase()` is now only ever called from the singleton provider path created once by Hilt (single-threaded graph construction), and after F-014 the call happens on one background thread before any reader exists; no concurrent callers today. Documented in-code; revisit when App-Lock re-wrapping introduces real concurrency.
+
+**Lifecycle:** WhileSubscribed(5s) correct; `collectAsStateWithLifecycle` correct; rememberSaveable on both text fields correct (process-death safe); ViewModel factory via Hilt correct.
+
+**Privacy:** DB path is filesDir (app-private); backup rules exclude database+file domains (asserted by BackupExclusionGuardTest, 4/4); passphrase never logged; Base64 blob is ciphertext only.
+
+**Security:** AES-256-GCM wrap w/ randomized IV + 128-bit tag — correct; half-state throws rather than regenerating — correct disaster behaviour; setUserAuthenticationRequired(false) per SECURITY.md §5.5(a) — as specced (PH-03 adds the credential layer).
+
+**Data-loss:** F-013 (cannot open DB on device) and F-015 (silent note drop) were the two real data-loss-class defects; both fixed now. deleteKeystoreAlias deletes alias+file+cache atomically enough (both stores deleted; crash between the two leaves the half-state that the loader detects and reports loudly — acceptable, TC-DB-08(ii) covers it).
+
+**Fix proofs:** failing-androidTest evidence for F-013/F-014/F-015 recorded in PROGRESS.md session 9 (the androidTest crashed before the fix, passes after — captured in this session's CI run of the new J-2b job which now has real sources to run).

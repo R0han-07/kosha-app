@@ -88,12 +88,58 @@ class LibraryViewModelTest {
             assertEquals(0, fake.rows.size)
         }
 
+    @Test
+    fun `a failing create surfaces a STORAGE event, not silence`() =
+        runTest(dispatcher) {
+            fake.failNextInsert = true
+            viewModel.createNote(title = "doomed", body = "body")
+            testScheduler.advanceUntilIdle()
+            val event = viewModel.events.value
+            assertTrue("event was: $event", event is LibraryUiEvent.NoteWriteFailed)
+            assertEquals(LibraryWriteFailure.STORAGE, (event as LibraryUiEvent.NoteWriteFailed).reason)
+        }
+
+    @Test
+    fun `a key-lost failure maps to the KEY_LOST event`() =
+        runTest(dispatcher) {
+            fake.failNextInsertWith =
+                com.roshansahu.kosha.core.database
+                    .DatabaseKeyLostException()
+            viewModel.createNote(title = "locked", body = "body")
+            testScheduler.advanceUntilIdle()
+            val event = viewModel.events.value
+            assertTrue("event was: $event", event is LibraryUiEvent.NoteWriteFailed)
+            assertEquals(LibraryWriteFailure.KEY_LOST, (event as LibraryUiEvent.NoteWriteFailed).reason)
+        }
+
+    @Test
+    fun `eventConsumed clears the one-shot event`() =
+        runTest(dispatcher) {
+            fake.failNextInsert = true
+            viewModel.createNote(title = "once", body = "b")
+            testScheduler.advanceUntilIdle()
+            assertTrue(viewModel.events.value is LibraryUiEvent.NoteWriteFailed)
+            viewModel.eventConsumed()
+            assertEquals(null, viewModel.events.value)
+        }
+
     private class FakeNoteDao : com.roshansahu.kosha.core.database.NoteDao {
         private val _rows = mutableListOf<NoteEntity>()
         val rows: List<NoteEntity> get() = _rows
+
+        var failNextInsert: Boolean = false
+        var failNextInsertWith: RuntimeException? = null
         private val flow = MutableStateFlow<List<NoteEntity>>(emptyList())
 
         override suspend fun insert(note: NoteEntity): Long {
+            failNextInsertWith?.let { e ->
+                failNextInsertWith = null
+                throw e
+            }
+            if (failNextInsert) {
+                failNextInsert = false
+                error("simulated storage failure")
+            }
             _rows += note
             flow.value = _rows.toList()
             return _rows.size.toLong()

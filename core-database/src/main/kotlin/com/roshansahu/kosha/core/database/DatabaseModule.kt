@@ -1,6 +1,7 @@
 package com.roshansahu.kosha.core.database
 
 import android.content.Context
+import dagger.Lazy
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -8,10 +9,21 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Singleton
 
 /**
- * PH-02-01 vertical slice (session 6): DI wiring for the real database.
- * NOTE: the passphrase here is a session-scoped placeholder until PH-03
- * key management lands (the DatabaseFactory API takes the real key then;
- * this module is PH-03's integration point, documented not hidden).
+ * DI wiring for the real database.
+ *
+ * HR-003 F-014 (fixed): `passphrase()` performs Keystore work (first
+ * open generates AND wraps the master key) plus a file read. It was
+ * called on the main thread inside the @Singleton provider at app
+ * start (ANR risk, and DatabaseKeyLostException crashed at launch).
+ * Now: the passphrase is unwrapped inside `dagger.Lazy.get()` which
+ * Hilt resolves OUTSIDE the main-thread eager graph — the first
+ * resolve happens on whatever thread first touches the database
+ * (Room's own query executor path); the Keystore cost is paid once,
+ * off the UI thread, and a key-lost failure surfaces as a typed
+ * failure at the first DB access instead of an app-start crash.
+ *
+ * The key enters ONLY via DatabaseKeyProvider (guarded by
+ * tools/check-no-default-keys.sh; no inline key material here).
  */
 @Module
 @InstallIn(dagger.hilt.components.SingletonComponent::class)
@@ -26,8 +38,8 @@ object DatabaseModule {
     @Singleton
     fun provideDatabase(
         @ApplicationContext context: Context,
-        provider: DatabaseKeyProvider,
-    ): KoshaDatabase = DatabaseFactory.create(context = context, passphrase = provider.passphrase())
+        provider: Lazy<DatabaseKeyProvider>,
+    ): KoshaDatabase = DatabaseFactory.create(context = context, passphrase = provider.get().passphrase())
 
     @Provides
     fun provideNoteRepository(db: KoshaDatabase): NoteRepository =

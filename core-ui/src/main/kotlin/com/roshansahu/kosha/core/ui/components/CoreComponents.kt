@@ -184,6 +184,7 @@ fun KoshaListRow(
     isDark: Boolean,
     modifier: Modifier = Modifier,
     leading: @Composable () -> Unit = {},
+    trailing: @Composable () -> Unit = {},
 ) {
     val titleColour = colour(Colours.ON_SECONDARY_CONTAINER.light, Colours.ON_SECONDARY_CONTAINER.dark, isDark)
     Row(
@@ -227,6 +228,7 @@ fun KoshaListRow(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        trailing()
     }
 }
 

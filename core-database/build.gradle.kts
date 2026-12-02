@@ -56,4 +56,11 @@ dependencies {
     testImplementation(libs.androidx.test.rules)
     testImplementation(libs.androidx.test.ext.junit)
     testImplementation(libs.coroutines.core)
+
+    // HR-003 F-013: real on-device proof that SQLCipher opens (the
+    // J-2b path-filtered job runs these on the emulator).
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.rules)
+    androidTestImplementation(libs.junit)
+    androidTestImplementation(libs.coroutines.core)
 }
