@@ -792,3 +792,30 @@ CONTINUE: next task = PH-03-05
 - The max-rule means a BACKWARDS wall jump makes remaining LONGER (wall leg grows) — the attack that shortens the wait is the FORWARD jump, defeated by the monotonic leg. Model both correctly in tests, and make each `wrong()` wait out the tier it just engaged (the app refuses attempts while locked, so counters otherwise stick at the tier boundary).
 
 CONTINUE: next task = PH-03-07
+
+## Session 13 (2026-12-02)
+
+**Three PRs merged (PR #34 migrations 1c28b2d, PR #35 reboot tests a290232, PR #36 PH-03-07 e7b3fe9), all via tools/merge-if-green.sh after all-8-checks green. Session opened from the owner directives; state rebuilt from git (main 4b5011f green, only dependabot PRs open).**
+
+1. **Directive (1) — migrations (PR #34, PH-02-08)**: found NO migration tests existed AND **`DatabaseFactory` registered no migrations at all** — a v1/v2 debug install would throw on open instead of upgrading (a real defect, so the slice was forced, per the no-new-work-unless-defect rule it qualifies). `KoshaMigrations`: 1→2 creates the `locker` table (schema 2.json shape); 2→3 adds `notes.isLocked INTEGER NOT NULL DEFAULT 0`. Registered explicitly in `DatabaseFactory`; **no `fallbackToDestructiveMigration*` anywhere** — pinned by a source test that also asserts `addMigrations` presence (NFR-MAINT-05: an encrypted library is never silently wiped; downgrades refuse, never destroy — downgrade notes in the KDoc). `MigrationTest` over the exported schema JSONs (exposed as test assets): v1→v2 (notes preserved, locker created), v2→3 (default 0), full chain 1→3 with data. `room-testing` dep + verification checksums. Mutant (DEFAULT 0 dropped) killed. 31/31 core-database.
+2. **Directive (2) — reboot tests (PR #35)**: a simulated reboot at tiers 5/10/15 does not shorten the wait — modelled as elapsedRealtime reset **plus a fresh LockerManager over the same store** (in-memory monotonic anchors die with the process; the persisted wall leg in TBL-11 carries the wait; unlock still refused). Tier 20: a full day of waiting does NOT clear the sentinel; `onDeviceRestart()` — and only that — clears it. 44/44 core-security.
+3. **Directive (3) — PH-03-07 (PR #36)**: `SecureScreenPolicy` (TC-SEC-20/21: credential/item-lock/vault surfaces always FLAG_SECURE; item detail secure iff its item is locked — parameterised; unlocked screens capturable by design, FR-SEC-10) and `ClipboardHygiene` (D-146, TC-SEC-28: locked-content copies marked sensitive, 60 s auto-clear, unlocked copies never touched, another app's clip never cleared, pending clear cancelled after firing). Pure logic over `ClipboardOps`/`Clock` seams — the Android adapters + `window.addFlags(FLAG_SECURE)` wiring land with PH-03-08's hosting slice. Mutants killed: 60 s window dropped; ownership check dropped. 51/51 core-security.
+
+**Test evidence (fail-first):** migrations red twice (schema assets FileNotFoundException → missing-migration IllegalStateException); reboot test red once (stale-anchor model: fixed by modelling the true process restart, not by changing the code — the max-rule was right); PH-03-07 red on 8 unresolved references.
+
+**Last green CI:** PR #36 head 8e5fb22 — all 8 check-runs success; merged e7b3fe9. Docs commits 9c3a1b3 (changelog/mutation-log) pushed; session-13 PROGRESS handoff follows in the same push.
+
+**Next 5 tasks:**
+1. PH-03-08: hidden vault SCR-23 + session lifecycle (TC-SEC-24/25/26) — including the FLAG_SECURE window wiring + ClipboardOps Android adapter deferred from PH-03-07.
+2. PH-03-09: reset flows with typed confirmation (TC-SEC-29/30).
+3. PH-03-10: biometric integration (TC-SEC-03).
+4. **HR-004 over the PH-03 diff** (crypto, key handling, lockers, back-off, interceptor, FLAG_SECURE, clipboard) — security/concurrency/data-loss; fix HIGH findings immediately. PH-03 has 7 merged slices now; the review should not slip past PH-03-10.
+5. PH-04-01 onboarding slice (SCR-01…03, vault creation) if the phase gate closes.
+
+**Traps:**
+- `MigrationTestHelper` needs the schemas on the TEST asset path (`sourceSets.getByName("test") { assets.srcDir(schemas) }`) AND the migration instances passed into `runMigrationsAndValidate` — the helper builds its own DB, production registration is invisible to it.
+- Modelling a reboot ≠ calling `onDeviceRestart()`: the latter is the tier-20-clearing event. A reboot = mono clock reset + fresh manager (anchors lost); assert the wall leg carries the wait.
+- `git commit` heredocs that append after a class's closing brace put tests OUTSIDE the class — compile errors name the class members as unresolved (`Unresolved reference 'configured'`); move the block above the final `}`.
+- detekt flags spread operators (`*array`) as SpreadOperator — pass the two migrations explicitly; version numbers in `Migration(1, 2)` are MagicNumber unless named constants.
+
+CONTINUE: next task = PH-03-08
