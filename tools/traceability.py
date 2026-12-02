@@ -96,6 +96,17 @@ def catalogue_extra(text):
 
 HDR = catalogue_extra(CAT)
 
+# D-214 scope split (owner decision 2026-12-02): rows tagged v1.1 in the
+# catalogue's Scope column are PLANNED, not claimed done — they are excluded
+# from the pass/fail gap computation and reported separately. v1.0 must be
+# 100% covered.
+SCOPE_V11 = set()
+for line in CAT.split('\n'):
+    m = re.match(r'^\| ((?:CF|AF|NW|ED|TL)-\d+) \|', line)
+    if m and line.rstrip().endswith('v1.1 |'):
+        SCOPE_V11.add(m.group(1))
+
+
 def plain(cell):
     """Strip markdown decoration so a cell can be compared as an identifier."""
     if cell is None: return ''
@@ -204,11 +215,16 @@ for rid, pri in sorted(req.items()):
                 shared = [o for o in tc_covers.get(tcell, set())
                           if o != rid and re.match(r'(CF|AF|NW|ED|TL)-', o) and rows.get(o, {}).get('pri') == 'P0']
                 if shared: miss.append('P0-shared')
-        if miss: gaps.append((rid, pri, miss))
+        if miss:
+            if rid in SCOPE_V11:
+                v11_gaps.append((rid, pri, miss))
+            else:
+                gaps.append((rid, pri, miss))
     else:
         if not any(rid in ids for ids in flw_ids.values()) and not any(rid in ids for ids in scr_ids.values()):
             gaps.append((rid, pri, ['FLW|SCR']))
 
+v11_gaps = []
 fam = collections.defaultdict(list)
 for rid, pri, miss in gaps:
     fam[re.match(r'(CF|AF|NW|ED|TL|FR)', rid).group(1)].append((rid, pri, miss))
@@ -230,6 +246,8 @@ for k in ('CF', 'AF', 'NW', 'ED', 'TL', 'FR'):
     ids = ', '.join(f'{r}({"+".join(m)})' for r, p, m in g) or '—'
     print(f'{k:4} {n:6} {n-len(g):5} {len(g):4}  {ids}')
 print()
+v11_planned = sorted(SCOPE_V11)
+print(f'v1.1 planned (not claimed done, not counted above): {len(v11_planned)}  {", ".join(v11_planned)}')
 print(f'TOTAL GAPS: {tot}')
 # ---------- anti-circularity metric
 # The catalogue's Screen cell is confirmed against SCR-nn. But the "- **Implements:**"

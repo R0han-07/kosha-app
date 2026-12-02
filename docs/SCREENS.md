@@ -171,6 +171,7 @@ Each block: **purpose · entry · layout · controls · states · exit · back �
 - **Edge cases:** (a) Rotating on this page keeps the checkbox state. (b) A 200% font scale → the page scrolls and `Continue` stays reachable without scrolling past it. (c) The user backs out entirely → onboarding restarts from this page next launch, never from the beginning.
 - **AC:** AC-SCR03-1: the acknowledgement cannot be skipped by any input, including back and a deep link. AC-SCR03-2: the recorded timestamp is stored locally and never transmitted.
 - **Implements:** catalogue `CF-37` · requirements `FR-SYS-01`.
+- **Scope:** v1.1 feature(s) here: CF-37 — D-214 deferred, planned detail in [V1.1-BACKLOG.md](V1.1-BACKLOG.md).
 
 ### SCR-04 — Navigation drawer
 
@@ -248,6 +249,7 @@ Each block: **purpose · entry · layout · controls · states · exit · back �
 - **Permissions:** none.
 - **AC:** AC-SCR05-1: 10,000 rows scroll with ≤1% janky frames (`NFR-PERF-04`). AC-SCR05-2: every row action is also reachable from the `⋮` menu (accessibility, `NFR-A11Y-08`). AC-SCR05-3: multi-select survives rotation. AC-SCR05-4: no hidden-scope item can ever be rendered here (`Q-13`).
 - **Implements:** catalogue `AF-08`, `CF-16`, `CF-17`, `CF-23`, `CF-24`, `CF-36`, `CF-38`, `NW-31` · requirements `FR-NOTE-08`, `FR-ORG-03`, `FR-ORG-06`, `FR-SEC-07`, `FR-SEC-08`, `FR-SYS-08`.
+- **Scope:** v1.1 feature(s) here: CF-23, CF-36, CF-38 — D-214 deferred, planned detail in [V1.1-BACKLOG.md](V1.1-BACKLOG.md).
 
 ### SCR-06 — Folder contents
 
@@ -326,6 +328,7 @@ Each block: **purpose · entry · layout · controls · states · exit · back �
 - **Edge cases:** (a) A URL whose page no longer exists → the saved facts stay and `Fetch details` reports `Page not reachable`. (b) A duplicate URL saved twice → both rows merge on the normalised form and the snackbar says so. (c) A very long URL → it wraps to four lines then scrolls inside its block rather than truncating silently.
 - **AC:** AC-SCR08-1: opening a link never requires network inside the app (`TC-LINK-01`). AC-SCR08-2: a locked link's title and URL are both masked (`CL-27`).
 - **Implements:** catalogue `AF-46`, `CF-05`, `CF-34`, `NW-35` · requirements `FR-CAP-04`, `FR-LINK-01`, `FR-LINK-02`, `FR-LINK-03`, `FR-LINK-05`.
+- **Scope:** v1.1 feature(s) here: AF-46 — D-214 deferred, planned detail in [V1.1-BACKLOG.md](V1.1-BACKLOG.md).
 
 ### SCR-09 — Trash
 
@@ -378,6 +381,7 @@ Each block: **purpose · entry · layout · controls · states · exit · back �
 - **Permissions:** none (reminder creation requests notification permission only if not granted).
 - **AC:** AC-SCR10-1: killing the app 200 ms after a keystroke loses ≤ 800 ms of typing. AC-SCR10-2: undo survives rotation. AC-SCR10-3: every toolbar action works on an empty selection. AC-SCR10-4: 200k-char notes never open in editable mode without consent.
 - **Implements:** catalogue `AF-10`, `AF-25`, `AF-26`, `AF-47`, `AF-52`, `CF-01`, `CF-02`, `CF-03`, `CF-33`, `ED-01`, `ED-02`, `ED-03`, `ED-04`, `ED-05`, `ED-06`, `ED-07`, `ED-09`, `ED-10`, `ED-11`, `ED-14`, `ED-15`, `ED-16`, `ED-17`, `ED-47`, `ED-51`, `ED-52`, `NW-01`, `NW-02`, `NW-03`, `NW-04`, `NW-06`, `NW-07`, `NW-08`, `NW-09`, `NW-10`, `NW-12`, `NW-13`, `NW-15`, `NW-16`, `NW-18`, `NW-21`, `NW-22`, `NW-27`, `NW-28`, `NW-34`, `NW-38`, `NW-39`, `NW-41`, `NW-47`, `NW-49`, `NW-50`, `TL-44` · requirements `FR-EDIT-01`, `FR-EDIT-02`, `FR-NOTE-01`, `FR-NOTE-02`, `FR-NOTE-03`, `FR-NOTE-04`, `FR-NOTE-05`, `FR-NOTE-07`, `FR-NOTE-09`, `FR-NOTE-12`.
+- **Scope:** v1.1 feature(s) here: NW-50 — D-214 deferred, planned detail in [V1.1-BACKLOG.md](V1.1-BACKLOG.md).
 
 ### SCR-11 — PDF viewer & annotator
 
@@ -404,6 +408,7 @@ Each block: **purpose · entry · layout · controls · states · exit · back �
 - **Edge cases:** (a) A password-protected PDF → `ERR-PDF-LOCKED` with an in-memory password field that is never persisted (`TC-ED-16`). (b) An annotation on a rotated page keeps its position after reopening (`TC-ED-13`). (c) A 400 MB PDF → paged on demand, never fully loaded. (d) Flattening creates a new file and the original digest is unchanged.
 - **AC:** AC-SCR11-1: no operation rewrites the source PDF in place (`TC-ED-11`, `TC-ED-18`). AC-SCR11-2: a PDF without a text layer disables search with a stated reason (`TC-ED-15`).
 - **Implements:** catalogue `ED-18`, `ED-19`, `ED-20`, `ED-21`, `ED-22`, `ED-23`, `ED-24`, `ED-25`, `ED-27`, `ED-30`, `TL-40`, `TL-41`, `TL-43` · requirements `FR-EDIT-03`, `FR-EDIT-04`, `FR-EDIT-05`.
+- **Scope:** v1.1 feature(s) here: ED-18 — D-214 deferred, planned detail in [V1.1-BACKLOG.md](V1.1-BACKLOG.md).
 
 ### SCR-12 — EPUB reader
 
@@ -488,6 +493,7 @@ Each block: **purpose · entry · layout · controls · states · exit · back �
 - **Edge cases.** (a) A symbolic link in the tree → skipped and reported (`TC-FILE-04`). (b) A file larger than free space → refused before any copy starts. (c) Two files with the same name and the same digest → `Skip duplicates` keeps one and reports the other as skipped. (d) A folder 20 levels deep → imported with relative paths preserved and a progress count per level.
 - **AC:** AC-SCR14-1: no partial file is ever left behind (`TC-FILE-01`). AC-SCR14-2: every skipped item is named in the report.
 - **Implements:** catalogue `AF-32`, `CF-50` · requirements `FR-EXPO-07`, `FR-FILE-02`.
+- **Scope:** v1.1 feature(s) here: CF-50 — D-214 deferred, planned detail in [V1.1-BACKLOG.md](V1.1-BACKLOG.md).
 
 ### SCR-15 — File reader
 
@@ -730,6 +736,7 @@ Each block: **purpose · entry · layout · controls · states · exit · back �
 - **Edge cases:** (a) A hidden item is absent from every main-library query, count, search and export manifest name (`TC-SEC-24`). (b) The vault closes while a file is open in a viewer → the viewer closes and the gate appears. (c) Importing a 300 MB file → progress with cancel that leaves no partial file.
 - **AC:** AC-SCR23-1: hidden content never appears in the main library's FTS (`TC-SEC-26`). AC-SCR23-2: the vault credential cannot open the app lock or the item lock (`TC-SEC-23`).
 - **Implements:** catalogue `AF-07` · requirements `FR-SEC-06`.
+- **Scope:** v1.1 feature(s) here: AF-07 — D-214 deferred, planned detail in [V1.1-BACKLOG.md](V1.1-BACKLOG.md).
 
 ### SCR-24 — Auto-organisation rules
 
@@ -911,6 +918,7 @@ Each block: **purpose · entry · layout · controls · states · exit · back �
 - **Edge cases:** (a) Ten URLs shared at once → ten `LINK` items, atomically (`CF-09`). (b) The source app dies mid-copy → the stream read fails with `ERR-CAP-STREAM` and no row is created. (c) A duplicate URL → `Already saved` with `Open` or `Save anyway`.
 - **AC:** AC-SCR30-1: a share never opens the main library UI. AC-SCR30-2: a failed share creates zero items and zero orphan files.
 - **Implements:** catalogue `AF-22`, `CF-06`, `CF-07`, `CF-08`, `CF-09` · requirements `FR-CAP-01`, `FR-CAP-02`, `FR-CAP-03`.
+- **Scope:** v1.1 feature(s) here: AF-22 — D-214 deferred, planned detail in [V1.1-BACKLOG.md](V1.1-BACKLOG.md).
 
 ### SCR-31 — Quick capture sheet
 
@@ -936,6 +944,7 @@ Each block: **purpose · entry · layout · controls · states · exit · back �
 - **Edge cases:** (a) `ACTION_PROCESS_TEXT` with a selection → the field is pre-filled with that text and the caret is at the end. (b) Saving while the library is filtered → the new item may not match the filter, and the toast says `Saved — not visible in this view` so the user is not confused. (c) The device rotates mid-typing → the text survives in `SavedStateHandle`.
 - **AC:** AC-SCR31-1: quick capture never opens the main activity's list. AC-SCR31-2: a dismissed sheet creates no row and no draft.
 - **Implements:** catalogue `CF-04`, `CF-10` · requirements `FR-CAP-06`, `FR-CAP-07`, `FR-CAP-10`.
+- **Scope:** v1.1 feature(s) here: CF-04 — D-214 deferred, planned detail in [V1.1-BACKLOG.md](V1.1-BACKLOG.md).
 
 ### SCR-32 — Export sheet
 
@@ -964,6 +973,7 @@ Each block: **purpose · entry · layout · controls · states · exit · back �
 - **Edge cases:** (a) A 100-note ZIP export exceeds the 3 s budget → the progress stays determinate and honest (`TC-EXP-04`). (b) The destination is on a removed SD card → `ERR-EXP-WRITE` and nothing partial is left behind. (c) A CSV export of 1,204 items → the body is excluded and a test scans for a planted phrase to prove it (`TC-EXP-06`).
 - **AC:** AC-SCR32-1: every produced file opens in a real external app. AC-SCR32-2: no export ever writes outside the user-chosen URI.
 - **Implements:** catalogue `CF-51`, `CF-52`, `TL-45`, `TL-49` · requirements `FR-EXPO-01`, `FR-EXPO-02`, `FR-EXPO-03`, `FR-EXPO-04`, `FR-FILE-03`, `FR-TOOL-06`.
+- **Scope:** v1.1 feature(s) here: CF-52 — D-214 deferred, planned detail in [V1.1-BACKLOG.md](V1.1-BACKLOG.md).
 
 ### SCR-33 — Backup & restore
 
@@ -991,6 +1001,7 @@ Each block: **purpose · entry · layout · controls · states · exit · back �
 - **Edge cases:** (a) A restore from a newer format is refused with the required version named and nothing written. (b) A restore that fails at 90% deletes the partial state entirely. (c) A backup made before an item lock existed can be restored without that lock, and the app says so plainly.
 - **AC:** AC-SCR33-1: every failure point leaves the library byte-identical (`TC-BK-01…08`). AC-SCR33-2: the passphrase is never written to disk or to logs.
 - **Implements:** catalogue `AF-27`, `AF-28`, `AF-29`, `TL-50` · requirements `FR-EXPO-05`, `FR-EXPO-06`.
+- **Scope:** v1.1 feature(s) here: TL-50 — D-214 deferred, planned detail in [V1.1-BACKLOG.md](V1.1-BACKLOG.md).
 
 ### SCR-34 — Image viewer
 
@@ -1087,6 +1098,7 @@ Each block: **purpose · entry · layout · controls · states · exit · back �
 - **Edge cases:** (a) A tag selected that is then deleted → `Apply` returns the not-found notice and the tag is removed from the selection. (b) A size range of 0–∞ is normalised to "no size filter" so the badge does not lie. (c) A saved search stores the filter JSON; reopening it restores every section exactly (`CF-30`).
 - **AC:** AC-SCR36-1: the previewed count equals the count after `Apply` for the same query. AC-SCR36-2: `Clear all` returns the list to its pre-filter state.
 - **Implements:** catalogue `CF-26` · requirements `FR-SRCH-05`.
+- **Scope:** v1.1 feature(s) here: CF-26 — D-214 deferred, planned detail in [V1.1-BACKLOG.md](V1.1-BACKLOG.md).
 
 ### SCR-37 — Sort sheet
 

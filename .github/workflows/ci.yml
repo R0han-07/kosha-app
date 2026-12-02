@@ -39,22 +39,27 @@ jobs:
       - name: "Install mermaid check dependencies"
         working-directory: tools
         run: npm ci
-      - name: "Gate 1/8 traceability"
+      - name: "Gate 1/9 traceability"
         run: python3 tools/traceability.py
-      - name: "Gate 2/8 verify-literals"
+      - name: "Gate 2/9 verify-literals"
         run: python3 tools/verify-literals.py
-      - name: "Gate 3/8 doccheck link"
+      - name: "Gate 3/9 doccheck link"
         run: python3 tools/doccheck.py link
-      - name: "Gate 4/8 doccheck marker"
+      - name: "Gate 4/9 doccheck marker"
         run: python3 tools/doccheck.py marker
-      - name: "Gate 5/8 doccheck id"
+      - name: "Gate 5/9 doccheck id"
         run: python3 tools/doccheck.py id
-      - name: "Gate 6/8 mermaid"
+      - name: "Gate 6/9 mermaid"
         run: node tools/mermaid-check.mjs
-      - name: "Gate 7/8 dupe-sentences"
+      - name: "Gate 7/9 dupe-sentences"
         run: python3 tools/dupe-sentences.py
-      - name: "Gate 8/8 clause-gate"
+      - name: "Gate 8/9 clause-gate"
         run: python3 tools/clause-gate.py
+      - name: "Gate 9/9 scope-completeness (D-214)"
+        # Owner decision 2026-12-02: every P0/P1 catalogue ID must be assigned
+        # exactly one of v1.0 / v1.1 / P2-backlog. Fails on unassigned,
+        # double-assigned or incoherent rows, and pins the 57/14 split.
+        run: python3 tools/scope-check.py
 
   static-analysis:
     name: "J-2 static analysis + architecture"

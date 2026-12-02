@@ -137,6 +137,11 @@ The suite's self-check from the master prompt (§9) is implemented as J-1, mecha
 6. assert no doc text contains a value contradicting a LOCKED decision
    (e.g. a minSdk other than 26, an applicationId other than
     com.roshansahu.kosha, a claim of a backend)
+7. scope-completeness (D-214, owner decision 2026-12-02): every P0/P1
+   catalogue ID carries exactly one scope tag — v1.0 (the 57), v1.1 (the
+   14 deferred, detail in V1.1-BACKLOG.md) or P2-backlog; the gate pins
+   the 57/14 arithmetic and fails on unassigned, double-assigned or
+   priority/scope-incoherent rows
 ```
 
 **Why this matters:** documentation that drifts from the code is worse than no documentation, and an AI-assisted workflow drifts fast. The gates make drift a build failure.
