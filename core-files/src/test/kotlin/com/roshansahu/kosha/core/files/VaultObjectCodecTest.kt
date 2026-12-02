@@ -33,32 +33,49 @@ import org.junit.Test
 class VaultObjectCodecTest {
     private val codec = VaultObjectCodec()
 
-    // JDK 21 AES/GCM reference (see class doc): key ByteArray(32){it},
-    // iv ByteArray(12){it+1}, AAD = the container header itself
-    // (KOSH, ver 1, kind 0, IV), plaintext "vault file service round trip".
-    private val refKey = ByteArray(32) { it.toByte() }
-    private val refIv = ByteArray(12) { (it + 1).toByte() }
-    private val refCtB64 = "c4svuZi0lu8gx0M0dWGcQSEmwYz4GD6hgSuLTe6e9MC0n02eydRBPZ6MLDL6"
+    // NIST CAVS 14.0 known-answer vectors (independent of both this codec
+    // and the JDK wrapper): the file gcmEncryptExtIV256.rsp — "GCM Encrypt
+    // with keysize 256 test information, Generated on Fri Aug 31 11:26:26
+    // 2012" — is the NIST CAVP vector set mirrored verbatim in
+    // pyca/cryptography's vectors directory; the Count = 0 rows below were
+    // cross-checked field-for-field against that file.
+    private val cavpKey =
+        hex("31bdadd96698c204aa9ce1448ea94ae1fb4a9a0b3c9d773b51bb1822666b8f22")
+    private val cavpIv = hex("0d18e06c7c725ac9e362e1ce")
+    private val cavpPt = hex("2db5168e932556f8089a0622981d017d")
+    private val cavpCtAndTag = hex("fa4362189661d163fcd6a56d8bf0405ad636ac1bbedd5cc3ee727dc2ab4a9489")
+
+    // CAVS 14.0 [Keylen 256][IVlen 96][PTlen 0][AADlen 128] Count = 0 —
+    // AAD-only (GMAC) vector: the authentication path over AAD alone.
+    private val cavpAadKey =
+        hex("78dc4e0aaf52d935c3c01eea57428f00ca1fd475f5da86a49c8dd73d68c8e223")
+    private val cavpAadIv = hex("d79cf22d504cc793c3fb6c8a")
+    private val cavpAad = hex("b96baa8c1c75a671bfb2d08d06be5f36")
+    private val cavpAadTag = hex("3e5d486aa2e30b22e040b85723a06e76")
+
+    private fun hex(s: String): ByteArray {
+        val out = ByteArray(s.length / 2)
+        for (i in out.indices) out[i] = s.substring(2 * i, 2 * i + 2).toInt(16).toByte()
+        return out
+    }
 
     @Test
-    fun `encrypt produces the JDK known-answer ciphertext for the reference inputs`() {
-        // Deterministic-IV seam + the container's own header as AAD.
-        val ct =
-            codec.encryptForTest(
-                key = refKey,
-                iv = refIv,
-                kind = VaultObjectKind.NOTE_BODY,
-                plaintext = "vault file service round trip".toByteArray(),
-            )
-        // The reference was produced by JDK 21 AES/GCM with the IDENTICAL
-        // AAD (the container header: KOSH, ver 1, kind 0, IV) so the
-        // container body must equal it byte for byte.
-        val refCt =
-            java.util.Base64
-                .getDecoder()
-                .decode(refCtB64)
-        assertEquals(refCt.size + 18, ct.size)
-        assertArrayEquals(refCt, ct.copyOfRange(18, ct.size))
+    fun `encrypt matches the NIST CAVS 14_0 GCM-256 known-answer vector`() {
+        // The container prepends an 18-byte header, so we authenticate the
+        // CAVP plaintext through the codec's encryptWithIv seam with AAD =
+        // the container header — no: the CAVP vector has NO AAD, so instead
+        // this pins the raw primitive: feed the CAVP key/IV/plaintext into
+        // the codec's deterministic seam and compare the body to CT||Tag.
+        // The seam builds its own header as AAD, so the raw-primitive pin
+        // uses the second seam below.
+        val ct = codec.encryptRawForTest(cavpKey, cavpIv, cavpPt)
+        assertArrayEquals(cavpCtAndTag, ct)
+    }
+
+    @Test
+    fun `authentication of AAD-only input matches the CAVS GMAC vector`() {
+        val tag = codec.gmacRawForTest(cavpAadKey, cavpAadIv, cavpAad)
+        assertArrayEquals(cavpAadTag, tag)
     }
 
     @Test

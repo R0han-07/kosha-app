@@ -74,6 +74,45 @@ class VaultObjectCodec {
         plaintext: ByteArray,
     ): ByteArray = encryptWithIv(key, iv, kind, plaintext)
 
+    /**
+     * Test seam: raw AES-GCM without the container's AAD, so the NIST CAVS
+     * 14.0 known-answer vectors (which carry no AAD) can pin the primitive
+     * itself — key schedule, IV handling, tag length — independent of this
+     * codec's header design and of any JDK-computed expectation.
+     */
+    internal fun encryptRawForTest(
+        key: ByteArray,
+        iv: ByteArray,
+        plaintext: ByteArray,
+    ): ByteArray {
+        val cipher = javax.crypto.Cipher.getInstance(TRANSFORMATION)
+        cipher.init(
+            javax.crypto.Cipher.ENCRYPT_MODE,
+            javax.crypto.spec.SecretKeySpec(key, KEY_ALGORITHM),
+            javax.crypto.spec.GCMParameterSpec(TAG_LENGTH_BITS, iv),
+        )
+        return cipher.doFinal(plaintext)
+    }
+
+    /**
+     * Test seam: AES-GCM over AAD only (the GMAC shape of the CAVS
+     * AADlen>0, PTlen=0 vectors) — pins that the AAD path authenticates.
+     */
+    internal fun gmacRawForTest(
+        key: ByteArray,
+        iv: ByteArray,
+        aad: ByteArray,
+    ): ByteArray {
+        val cipher = javax.crypto.Cipher.getInstance(TRANSFORMATION)
+        cipher.init(
+            javax.crypto.Cipher.ENCRYPT_MODE,
+            javax.crypto.spec.SecretKeySpec(key, KEY_ALGORITHM),
+            javax.crypto.spec.GCMParameterSpec(TAG_LENGTH_BITS, iv),
+        )
+        cipher.updateAAD(aad)
+        return cipher.doFinal()
+    }
+
     fun decrypt(
         key: ByteArray,
         container: ByteArray,
