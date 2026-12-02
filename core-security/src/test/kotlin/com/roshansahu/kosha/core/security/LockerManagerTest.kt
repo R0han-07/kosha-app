@@ -204,11 +204,16 @@ class LockerManagerTest {
     fun `backoff engages after 5 failures and reports seconds`() {
         manager.configure(Locker.APP_LOCK, "right credential".toCharArray())
         repeat(5) { manager.unlock(Locker.APP_LOCK, "wrong 0".toCharArray()) }
+        // the 5th failure engaged the 30 s tier: the next attempt is REFUSED
+        // outright (PH-03-05: no verifier compare while in back-off)
         val r = manager.unlock(Locker.APP_LOCK, "wrong 6".toCharArray())
         assertTrue(r.isFailure)
         val err = r.exceptionOrNull()!!
         assertTrue("expected LockedException, got ${err.javaClass.simpleName}", err is LockedException)
         assertEquals(30, (err as LockedException).retryAfterSeconds)
+        // the refusal did not burn an attempt (back-off is time-based, not
+        // attempt-based once engaged)
+        assertEquals(5, manager.backoff.attempts(Locker.APP_LOCK))
     }
 
     // ---------------- helpers ----------------

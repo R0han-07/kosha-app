@@ -38,6 +38,7 @@ sealed interface UnlockResult {
 class LockedException(
     val attemptsLeft: Int,
     val retryAfterSeconds: Long,
+    val lockedUntilRestart: Boolean = false,
     message: String,
 ) : Exception(message)
 
@@ -60,6 +61,15 @@ interface LockerRow {
  */
 interface LockerStore {
     fun now(): Long
+
+    /**
+     * Monotonic elapsed (SystemClock.elapsedRealtime semantics) — the
+     * clock-safety max-rule's second leg (SECURITY.md §7: a backwards
+     * wall clock cannot shorten the back-off). Production impl: the
+     * locker row's monotonic anchor; the in-memory stand-in returns 0
+     * and the test clock injects both legs.
+     */
+    fun monotonicNow(): Long = 0L
 
     fun find(locker: Locker): LockerRow?
 
@@ -114,6 +124,13 @@ class LockerManager(
 ) {
     private val sessions = HashMap<Locker, LockerKeyHandle>()
 
+    /**
+     * The D-144 back-off face (PH-03-05): tiers, clock-safe remaining,
+     * attempt counters, restart rule. Public read surface for screens
+     * and tests; mutation only through unlock/change/reset flows.
+     */
+    val backoff: BackoffPolicy = BackoffPolicy(store)
+
     fun state(locker: Locker): LockerState {
         val row = store.find(locker) ?: return LockerState.Unconfigured
         return if (sessions.containsKey(locker)) {
@@ -163,10 +180,11 @@ class LockerManager(
         }
 
     /**
-     * Unlock: constant-time verifier compare; on success reset the
-     * failure counter, open the session; on failure increment the
-     * counter and throw [LockedException] once the first back-off tier
-     * is crossed (attempt 5 → 30 s, D-144 row 2).
+     * Unlock: constant-time verifier compare; on failure increment the
+     * counter and engage the D-144 / SECURITY.md §7 tier it crosses
+     * (5 → 30 s, 10 → 5 min, 15 → 30 min, 20 → until restart); while a
+     * lock is engaged the attempt is refused without a verifier compare.
+     * Success resets the counter and clears `lockedUntil`.
      */
     fun unlock(
         locker: Locker,
@@ -176,20 +194,26 @@ class LockerManager(
             val row = store.find(locker)
             requireNotNull(row) { "locker $locker is not configured" }
             row as VerifierRow
+            val remainingMs = backoff.remainingMs(locker)
+            if (remainingMs > 0 || remainingMs == RESTART_SENTINEL_MS) {
+                throw LockedException(
+                    attemptsLeft = 0,
+                    retryAfterSeconds =
+                        if (remainingMs == RESTART_SENTINEL_MS) {
+                            0L
+                        } else {
+                            remainingMs / 1000
+                        },
+                    lockedUntilRestart = remainingMs == RESTART_SENTINEL_MS,
+                    message = "locker $locker is in back-off (${remainingMs / 1000} s left)",
+                )
+            }
             val derived = deriveVerifier(locker, credential, row.verifierSalt)
             val ok = MessageDigest.isEqual(derived, row.verifier)
             if (!ok) {
-                val attempts = row.failedAttempts + 1
-                val lockedUntil: Long = if (attempts >= BACKOFF_FIRST_TIER) store.now() + BACKOFF_30S_MS else 0L
-                store.updateAttempts(locker, attempts, lockedUntil)
-                val attemptsLeft = (BACKOFF_FIRST_TIER - attempts).coerceAtLeast(0)
-                val retryAfter = if (attempts >= BACKOFF_FIRST_TIER) BACKOFF_30S else 0L
-                throw LockedException(
-                    attemptsLeft = attemptsLeft,
-                    retryAfterSeconds = retryAfter,
-                    message = "wrong credential for $locker (attempts left: $attemptsLeft)",
-                )
+                throw backoff.registerFailure(locker, row.failedAttempts + 1)
             }
+            backoff.clearLock(locker)
             store.updateAttempts(locker, 0, 0L)
             val handle = LockerKeyHandle(locker)
             sessions[locker] = handle
@@ -256,21 +280,26 @@ class LockerManager(
         )
     }
 
-    private fun requireValidCredential(credential: CharArray) {
-        require(credential.size >= MIN_CREDENTIAL_CHARS) {
-            "credential too short (min $MIN_CREDENTIAL_CHARS characters)"
-        }
-        require(credential.any { it.isDigit() } || credential.any { !it.isLetterOrDigit() }) {
-            "credential must mix letters with digits or symbols"
-        }
-    }
-
     companion object {
-        internal const val MIN_CREDENTIAL_CHARS = 8
         internal const val BACKOFF_FIRST_TIER = 5
-        internal const val BACKOFF_30S = 30L
-        internal const val BACKOFF_30S_MS = 30_000L
+        internal const val MS_PER_SECOND = 1_000L
+        internal const val T5MIN_ATTEMPTS = 10
+        internal const val T30MIN_ATTEMPTS = 15
+        internal const val RESTART_TIER_ATTEMPTS = 20
         internal const val RESET_CONFIRMATION = "RESET"
+
+        /** Sentinel for "locked until device restart" (not a duration). */
+        internal const val RESTART_SENTINEL_MS = -1L
+
+        /** The D-144 / SECURITY.md §7 tier table, as one lookup. */
+        internal fun backoffTierFor(attempts: Int): BackoffTier? =
+            when {
+                attempts < BACKOFF_FIRST_TIER -> null
+                attempts < T5MIN_ATTEMPTS -> BackoffTier.T30S
+                attempts < T30MIN_ATTEMPTS -> BackoffTier.T5MIN
+                attempts < RESTART_TIER_ATTEMPTS -> BackoffTier.T30MIN
+                else -> BackoffTier.UNTIL_RESTART
+            }
 
         /** Per-locker HKDF info labels (SECURITY.md §4 key-branch column). */
         internal fun labelFor(locker: Locker): String =
@@ -280,4 +309,151 @@ class LockerManager(
                 Locker.HIDDEN_VAULT -> "kosha/hidden-vault/v1"
             }
     }
+}
+
+/** Minimum credential length (VAL-01/VAL-04). */
+internal const val MIN_CREDENTIAL_CHARS = 8
+
+/** Credential shape rules (VAL-01/04 minimums; SCR-21 setup validates the same). */
+internal fun requireValidCredential(credential: CharArray) {
+    require(credential.size >= MIN_CREDENTIAL_CHARS) {
+        "credential too short (min $MIN_CREDENTIAL_CHARS characters)"
+    }
+    require(credential.any { it.isDigit() } || credential.any { !it.isLetterOrDigit() }) {
+        "credential must mix letters with digits or symbols"
+    }
+}
+
+/**
+ * The PH-03-05 back-off cluster: the tier table, the clock-safe
+ * remaining computation and the restart rule (D-144 / SECURITY.md §7),
+ * extracted from LockerManager so each class stays under the function
+ * count threshold — behaviour is identical.
+ */
+class BackoffPolicy(
+    private val store: LockerStore,
+) {
+    private val monotonicAnchors = HashMap<Locker, Long>()
+
+    /** Anchor the monotonic leg at the moment a lock engages. */
+    fun recordLock(locker: Locker) {
+        monotonicAnchors[locker] = store.monotonicNow()
+    }
+
+    /**
+     * A wrong credential: increment, persist the tier's `lockedUntil`,
+     * anchor the monotonic leg, and build the [LockedException] carrying
+     * the countdown state for the UI.
+     */
+    fun registerFailure(
+        locker: Locker,
+        attempts: Int,
+    ): LockedException {
+        val tier = backoffTierFor(attempts)
+        val lockedUntil =
+            when (tier) {
+                null -> 0L
+                BackoffTier.UNTIL_RESTART -> 0L
+                else -> store.now() + tier.delayMs
+            }
+        recordLock(locker)
+        store.updateAttempts(locker, attempts, lockedUntil)
+        val attemptsLeft = (BACKOFF_FIRST_TIER - attempts).coerceAtLeast(0)
+        val retryAfter =
+            when (tier) {
+                null -> 0L
+                BackoffTier.UNTIL_RESTART -> 0L
+                else -> tier.delayMs / MS_PER_SECOND
+            }
+        return LockedException(
+            attemptsLeft = attemptsLeft,
+            retryAfterSeconds = retryAfter,
+            lockedUntilRestart = tier == BackoffTier.UNTIL_RESTART,
+            message = "wrong credential for $locker (attempts left: $attemptsLeft)",
+        )
+    }
+
+    /** Success resets the anchor along with the lock. */
+    fun clearLock(locker: Locker) {
+        monotonicAnchors.remove(locker)
+    }
+
+    fun attempts(locker: Locker): Int = (store.find(locker) as? VerifierRow)?.failedAttempts ?: 0
+
+    fun lockedUntil(locker: Locker): Long = (store.find(locker) as? VerifierRow)?.lockedUntil ?: 0L
+
+    /**
+     * Remaining back-off in ms, CLOCK-SAFE: `max(wall leg, monotonic leg)`
+     * per SECURITY.md §7 — a backwards wall-clock jump cannot shorten it
+     * because the monotonic leg keeps counting from when the lock was set;
+     * a forward jump is defeated the same way. RESTART_SENTINEL_MS = the
+     * tier-20 "until device restart" state.
+     */
+    fun remainingMs(locker: Locker): Long {
+        val row = store.find(locker) as? VerifierRow ?: return 0L
+        val remaining =
+            when {
+                row.failedAttempts >= RESTART_TIER_ATTEMPTS -> RESTART_SENTINEL_MS
+                row.failedAttempts < BACKOFF_FIRST_TIER || row.lockedUntil == 0L -> 0L
+                else -> {
+                    val tier = backoffTierFor(row.failedAttempts)
+                    if (tier == null || tier == BackoffTier.UNTIL_RESTART) {
+                        0L
+                    } else {
+                        val byWall = row.lockedUntil - store.now()
+                        val byMono =
+                            tier.delayMs - (store.monotonicNow() - (monotonicAnchors[locker] ?: 0L))
+                        maxOf(byWall, byMono).coerceAtLeast(0L)
+                    }
+                }
+            }
+        return remaining
+    }
+
+    /** Device restart clears ONLY the ≥20 tier (SECURITY.md §7 "Restart"). */
+    fun onDeviceRestart() {
+        for (locker in Locker.entries) {
+            val row = store.find(locker) as? VerifierRow ?: continue
+            if (row.failedAttempts >= RESTART_TIER_ATTEMPTS) {
+                store.updateAttempts(locker, 0, 0L)
+            }
+        }
+    }
+
+    companion object {
+        const val BACKOFF_FIRST_TIER = 5
+        const val T5MIN_ATTEMPTS = 10
+        const val T30MIN_ATTEMPTS = 15
+        const val RESTART_TIER_ATTEMPTS = 20
+
+        /** Sentinel for "locked until device restart" (not a duration). */
+        const val RESTART_SENTINEL_MS = -1L
+
+        private const val MS_PER_SECOND = 1_000L
+
+        /** The D-144 / SECURITY.md §7 tier table, as one lookup. */
+        fun backoffTierFor(attempts: Int): BackoffTier? =
+            when {
+                attempts < BACKOFF_FIRST_TIER -> null
+                attempts < T5MIN_ATTEMPTS -> BackoffTier.T30S
+                attempts < T30MIN_ATTEMPTS -> BackoffTier.T5MIN
+                attempts < RESTART_TIER_ATTEMPTS -> BackoffTier.T30MIN
+                else -> BackoffTier.UNTIL_RESTART
+            }
+    }
+}
+
+/** D-144 tier delays in ms (SECURITY.md §7 rows). */
+const val TIER_30S_MS = 30_000L
+const val TIER_5MIN_MS = 300_000L
+const val TIER_30MIN_MS = 1_800_000L
+
+/** The D-144 tier table (SECURITY.md §7) — public because BackoffPolicy is. */
+enum class BackoffTier(
+    val delayMs: Long,
+) {
+    T30S(TIER_30S_MS),
+    T5MIN(TIER_5MIN_MS),
+    T30MIN(TIER_30MIN_MS),
+    UNTIL_RESTART(0L),
 }
