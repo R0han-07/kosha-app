@@ -179,12 +179,13 @@ class CryptoEngineKATTest {
     @Test
     fun `pbkdf2 explicit parameters match the defaults`() {
         val defaults = engine.pbkdf2Sha256Fallback("p".toByteArray(), ByteArray(16))
-        val explicit = engine.pbkdf2Sha256Fallback(
-            "p".toByteArray(),
-            ByteArray(16),
-            iterations = 600_000,
-            outputLength = 32,
-        )
+        val explicit =
+            engine.pbkdf2Sha256Fallback(
+                "p".toByteArray(),
+                ByteArray(16),
+                iterations = 600_000,
+                outputLength = 32,
+            )
         assertArrayEquals(defaults, explicit)
     }
 
