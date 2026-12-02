@@ -9,6 +9,27 @@ All notable changes to this project are recorded here. The format follows [Keep 
 ## [Unreleased]
 
 ### Added (Mode 2 — implementation)
+- `PR #31` (session 12) — **PH-03-04**: SCR-21 credential gate core
+  (`:feature-security` module): keypad PIN gate (dots per digit, unlock
+  disabled until non-empty, `Wrong PIN. N attempts left`) + password
+  gate (VAL-04: 8+ chars with letter+digit); content composes only
+  after a successful unlock (TC-SEC-01/TC-SEC-02 pinned by
+  Robolectric compose tests, 5/5). MainActivity now hosts the real
+  PH-02-01 LibraryScreen (create + list notes over the encrypted Room
+  DB) — the debug APK shows a working app (F-019). CI lint fixes:
+  modifier-first optional parameter; manifest label → @string/app_name;
+  unused gate_* strings deferred to the AF-02 hosting slice.
+- `PR #30` (session 11) — **PH-03-03**: `LockerManager` (INT-05) with
+  three independent lockers — verifier = HKDF(Argon2id(credential,
+  salt), info = per-locker branch label), constant-time compares at all
+  three sites, independent failure counters, first D-144 back-off tier
+  (30 s at attempt 5), VAL-56 cross-locker credential rejection
+  (candidate re-derived under the other locker's salt + label);
+  TBL-11 `LockerEntity`/`LockerDao` (DB v2, schema 2.json). 18 new
+  manager tests + 6 TBL-11 DAO tests. Two mutants killed by dedicated
+  pins after proving they SURVIVED the functional suite: the item-lock
+  label swap (labelFor pin + independent BC verifier vector) and the
+  Arrays.equals compare swap (source pin on the three isEqual sites).
 - `PR #30` (session 11) — **PH-03-03**: `LockerManager` (INT-05) with
   three independent lockers — verifier = HKDF(Argon2id(credential,
   salt), info = per-locker branch label), constant-time compares at all
