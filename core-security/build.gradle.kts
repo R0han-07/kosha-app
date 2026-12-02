@@ -35,5 +35,13 @@ dependencies {
     // on (checksum lands with the first resolve).
     implementation(libs.bouncycastle)
 
+    // PH-03-08 (AF-10): on-device clipboard adapter tests (emulator job).
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+
     testImplementation(libs.junit)
+    // PH-03-08: SecureScreenApplierTest needs Robolectric's Window
+    // shadow (android.view.Window is final-adjacent framework state).
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.ext.junit)
 }

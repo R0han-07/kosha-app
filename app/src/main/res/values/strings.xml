@@ -13,4 +13,10 @@
     <string name="library_delete">Delete</string>
     <string name="library_write_failed">Saving failed</string>
     <string name="library_key_lost">The database key is gone. Re-open the app.</string>
+    <!-- SCR-21 gate labels (PH-03-08 hosting slice, I-001). -->
+    <string name="gate_header">Kosha is locked</string>
+    <string name="gate_field_hint">PIN</string>
+    <string name="gate_unlock">Unlock</string>
+    <string name="gate_too_short">Wrong PIN. 5 attempts left</string>
+    <string name="gate_digit_rule">4–12 digits</string>
 </resources>

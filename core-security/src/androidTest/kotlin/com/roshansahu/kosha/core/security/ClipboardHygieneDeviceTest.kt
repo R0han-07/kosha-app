@@ -1,0 +1,106 @@
+package com.roshansahu.kosha.core.security
+
+import android.content.ClipDescription
+import android.content.ClipboardManager
+import android.content.Context
+import android.os.Build
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * PH-03-08 / AF-10 (TC-SEC-28), ON DEVICE: the real ClipboardManager
+ * adapter — sensitive marker on locked-content copies (API 33+), the
+ * 60 s auto-clear driven by [ClipboardHygiene] with a fake clock at
+ * the boundary, and the ownership guard (another app's clip is never
+ * cleared). The pure 60 s arithmetic is unit-tested in
+ * ClipboardHygieneTest; here the Android seams are real.
+ */
+@RunWith(AndroidJUnit4::class)
+class ClipboardHygieneDeviceTest {
+    private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+
+    private class FakeClock(
+        var nowMs: Long = 0L,
+    ) : Clock {
+        override fun nowMs(): Long = nowMs
+    }
+
+    private fun adapter() = AndroidClipboardAdapter(context)
+
+    @Test
+    fun `a locked-content copy carries EXTRA_IS_SENSITIVE on the real clipboard`() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            return // API-gated; emulator job runs API 34 so this executes there
+        }
+        val hygiene = ClipboardHygiene(adapter(), FakeClock())
+        hygiene.copyFromLockedContent("device-secret")
+
+        val clip = clipboard.primaryClip!!
+        assertEquals(
+            "locked copy must be marked sensitive (D-146)",
+            true,
+            clip.description.extras?.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE, false),
+        )
+        assertEquals("device-secret", clip.getItemAt(0).text)
+    }
+
+    @Test
+    fun `the 60 s clear fires on the real clipboard and empties it`() {
+        val clock = FakeClock()
+        val hygiene = ClipboardHygiene(adapter(), clock)
+        hygiene.copyFromLockedContent("device-secret")
+
+        clock.nowMs = 59_999L
+        hygiene.runDueClears()
+        assertEquals("not yet cleared at 59.999 s", "device-secret", clipboard.primaryClip!!.getItemAt(0).text)
+
+        clock.nowMs = 60_000L
+        hygiene.runDueClears()
+        assertTrue(
+            "cleared at 60 s",
+            clipboard.primaryClip!!
+                .getItemAt(0)
+                .text
+                .isNullOrEmpty(),
+        )
+    }
+
+    @Test
+    fun `a clip replaced by another app is not cleared - ownership guard on device`() {
+        val clock = FakeClock()
+        val hygiene = ClipboardHygiene(adapter(), clock)
+        hygiene.copyFromLockedContent("device-secret")
+
+        // another app's clip: plain text, no kosha label
+        clipboard.setPrimaryClip(
+            android.content.ClipData.newPlainText("other-app", "theirs"),
+        )
+        clock.nowMs = 60_000L
+        hygiene.runDueClears()
+
+        assertEquals(
+            "another app's clip must survive untouched",
+            "theirs",
+            clipboard.primaryClip!!.getItemAt(0).text,
+        )
+    }
+
+    @Test
+    fun `an unlocked copy is not marked sensitive`() {
+        val hygiene = ClipboardHygiene(adapter(), FakeClock())
+        hygiene.copyFromUnlockedContent("plain-on-device")
+
+        val clip = clipboard.primaryClip!!
+        assertEquals("plain-on-device", clip.getItemAt(0).text)
+        assertFalse(
+            "unlocked copies are never marked (hostile to normal use)",
+            clip.description.extras?.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE, false) == true,
+        )
+    }
+}

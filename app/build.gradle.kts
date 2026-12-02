@@ -26,6 +26,14 @@ android {
         buildConfig = true
     }
 
+    testOptions {
+        unitTests {
+            // PH-03-08: Robolectric must see app resources (strings) to
+            // compose the gate/library surfaces in MainActivityFlagSecureTest.
+            isIncludeAndroidResources = true
+        }
+    }
+
     buildTypes {
         debug {
             enableAndroidTestCoverage = true
@@ -122,6 +130,9 @@ dependencies {
 
     implementation(project(":feature-library"))
     implementation(project(":feature-security"))
+    // PH-03-08 (AF-09): MainActivity applies FLAG_SECURE through
+    // SecureScreenPolicy/SecureScreenApplier from :core-security.
+    implementation(project(":core-security"))
     implementation(project(":core-database"))
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
