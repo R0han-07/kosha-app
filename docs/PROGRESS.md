@@ -763,3 +763,32 @@ CONTINUE: next task = PH-03-03
 - Keep test imports ASCII-sorted (ktlint ImportOrdering); `assertEquals` on data-object states needs `is` checks, and `Result` must be `getOrThrow()`-ed before casting to `UnlockResult.Success`.
 
 CONTINUE: next task = PH-03-05
+
+## Session 12 (2026-12-02)
+
+**Three slices merged: PH-03-05 (PR #32, 841b0a4), PH-03-06 (PR #33, 898cc44), plus the state rebuild at session start (PR #31's merge + docs). Session opened after a mid-task cutoff: rebuilt from git (PR #31 head c7d847d already all-green on GitHub — only merge + docs remained), confirmed PR #30 merged with all 8 checks green.**
+
+1. **PH-03-05 vertical slice** (PR #32): the full clock-safe D-144 schedule via `BackoffPolicy` (public read face `LockerManager.backoff`): tiers at exactly 5/10/15/20 attempts (30 s / 5 min / 30 min / until-restart sentinel); `remaining = max(wall leg, monotonic leg)` with the monotonic anchor recorded at lock engagement (`LockerStore.monotonicNow()`); counter + `lockedUntil` persist in TBL-11 (fresh manager over same store = force-stop model, TC-SEC-07); restart clears ONLY the ≥20 tier; attempts during back-off are refused WITHOUT a verifier compare — `LockedException` now carries the countdown state. **The tests caught a real defect pre-merge**: `remainingMs` checked the restart tier after the `lockedUntil==0` guard, so tier-20 read as "no lock" (sentinel unobservable). Guard order fixed. 42/42 core-security green.
+2. **PH-03-05 mutation kills** (MUTATION-LOG rows): A tier-1 boundary 5→6 — KILLED by boundary probes + the end-to-end ladder; B max-rule→min — KILLED by both clock-safety tests (the exact attack the rule exists to stop). Both fail-first on the mutant.
+3. **PH-03-06 vertical slice** (PR #33): `LockerInterceptor` at the repository boundary (AC-ARCH-03/TC-SEC-22): unlocked or open-session rows pass through; a locked row with a closed session yields `LockedItemReference` — masked title, body withheld, id for the SCR-22 prompt only. `NoteEntity.isLocked` (TBL-05 column, DB v3, schema 3.json). `NoteRepository.notes()` routes every row through the interceptor (session state injected as `() -> Boolean`). **Reflective TC-SEC-22 test**: enumerates the repository's methods at runtime, identifies the content-returning surface, invokes it, and a recording interceptor subclass proves every row went through it; end-to-end pin: locked row → masked reference through the flow. LibraryScreen renders locked notes masked, no delete button. Mutation kill: `intercept()` ignoring `sessionOpen`. 27/27 core-database green.
+4. **CI fix in PR #33** (7aa3989): `LibraryViewModelTest`'s collector queue was still `List<NoteEntity>` — caught by CI because the sandbox run executed `compileDebugKotlin` but not the module's test task. **Lesson recorded**: run the touched module's `testDebugUnitTest`, not just compile, before pushing. Also fixed: Compose `ModifierParameter` order, manifest label → `@string/app_name`, unused gate_* strings deferred to the AF-02 hosting slice (that was PR #31's CI round, this session).
+
+**Test evidence (fail-first):** PH-03-05 red on 8 unresolved references (`lockedUntil`/`remainingMs`/`attempts`/`onDeviceRestart`/`monotonicNow`/`lockedUntilRestart`); PH-03-06 red on `Unresolved reference 'LockerInterceptor'` + missing `isLocked` parameter.
+
+**Last green CI:** PR #33 head 7aa3989 — all 8 check-runs success; merged 898cc44. main at 725d6e6 (changelog/mutation-log commit, J-1 docs gates green at push).
+
+**Next 5 tasks:**
+1. PH-03-07: `FLAG_SECURE` policy + clipboard hygiene (TC-SEC-20/21/28).
+2. PH-03-08: hidden vault SCR-23 + session lifecycle (TC-SEC-24/25/26).
+3. PH-03-09: reset flows with typed confirmation (TC-SEC-29/30).
+4. PH-03-10: biometric integration (TC-SEC-03).
+5. Hostile review over the PH-03 commits (HR-002-style); MANUAL-TEST-SCRIPT.md update for the masked locked rows now visible in the library.
+
+**Traps:**
+- Run the touched module's TEST task before pushing — compile alone missed the `LibraryViewModelTest` type break (CI caught it; two merge retries lost ~10 min).
+- Test-fixture classes implementing store seams need `override` on EVERY inherited member, and JVM test names cannot contain `>` or `.` — rename to words ("tier-20", "14_0").
+- detekt TooManyFunctions fires AT the threshold (11 == 11): extract cohesive clusters (BackoffPolicy) rather than suppress; back-off constants must be named (T5MIN_ATTEMPTS etc.) — MagicNumber hits enum constructor args too.
+- Compose screen changes that alter a public flow's element type ripple into VM tests' collector generics — grep the module's tests for the old type before pushing.
+- The max-rule means a BACKWARDS wall jump makes remaining LONGER (wall leg grows) — the attack that shortens the wait is the FORWARD jump, defeated by the monotonic leg. Model both correctly in tests, and make each `wrong()` wait out the tier it just engaged (the app refuses attempts while locked, so counters otherwise stick at the tier boundary).
+
+CONTINUE: next task = PH-03-07
