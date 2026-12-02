@@ -252,3 +252,33 @@ jobs:
         if: steps.changed.outputs.count == '0'
         run: |
           echo "SKIPPED: no core-database changes in this event; TC-DB-06/TC-DB-08 still covered by the nightly J-2 full sweep."
+
+  # Session-9 directive 3: goldens must be RECORDED on a CI runner
+  # (local-recorded PNGs differ via font rendering). This job runs
+  # only on manual dispatch; its artifact is downloaded, the PNGs are
+  # committed, and the J-3/J-4 job below then runs verify mode.
+  record-goldens:
+    name: "Record Roborazzi goldens (manual)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    if: github.event_name == 'workflow_dispatch'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Set up JDK 21
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
+      - name: Record goldens
+        run: ./gradlew :core-ui:testDebugUnitTest --tests "*ComponentScreenshotTest*" -Proborazzi.test.record=true --stacktrace
+      - name: Upload recorded goldens
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: recorded-goldens-${{ github.sha }}
+          path: core-ui/src/test/resources/roborazzi/
+          if-no-files-found: error
+
