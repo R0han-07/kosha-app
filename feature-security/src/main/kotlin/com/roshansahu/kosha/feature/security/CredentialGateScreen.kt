@@ -64,10 +64,10 @@ internal const val PASSWORD_MIN_CHARS = 8
 @Composable
 fun CredentialGateScreen(
     labels: CredentialGateLabels,
+    modifier: Modifier = Modifier,
     pinLength: Int? = null,
     onUnlocked: (credential: String) -> Unit,
     onContentBehind: @Composable () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     var credential by remember { mutableStateOf("") }
     var attemptsLeft by remember { mutableIntStateOf(INITIAL_ATTEMPTS) }
