@@ -26,3 +26,5 @@ Each mutant is a one-line edit applied to the real source, tests rerun
 with `--rerun-tasks`, the failure output captured, then the source
 restored from backup and the tree re-verified green. Evidence snippets
 in `docs/evidence/`.
+| 10 | VaultObjectCodec AAD flip (PH-03-02, P0 AF-14) | kind byte (AAD region) flipped after encryption — stored container's AAD differs from encryption's | VaultObjectCodecTest: `round trip returns the exact plaintext for every object kind` | KILLED |
+| 10 | VaultObjectCodec decrypt AAD dropped (PH-03-02, P0 AF-14) | `cipher.updateAAD` removed from decrypt — header no longer authenticated | VaultObjectCodecTest: `round trip returns the exact plaintext for every object kind` (GCM param mismatch → red; the dedicated header-swap test pins the same invariant) | KILLED |
