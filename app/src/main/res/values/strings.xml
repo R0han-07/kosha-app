@@ -5,4 +5,12 @@
      components land. -->
 <resources>
     <string name="app_name">Kosha</string>
+
+    <string name="library_create">Create</string>
+    <string name="library_title_hint">Title</string>
+    <string name="library_body_hint">Body</string>
+    <string name="library_empty">No notes yet</string>
+    <string name="library_delete">Delete</string>
+    <string name="library_write_failed">Saving failed</string>
+    <string name="library_key_lost">The database key is gone. Re-open the app.</string>
 </resources>

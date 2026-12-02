@@ -121,6 +121,7 @@ dependencies {
     implementation(libs.compose.material3)
 
     implementation(project(":feature-library"))
+    implementation(project(":feature-security"))
     implementation(project(":core-database"))
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)

@@ -9,6 +9,18 @@ All notable changes to this project are recorded here. The format follows [Keep 
 ## [Unreleased]
 
 ### Added (Mode 2 — implementation)
+- `PR #30` (session 11) — **PH-03-03**: `LockerManager` (INT-05) with
+  three independent lockers — verifier = HKDF(Argon2id(credential,
+  salt), info = per-locker branch label), constant-time compares at all
+  three sites, independent failure counters, first D-144 back-off tier
+  (30 s at attempt 5), VAL-56 cross-locker credential rejection
+  (candidate re-derived under the other locker's salt + label);
+  TBL-11 `LockerEntity`/`LockerDao` (DB v2, schema 2.json). 18 new
+  manager tests + 6 TBL-11 DAO tests. Two mutants killed by dedicated
+  pins after proving they SURVIVED the functional suite: the item-lock
+  label swap (labelFor pin + independent BC verifier vector) and the
+  Arrays.equals compare swap (source pin on the three isEqual sites).
+- (session 10) — D-214 owner decision
 - `PR #29` (session 10) — **PH-03-02**: `:core-files` VaultObjectCodec (the
   `.obj` container: KOSH magic, version, kind, 12-byte IV, AES-256-GCM with
   AAD = the 18-byte header — truncated or reordered headers fail
