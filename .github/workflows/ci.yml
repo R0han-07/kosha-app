@@ -122,8 +122,11 @@ jobs:
       # 46387345944). Licenses on the runner image are already accepted.
       - name: "Gradle wrapper validation"
         run: python3 .github/scripts/verify-gradle-wrapper.py
-      - name: "Assemble + check"
-        run: ./gradlew check :app:assembleDebug --stacktrace
+      - name: "Assemble + check (Roborazzi verify mode)"
+        # -Proborazzi.test.verify=true: goldens are read-only in CI;
+        # only the manual record-goldens job may write them (session-9
+        # directive 3: record on CI once, verify forever after).
+        run: ./gradlew check :app:assembleDebug -Proborazzi.test.verify=true --stacktrace
       - name: "Coverage report"
         run: ./gradlew :app:jacocoTestReport
       - name: "Coverage gate (TESTING.md §9 floors)"
