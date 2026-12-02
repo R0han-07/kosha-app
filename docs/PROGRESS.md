@@ -819,3 +819,32 @@ CONTINUE: next task = PH-03-07
 - detekt flags spread operators (`*array`) as SpreadOperator — pass the two migrations explicitly; version numbers in `Migration(1, 2)` are MagicNumber unless named constants.
 
 CONTINUE: next task = PH-03-08
+
+## Session 14 (2026-12-02)
+
+**State: main = b0aa2a8 (all-8 checks green at 12:05Z). Three PRs OPEN and NOT merged: #37 (v1-code-path migration test), #38 (PH-03-08 Android adapters), #39 (HR-004 fixes) — every Actions job since 14:56Z fails with the billing annotation "The job was not started because recent account payments have failed or your spending limit needs to be increased" (verified on the check-run annotations of 07ec86c, 025879b and 71c77cd). This is an account-level outage, not code. tools/merge-if-green.sh correctly REFUSES to merge red checks — no merges happened this session; the merge queue is the first task of the next session.**
+
+1. **Sandbox rebuild**: the environment was recycled mid-session (askpass helper, JDK at ~/jdk via temurin tarball, Android SDK cmdline-tools + platform-36 + build-tools at ~/android-sdk). local.properties' sdk.dir still points at ~/android-sdk — correct again.
+2. **Directive (1) — PR #37 (PH-02-08.b)**: `V1CodePathMigrationTest` creates the DB through the REAL v1 code path (test-local `@Database(version=1)` mirroring 1.json exactly, DAO insert through Room's v1-generated code), upgrades v1→v3 through `KoshaMigrations.ALL` and asserts data + defaults + a fresh v3 open reads the row. Fail-first evidence as directed: breaking the 2→3 migration (`DEFAULT 1`) failed the test with `expected:<0> but was:<1>`. 32/32 core-database.
+3. **Directive (2) — PR #38 (PH-03-08 / AF-09+AF-10)**: `SecureScreenApplier` (adds/clears FLAG_SECURE only; KEEP_SCREEN_ON provably survives) + `MainActivity` now hosts the SCR-21 gate for real (gate labels in strings.xml; library composes ONLY through `onContentBehind` — nothing renders AND nothing injects behind the gate, which also fixed the KeyStoreException the flag test hit under Robolectric); FLAG_SECURE applied through `SecureScreenPolicy` while gated, cleared for the unlocked library (FR-SEC-10). `AndroidClipboardAdapter` (real ClipboardManager: `EXTRA_IS_SENSITIVE` on locked-content copies API 33+, empty-clip clear, ownership = label + sensitive marker) + `SystemWallClock` (the Clock seam). Device tests: `MainActivityFlagSecureDeviceTest` (:app androidTest — runs in J-2) and `ClipboardHygieneDeviceTest` (:core-security androidTest). **J-2's emulator script was extended to also run `:core-security:connectedDebugAndroidTest`** — same job, no new gate; without it the AF-10 device tests would never execute anywhere. Local: 54/54 core-security + 18/18 app unit, detekt + ktlint clean. **AF-09/AF-10 are NOT "done" until the device tests pass on the emulator — blocked by the billing outage.**
+4. **Directive (3) — HR-004 over the whole PH-03 diff, run early** (CI down; CPU-side review): reviewed CryptoEngine (KAT-pinned params, correct), DatabaseKeyProvider (half-state throws, no silent regen — data-loss safe), LockerManager + BackoffPolicy, LockerInterceptor (masking correct), migrations (SQL matches schema 2.json exactly; runMigrationsAndValidate pins it), SecureScreenApplier/Policy, ClipboardHygiene + adapter. **F1 (HIGH, fixed, test-first)**: `change()` brute-force bypass — old-credential compares counted no failure, engaged no back-off, and ran while a lock was engaged; the D-144 schedule protected only `unlock()`. Fix: wrong old credential burns an attempt + engages the tier; engaged lock refuses change() before any compare. **F2 (fixed)**: `sessions`/`monotonicAnchors` were plain HashMaps used across threads — guard locks + copy-on-write, KDF outside the lock. 56/56 core-security green. NOT defects (documented): everything else above.
+5. **Directive (4) — Dependabot PRs #23/#24/#25 left unmerged** (gradle-wrapper 8→9 major, agp 8→9 major, setup-gradle minor — none patch-level, and CI cannot verify them while billing is down anyway).
+
+**Last green CI: b0aa2a8 (12:05Z, session-13 docs commit).** Everything after is billing-blocked.
+
+**Next 5 tasks:**
+1. Poll billing recovery; when Actions runs again, re-run each PR's checks (close/reopen or `gh pr rerun`) and merge **#37 → #38 → #39 in that order** via tools/merge-if-green.sh only. Expect #38 to need a rebase onto #39's LockerManager changes if they conflict (they touch different modules, so likely clean).
+2. Verify the AF-09/AF-10 device tests actually PASSED on the emulator in J-2 for #38 (TC-SEC-20/21/28 close only then; HR-004's clipboard/FLAG_SECURE review closes with the same evidence).
+3. PH-03-09: reset flows with typed confirmation (TC-SEC-29/30) — LockerManager.resetLocker already takes typedConfirmation; UI + tests.
+4. PH-03-10: biometric integration (TC-SEC-03).
+5. Re-run the remaining HR-004 pass over anything PH-03-09/10 add, then PH-04-01 onboarding slice.
+
+**Traps:**
+- Sandbox recycles wipe ~/jdk, ~/android-sdk and the askpass helper — rebuild via temurin tarball + cmdline-tools (sdkmanager platform-36 build-tools;36.0.0), and re-create ~/.kosha-bin/git-askpass-kosha from upload/GitHub_token.txt before any fetch/push.
+- Robolectric + Hilt activity tests: `ActivityScenario.launch` needs the manifest; `Robolectric.buildActivity(...).setup().get()` doesn't. Compose needs `testOptions.unitTests.isIncludeAndroidResources = true` in the ANDROID block (not dependencies).
+- A Robolectric launch of MainActivity used to inject the DB eagerly (LibraryScreen's hiltViewModel) and died on the missing AndroidKeyStore — gate-first composition fixed it structurally, not by mocking the keystore.
+- Heredoc-appended tests landed AFTER the class's closing brace twice this session; always insert before the final `}` of the class.
+- `runMigrationsAndValidate(DB, v, true, *KoshaMigrations.ALL)` — the helper builds its own instance; production registration is invisible to it without passing the migrations in.
+- Billing-blocked CI shows as 8 red check-runs with NO logs (the logs API 404s); the check-run ANNOTATIONS carry the billing message — read those before diagnosing code.
+
+CONTINUE: next task = merge-queue (then PH-03-09)
