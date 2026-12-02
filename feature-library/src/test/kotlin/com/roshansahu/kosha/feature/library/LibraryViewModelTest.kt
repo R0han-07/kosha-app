@@ -1,6 +1,7 @@
 package com.roshansahu.kosha.feature.library
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
+import com.roshansahu.kosha.core.database.InterceptionResult
 import com.roshansahu.kosha.core.database.NoteEntity
 import com.roshansahu.kosha.core.database.NoteRepository
 import kotlinx.coroutines.Dispatchers
@@ -67,7 +68,7 @@ class LibraryViewModelTest {
             fake.add(NoteEntity(id = 1, title = "T", body = "B", createdAt = 42L))
             val fresh = LibraryViewModel(repository)
             // WhileSubscribed: the flow only runs once collected
-            val seen = java.util.concurrent.ConcurrentLinkedQueue<List<com.roshansahu.kosha.core.database.NoteEntity>>()
+            val seen = java.util.concurrent.ConcurrentLinkedQueue<List<InterceptionResult>>()
             val job = this.launch { fresh.notes.collect { seen.add(it) } }
             testScheduler.advanceUntilIdle()
             job.cancel()

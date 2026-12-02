@@ -1,6 +1,7 @@
 package com.roshansahu.kosha.core.database
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 /**
  * Repository over [NoteDao]. The screen-facing surface of the vertical
@@ -9,6 +10,8 @@ import kotlinx.coroutines.flow.Flow
  */
 class NoteRepository(
     private val dao: NoteDao,
+    private val interceptor: LockerInterceptor = LockerInterceptor(),
+    private val sessionOpen: () -> Boolean = { false },
     private val clock: () -> Long = { System.currentTimeMillis() },
 ) {
     /** Creates a note from title/body; returns the new row id. */
@@ -24,8 +27,13 @@ class NoteRepository(
             ),
         )
 
-    /** Every note, newest first. */
-    fun notes(): Flow<List<NoteEntity>> = dao.observeAll()
+    /**
+     * Every note, newest first — intercepted per row (PH-03-06): a
+     * locked note with a closed session never leaves this boundary with
+     * its body (TC-SEC-22; ARCHITECTURE.md §6.3).
+     */
+    fun notes(): Flow<List<InterceptionResult>> =
+        dao.observeAll().map { rows -> rows.map { row -> interceptor.intercept(row, sessionOpen()) } }
 
     /** Deletes by id; a missing id is a no-op. */
     suspend fun delete(id: Long) {

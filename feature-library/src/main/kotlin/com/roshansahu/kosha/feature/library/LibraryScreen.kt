@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.roshansahu.kosha.core.database.InterceptionResult
 import com.roshansahu.kosha.core.ui.components.KoshaListRow
 import com.roshansahu.kosha.core.ui.components.ListRowState
 
@@ -70,23 +71,20 @@ fun LibraryScreen(
                 Text(emptyLabel, modifier = Modifier.padding(16.dp))
             } else {
                 LazyColumn {
-                    items(notes, key = { it.id }) { note ->
-                        KoshaListRow(
-                            title = note.title,
-                            subtitle = note.body,
-                            state = ListRowState.DEFAULT,
+                    items(
+                        notes,
+                        key = {
+                            when (it) {
+                                is InterceptionResult.Passthrough -> it.entity.id
+                                is InterceptionResult.Locked -> it.reference.id
+                            }
+                        },
+                    ) { result ->
+                        NoteResultRow(
+                            result = result,
                             isDark = isDark,
-                            trailing = {
-                                TextButton(
-                                    onClick = { viewModel.deleteNote(note.id) },
-                                    modifier =
-                                        Modifier.semantics {
-                                            contentDescription = deleteLabel
-                                        },
-                                ) {
-                                    Text(deleteLabel)
-                                }
-                            },
+                            deleteLabel = deleteLabel,
+                            onDelete = { id -> viewModel.deleteNote(id) },
                         )
                     }
                 }
@@ -134,6 +132,40 @@ private fun CreateNoteForm(
     ) {
         Text(labels.createLabel)
     }
+}
+
+/**
+ * One intercepted row: a passthrough renders the entity; a locked
+ * reference renders the masked title with an empty body (PH-03-06 —
+ * the body never reaches the UI for a locked note with no session).
+ */
+@Composable
+private fun NoteResultRow(
+    result: InterceptionResult,
+    isDark: Boolean,
+    deleteLabel: String,
+    onDelete: (id: Long) -> Unit,
+) {
+    val note = (result as? InterceptionResult.Passthrough)?.entity
+    KoshaListRow(
+        title = note?.title ?: (result as InterceptionResult.Locked).reference.maskedTitle,
+        subtitle = note?.body ?: "",
+        state = ListRowState.DEFAULT,
+        isDark = isDark,
+        trailing = {
+            if (note != null) {
+                TextButton(
+                    onClick = { onDelete(note.id) },
+                    modifier =
+                        Modifier.semantics {
+                            contentDescription = deleteLabel
+                        },
+                ) {
+                    Text(deleteLabel)
+                }
+            }
+        },
+    )
 }
 
 /** I-001: every user-visible string arrives as a resource by the caller. */
