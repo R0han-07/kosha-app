@@ -19,7 +19,6 @@ here as the durable record.
 | 10 | CryptoEngine K_data label (PH-03-01, P0 crypto) | label swap: deriveKData used K_APP_LABEL instead of K_DATA_LABEL (branch confusion) | CryptoEngineKATTest: `hkdf K_data derivation uses the kosha label and is 32 bytes` (exact-vector + branch-separation assertions added after the audit found the swap SURVIVED the old self-consistency-only test) | KILLED |
 | 10 | CryptoEngine K_app label (PH-03-01, P0 crypto) | exact-vector pin on K_app (info="kosha/app-lock/v1") | CryptoEngineKATTest: `hkdf K_app derivation uses the app-lock label and is 32 bytes` | KILLED (vector pinned; any label change breaks it) |
 
-
 ## Method
 
 Each mutant is a one-line edit applied to the real source, tests rerun
@@ -36,3 +35,5 @@ in `docs/evidence/`.
 | 13 | ClipboardHygiene 60 s window (PH-03-07, P0 AF-10) | `clearAtMs = now` (clear fires immediately) | `copying locked content marks the clip sensitive and clears it at 60s` (59.999 s no clear, 60 s clear) | KILLED |
 | 13 | ClipboardHygiene ownership check (PH-03-07, P0 AF-10) | `isOurClipStillActive()` guard dropped (clears whatever is on the clipboard) | `a clip replaced by another app is not cleared - it is no longer ours` | KILLED |
 | 13 | KoshaMigrations 2→3 default (PH-02-08, P0 NFR-MAINT-05) | `DEFAULT 0` dropped from the ALTER TABLE | `migrate 2 to 3 adds isLocked defaulting existing rows to unlocked` + the 1→3 chain test | KILLED |
+| 14 | HR-004 F1 change() back-off (P0 D-144) | revert the fix (change() compares without counting failures again) | `change with a wrong old credential burns an attempt and engages the tier` (red evidence captured live: expected:<5> but was:<4>) | KILLED (fail-first on the un-fixed code) |
+| 15 | disable() engaged-lock guard (P0 D-144, session 15 directive) | delete refuseIfEngaged's call in disable() | `enumeration - disable burns attempts and respects an engaged lock` (red: expected:<5> but was:<6> — the 6th compare ran during an engaged lock) | KILLED |

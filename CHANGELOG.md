@@ -9,6 +9,60 @@ All notable changes to this project are recorded here. The format follows [Keep 
 ## [Unreleased]
 
 ### Added (Mode 2 — implementation)
+- `PR #39` (session 14, OPEN — CI blocked by Actions billing) — **HR-004**: two
+  HIGH findings fixed. F1: `change()` brute-force bypass (no failure counting,
+  no back-off, verifier compare while locked) — wrong old credential now burns
+  an attempt + engages the D-144 tier; engaged lock refuses change() before
+  any compare. F2: data races on `LockerManager.sessions` /
+  `BackoffPolicy.monotonicAnchors` (plain HashMaps across threads) — guard
+  locks with copy-on-write; KDF stays outside the lock.
+- `PR #38` (session 14, OPEN — CI blocked by Actions billing) — **PH-03-08**:
+  the AF-09/AF-10 Android adapters. `SecureScreenApplier` (FLAG_SECURE only,
+  unrelated flags survive); MainActivity hosts the SCR-21 gate for real with
+  FLAG_SECURE applied through `SecureScreenPolicy` while gated (cleared for
+  the unlocked library, FR-SEC-10) — nothing renders or injects behind the
+  gate; `AndroidClipboardAdapter` (real ClipboardManager: sensitive extra,
+  clear, ownership) + `SystemWallClock`; device tests in :app and
+  :core-security androidTest (J-2 emulator job extended to run both).
+- `PR #37` (session 14, OPEN — CI blocked by Actions billing) — **PH-02-08.b**:
+  migration proof through the real v1 code path (test-local v1 Room class,
+  DAO insert, upgrade v1→v3, data + defaults asserted; fail-first shown by
+  breaking the 2→3 migration DEFAULT).
+- `wip/ph-03-09-reset-flows` (session 15, OPEN — **CI evidence pending**, billing
+  outage; three commits stacked on wip/hr-004-f1-f2): **PH-03-09** reset flows with
+  typed confirmation (exact word, case-sensitive; wrong word resets nothing;
+  D-141 item/vault reset never escalates, D-140 app-lock reset is the full reset via
+  the caller's `onDeleteData` seam) · **enumeration + disable()**: every
+  credential-compare method (unlock incl. vault entry, change, disable) proven to
+  burn an attempt and refuse before any compare while engaged; `disable()` verifies
+  the caller holds the credential before removing the row; mutation check: removing
+  disable's guard failed the enumeration (5→6) · **HR-F3**: resetLocker refused
+  while a back-off is engaged (it was a shortcut around D-144 — no credential
+  required). 66/66 core-security; detekt + ktlint clean.
+- `ci/cost-cuts` (session 15, OPEN — PR #41, CI evidence pending): concurrency
+  cancel-in-progress per ref (both workflows); docs-gates push trigger `**`→main;
+  docs-only skip for J-2 static + J-3/J-4 build with an explicit honest-skip step.
+- `PR #37/#38/#39/#40` (session 14, OPEN — CI blocked by the same billing outage;
+  see session 14 entries).
+- `docs/session-16-mergequeue` (session 16, OPEN — CI evidence pending): merge queue
+  prepared for one-pass merging — #42 rebased onto #40 (both docs PRs append to the
+  same three files; conflicts resolved keeping both sessions in order), full
+  `git merge-tree` dry-run matrix recorded in PROGRESS.md (all seven merges exit 0),
+  explicit branch-dependency map. No merges without CI (billing re-verified down via
+  probe + manual rerun).
+- Session 17: **secret + workflow audit CLEAN** (gitleaks v8.30.1/MIT official, all
+  refs/history/PR surfaces; no pull_request_target; no secrets; contents:read everywhere);
+  **#37 MERGED** (6143c26) — first merge-if-green.sh success; #38: six CI red cycles
+  fixed from logs (InlinedApi read gate, Robolectric-jacoco blindness → coverage 98.7%/86.0%,
+  2× kts ktlint indent, D8 spaced names, PersistableBundle.EMPTY shared-singleton mutation,
+  Compose idle launch timeout); one device red diagnosed but open (API-34 clipboard
+  foreground-focus). Details in PROGRESS.md session-17.
+- Session 18: **#38 MERGED** (591ac0e) after 10 red-fix cycles — final fix: the
+  clipboard device suite redesigned around the API-34 platform's real privacy rules
+  (marked clips are read-proof for non-IME processes BY DESIGN; the suite now asserts
+  that posture); **#39 MERGED** (1184bea) with a clean `rebase --onto` after the
+  squash. Queue left: #40..#43 + PH-03-09 stack + docs PR #44. Details in PROGRESS.md
+  session-18.
 - `PR #36` (session 13) — **PH-03-07**: `SecureScreenPolicy` (TC-SEC-20/21:
   credential/item-lock/vault surfaces always FLAG_SECURE; item detail
   secure iff its item is locked; unlocked screens capturable by design,
@@ -156,7 +210,6 @@ All notable changes to this project are recorded here. The format follows [Keep 
   error state, linear progress clamp, search states, breadcrumb indent,
   badge geometry, lock chip): 21 more test-first tests, previews on the
   five axes, 3 more mutation kills (8 total across the library).
-=======
 =======
 - Session 5 — `tools/sandbox-bootstrap.sh`: one-call sandbox rebuild
   with pinned versions and SHA-256 checksums (JDK 21 Temurin
