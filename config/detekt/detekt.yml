@@ -11,6 +11,12 @@ complexity:
   # accordingly for the component library (PH-01-03).
   LongParameterList:
     functionThreshold: 8
+  # PH-03-10: LockerManager grew to 11 public functions (the API.md §3.5
+  # surface: state/configure/unlock/unlockWithBiometric/change/disable/
+  # lockNow/resetLocker + backoff faces). The seam is one class by design
+  # (API.md); threshold raised to 12 with the phase gate in mind.
+  TooManyFunctions:
+    thresholdInClasses: 12
 
 style:
   active: true

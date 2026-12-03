@@ -3,7 +3,6 @@ package com.roshansahu.kosha.core.security
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
 import org.junit.Test
 
 /**
@@ -36,7 +35,10 @@ class LockerManagerBiometricTest {
         var next: Boolean = true
         var calls = 0
 
-        override fun verify(locker: Locker, proof: Any): Boolean {
+        override fun verify(
+            locker: Locker,
+            proof: Any,
+        ): Boolean {
             calls++
             return next
         }
@@ -46,7 +48,12 @@ class LockerManagerBiometricTest {
     private val biometricManager = LockerManager(engine, store, gate)
 
     private fun configured(): Locker {
-        biometricManager.configure(Locker.APP_LOCK, "1234".toCharArray())
+        val result =
+            biometricManager.configure(
+                Locker.APP_LOCK,
+                "correct horse 9".toCharArray(),
+            )
+        check(result.isSuccess) { "fixture: configure failed - $result" }
         return Locker.APP_LOCK
     }
 
@@ -55,11 +62,13 @@ class LockerManagerBiometricTest {
         val locker = configured()
         gate.next = true
 
-        val result = biometricManager.unlockWithBiometric(locker, object : Any() {})
-            .getOrThrow()
+        val result =
+            biometricManager
+                .unlockWithBiometric(locker, object : Any() {})
+                .getOrThrow()
 
         assertTrue(result is UnlockResult.Success)
-        assertEquals(LockerState.Unlocked::class, manager.state(locker)::class)
+        assertEquals(LockerState.Unlocked::class, biometricManager.state(locker)::class)
     }
 
     @Test
@@ -92,14 +101,20 @@ class LockerManagerBiometricTest {
     @Test
     fun `configure never accepts a biometric proof as the credential`() {
         // AF-03: "never a substitute for the credential at setup" (API.md §3.5).
-        val proof = object : Any() {}
-        try {
-            biometricManager.configure(Locker.APP_LOCK, proof)
-            fail("configure must reject a biometric proof token")
-        } catch (expected: IllegalArgumentException) {
-            // the credential contract is CharArray-only; biometric at setup is refused
-        }
-        assertEquals("nothing configured by the biometric attempt", LockerState.Unconfigured, manager.state(Locker.APP_LOCK))
+        // The enforced form: configure's ONLY public signature takes a CharArray
+        // credential — no proof overload exists to call in the first place.
+        val overloads = LockerManager::class.java.methods.filter { it.name == "configure" }
+        assertTrue(
+            "configure must expose only the CharArray credential contract",
+            overloads.all {
+                it.parameterTypes.count() == 2 && it.parameterTypes[1] == CharArray::class.java
+            },
+        )
+        assertEquals(
+            "nothing configured without an explicit credential",
+            LockerState.Unconfigured,
+            manager.state(Locker.APP_LOCK),
+        )
     }
 
     @Test

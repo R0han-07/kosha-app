@@ -1,6 +1,5 @@
 package com.roshansahu.kosha.feature.security
 
-import com.roshansahu.kosha.core.security.LockerManager
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -17,8 +16,7 @@ import org.junit.Test
  *    currently backed off.
  */
 class BiometricUnlockUiTest {
-
-    private val ui = BiometricUnlockUi()
+    private val ui = BiometricUnlockUi
 
     @Test
     fun `the prompt requires BIOMETRIC_STRONG sensors`() {
