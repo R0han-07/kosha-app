@@ -54,9 +54,14 @@ class AndroidClipboardAdapter(
      */
     override fun isOurClipStillActive(): Boolean {
         val clip = clipboard.primaryClip ?: return false
-        // label + sensitive marker identify OUR scheduled clear clip
-        return clip.description.label == LABEL &&
-            clip.description.extras?.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE, false) == true
+        // label + sensitive marker identify OUR scheduled clear clip. The marker
+        // can only exist on API 33+ (setClip writes it under the same gate), so
+        // below 33 this is a label-only match — the InlinedApi read of the
+        // API-33 constant is unreachable there.
+        val markedSensitive =
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                clip.description.extras?.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE, false) == true
+        return clip.description.label == LABEL && markedSensitive
     }
 
     private companion object {
