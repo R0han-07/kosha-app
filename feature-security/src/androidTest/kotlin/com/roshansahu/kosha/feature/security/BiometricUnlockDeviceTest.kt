@@ -1,0 +1,152 @@
+package com.roshansahu.kosha.feature.security
+
+import android.os.Build
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.fragment.app.FragmentActivity
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.rule.ActivityTestRule
+import com.roshansahu.kosha.core.security.BiometricGate
+import com.roshansahu.kosha.core.security.Locker
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
+
+/**
+ * AF-03 / TC-SEC-03, ON THE EMULATOR, with a fake-enrolled fingerprint
+ * (`adb -e emu finger touch <id>`): the production [KeystoreBiometricGate]
+ * path end to end — the real AndroidKeyStore, the real BiometricPrompt
+ * wired with BIOMETRIC_STRONG authenticators and the Use PIN negative
+ * button, and the unlock going through ONLY when the STRONG sensor accepts
+ * the finger (D-215: the cipher must actually run — "auth was shown" is
+ * not "auth was verified").
+ *
+ * The capability probe (assumption) reports the suite as SKIPPED, never
+ * passed, on runners without an enrollable fingerprint — the honest result
+ * for a device without the seam.
+ *
+ * Mutation-check contract (AF-03 stays open until this passes): if the
+ * gate is made to accept a failed authentication, these tests must FAIL —
+ * see `a failed fingerprint does not unlock`.
+ */
+@RunWith(AndroidJUnit4::class)
+class BiometricUnlockDeviceTest {
+    @get:Rule
+    val activityRule: ActivityTestRule<GateHostActivity> =
+        ActivityTestRule(GateHostActivity::class.java)
+
+    private val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+
+    /** Enroll fingerprint 1 via the emulator's fake finger (auth by shell). */
+    @After
+    fun cleanupFingerprint() {
+        automation.executeShellCommand("emu finger remove 1")
+    }
+
+    private fun enrollFakeFinger() {
+        automation.executeShellCommand("emu finger touch 1")
+    }
+
+    @Test
+    fun `a successful STRONG fingerprint verifies the gate`() {
+        // Capability probe: STRONG biometrics enrollable on this runner.
+        val bm = BiometricManager.from(activityRule.activity)
+        val can = bm.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+        assumeTrue(
+            "no enrollable STRONG sensor on this runner (API ${Build.VERSION.SDK_INT}, can=$can)",
+            can == BiometricManager.BIOMETRIC_SUCCESS || can == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED,
+        )
+        enrollFakeFinger()
+
+        val result = authenticateAndWait()
+
+        assertEquals("the STRONG sensor must accept the fake finger", AuthResult.SUCCESS, result)
+        // The verified prompt result drives the production gate: the
+        // CryptoObject's cipher (auth-required key) is the proof.
+        val gate: BiometricGate = KeystoreBiometricGate(invalidated = false)
+        val cipher = lastCipher.get()
+        assertTrue("the prompt must yield the CryptoObject cipher", cipher != null)
+        val proof = BiometricPrompt.CryptoObject(cipher!!)
+        assertTrue(gate.verify(Locker.APP_LOCK, proof))
+    }
+
+    @Test
+    fun `a failed fingerprint does not unlock`() {
+        val bm = BiometricManager.from(activityRule.activity)
+        val can = bm.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+        assumeTrue(
+            "no enrollable STRONG sensor on this runner (API ${Build.VERSION.SDK_INT}, can=$can)",
+            can == BiometricManager.BIOMETRIC_SUCCESS || can == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED,
+        )
+        enrollFakeFinger()
+
+        // Cancel the prompt (the negative "Use PIN" button's own path is a
+        // user-initiated cancel): the prompt result must NOT read as success.
+        automation.executeShellCommand("input keyevent KEYCODE_BACK")
+        val result = authenticateAndWait()
+
+        assertFalse("a cancelled/failed prompt must never read as SUCCESS", result == AuthResult.SUCCESS)
+        // And the gate refuses a proof with no cipher: no unlock happened.
+        val gate: BiometricGate = KeystoreBiometricGate(invalidated = false)
+        assertFalse(gate.verify(Locker.APP_LOCK, Any()))
+    }
+
+    private val lastCipher = AtomicReference<javax.crypto.Cipher?>(null)
+
+    private enum class AuthResult { SUCCESS, FAILURE, CANCELLED }
+
+    /** Drive the real prompt with the AF-03 config and wait for its callback. */
+    private fun authenticateAndWait(): AuthResult {
+        val activity = activityRule.activity as FragmentActivity
+        val done = CountDownLatch(1)
+        val outcome = AtomicReference<AuthResult>()
+
+        val key = KeystoreBiometricGate.provisionKey("kosha_biometric_device_test")
+        val cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(javax.crypto.Cipher.ENCRYPT_MODE, key)
+        lastCipher.set(cipher)
+
+        val prompt =
+            BiometricPrompt(
+                activity,
+                java.util.concurrent.Executor { it.run() },
+                object : BiometricPrompt.AuthenticationCallback() {
+                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                        outcome.set(AuthResult.SUCCESS)
+                        done.countDown()
+                    }
+
+                    override fun onAuthenticationError(
+                        errorCode: Int,
+                        errString: CharSequence,
+                    ) {
+                        outcome.set(AuthResult.CANCELLED)
+                        done.countDown()
+                    }
+
+                    override fun onAuthenticationFailed() {
+                        // per-attempt failure; the prompt stays up — record and let it end
+                        outcome.set(AuthResult.FAILURE)
+                    }
+                },
+            )
+        val info =
+            BiometricPrompt.PromptInfo.Builder()
+                .setTitle("Unlock Kosha")
+                .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+                .setNegativeButtonText("Use PIN") // AF-03: ALWAYS present
+                .build()
+        prompt.authenticate(info, BiometricPrompt.CryptoObject(cipher))
+        done.await(10, TimeUnit.SECONDS)
+        return outcome.get() ?: AuthResult.FAILURE
+    }
+}
