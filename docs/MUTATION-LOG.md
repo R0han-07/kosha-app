@@ -67,3 +67,9 @@ unconditional assertions (a silently-skipped suite could not fail under mutation
   `sessions.remove(locker)` in place of `sessions.clear()` in `change()` →
   `TC-SEC-12 a credential change invalidates every open session at once` RED
   → reverted → green (PR #51). Same kill-at-test-time pattern.
+
+## Session 21 — PH-04-01 onboarding slice
+
+- **FR-SYS-01 ack idempotence (local)**: planted non-idempotent acknowledge() (timestamp moves on every call) → `acknowledge writes the flag exactly once` RED → reverted → green.
+- **FR-SYS-01 gate bypass (local)**: planted locked-locker→LIBRARY routing (gate skipped) → `acknowledged and locked shows the credential gate` RED → reverted → green.
+- **TC-SEC-04 lock-on-PAUSE (local)**: planted lock firing from ON_PAUSE (the exact AF-04.b defect TC-SEC-04 exists to prevent) → 2 tests RED (`ON_STOP fires`, `ON_PAUSE never fires`) → reverted → green.

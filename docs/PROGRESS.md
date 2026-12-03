@@ -993,3 +993,22 @@ CONTINUE: next task = PH-03-09 reset-flows rebase + PR
 3. Continue PH-04 in dependency order (PHASES.md §7).
 
 CONTINUE: next task = PH-04-01 onboarding vault creation
+
+## Session 21 (2026-12-03) — AF-03 CI stabilization; PH-04-01 landed as PR #55
+
+**State at stop: main = 321df7c (green). Open: #53 (AF-03, branch restored to a253544 after contamination fix — bounded hostActivity push, CI was running at stop), #54 (docs, merges after #53), #55 (PH-04-01 slice, stacked on a253544 — rebase onto main after #53 merges via `git rebase --onto main <old-base>`), #23 (Dependabot setup-gradle, green+SHA-verified, merge after #53). Dependabot #24/#25 CLOSED (D-210 break) with reasons recorded in DEPENDENCY-REVIEW.md.**
+
+1. **#53 CI stabilization (whole-log discipline, 4 pushes)** — hang diagnosis chain: (a) authenticate on instrumentation thread → prompt never attached (fixed: runOnUiThread + mainExecutor); (b) scenario closed before prompt (fixed: held for the whole test); (c) latch timeout returned with the dialog fragment still attached (fixed: cancelAuthentication on timeout); (d) concurrent suites on one emulator (fixed: serialized nightly script — app 8s, core-security 1.6s); (e) STILL 0/2 with no test name after serialization → runner launch sync wedged by leftover windows → bounded hostActivity (20 s daemon thread + honest SKIP). J-2c (biometric, alone) is GREEN at every cycle; only the nightly sequence hangs.
+2. **PH-04-01 (PR #55, test-first, every slice RED→GREEN→mutation)** — FirstRunRouter (4 contracts: no-ack→ONBOARDING, ack+no locker→LOCK_SETUP, locked→CREDENTIAL_GATE, unlocked→LIBRARY) + OnboardingStateStore (ack exactly once, idempotent timestamp, off-main durable write; TC-ONB-01/03) + OnboardingScreen (SCR-03 v1.0 core in feature-security: four statements, toggleable checkbox row, Continue gated on tick, re-disabled on untick) + KoshaRootState (delegates to router) + AutoLockWatcher (TC-SEC-04: ON_STOP locks every locker via the AutoLockGate seam → LockerManager.lockAll; ON_PAUSE never does). Three mutations planted and killed locally (ack-idempotence, locked→library bypass, lock-on-PAUSE). PH-04-BRIEF.md written; CF-37 tour = v1.1 per D-214 (the v1.0 substance is what #55 delivers).
+3. **Branch hygiene incident, fixed** — PH-04 commits landed on the AF-03 branch by mistake (wrong cwd at push time); #53's branch force-restored to a253544 (its own tip); #55 stacks on it and rebases onto main after #53 merges.
+
+**Traps added:** (k) `cat >` heredocs fail silently when the directory doesn't exist — mkdir FIRST; (l) in an APP module `createComposeRule` can't resolve a launcher under Robolectric (the app manifest's own launcher wins the merge) — Compose surface tests belong in the FEATURE modules; (m) `LifecycleRegistry` needs a looper → fake-owner tests need Robolectric; (n) never push from a branch you didn't just `git branch --show-current`-verified — cross-branch pushes contaminate PR heads; (o) `emu finger touch` state persists across suites on one emulator — enrollment rechecks must be bounded.
+
+**Next 5 tasks:**
+1. Poll #53 (a253544): if J-2 green → merge-if-green.sh; if red → whole-log read, fix in one push. Then #54 (docs) and #23 (setup-gradle) the same way.
+2. `git rebase --onto main a253544 wip/ph-04-onboarding` (post-#53), re-run local gates, update #55.
+3. PH-04-01 finish: wire routing + onboarding + watcher into MainActivity (host surface RED→GREEN), lock-setup surface (FR-SEC-01 inline step), then PH-04-01 audit row + PHASES gate row.
+4. PH-04-02 (Library SCR-05 seven states) as the next vertical slice, same loop.
+5. PH-04-03..11 in PHASES.md §7 order; phase exit audit + hostile review per the run contract.
+
+CONTINUE: next task = poll #53 (a253544) → merge; then rebase #55 onto main; then finish PH-04-01 wiring in MainActivity

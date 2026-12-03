@@ -9,6 +9,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 ## [Unreleased]
 
 ### Added (Mode 2 — implementation)
+- Session 21: **#53 stabilized** (5 whole-log CI fix pushes: prompt threading, scenario lifetime, fragment detach on timeout, serialized nightly suites, bounded launch; J-2c biometric job GREEN each cycle) · **#55 OPEN** (PH-04-01 v1.0 substance: router/store/screen/root-state/ON_STOP watcher; 3 mutations killed) · Dependabot #24/#25 closed (D-210), #23 verified+queued · owner files created · branch contamination incident fixed.
 - Session 19 continuation: **#49/#50 MERGED** (PH-03-09 reset-flows rebased clean; PH-03-10 biometric unlock: BiometricGate seam, unlockWithBiometric back-off parity, AF-03 prompt contract, mutation killed) and **#51 OPEN** (hostile-review hardening: TC-SEC-12 real defect fixed — change() invalidates every session; lockAll() seam; TC-SEC-10 pinned; mutation killed). PH-03-01..10 all landed once #51 merges. Details in PROGRESS.md session-19.
 - Session 19: queue emptied and **#41/#46/#47 MERGED** (cost cuts; docs 14–18
   consolidated into #46 with the other five PRs closed by pointer; AF-10 clipboard
