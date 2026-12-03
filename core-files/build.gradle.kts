@@ -16,8 +16,21 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    buildTypes {
+        debug {
+            // Robolectric-loaded classes bypass AGP's default instrumentation;
+            // enableUnitTestCoverage instruments them so jacoco records them.
+            enableUnitTestCoverage = true
+        }
+    }
     testOptions {
         unitTests {
+        all {
+                it.extensions.configure<JacocoTaskExtension>("jacoco") {
+                    isIncludeNoLocationClasses = true
+                    excludes = listOf("jdk.internal.*")
+                }
+            }
             isIncludeAndroidResources = true
         }
     }

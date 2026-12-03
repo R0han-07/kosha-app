@@ -16,9 +16,27 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    buildTypes {
+        debug {
+            // Robolectric-loaded classes bypass AGP's default instrumentation;
+            // enableUnitTestCoverage instruments them so jacoco records them.
+            enableUnitTestCoverage = true
+        }
+    }
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
+            // Robolectric's sandbox classloader bypasses AGP's default
+            // unit-test instrumentation, so Robolectric-covered classes
+            // never reach the .exec file. The JacocoTaskExtension on the
+            // Test task instruments every class the JVM loads, sandbox
+            // included (the classic isIncludeNoLocationClasses fix).
+            all {
+                it.extensions.configure<JacocoTaskExtension>("jacoco") {
+                    isIncludeNoLocationClasses = true
+                    excludes = listOf("jdk.internal.*")
+                }
+            }
         }
     }
 }

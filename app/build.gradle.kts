@@ -26,8 +26,21 @@ android {
         buildConfig = true
     }
 
+    buildTypes {
+        debug {
+            // Robolectric-loaded classes bypass AGP's default instrumentation;
+            // enableUnitTestCoverage instruments them so jacoco records them.
+            enableUnitTestCoverage = true
+        }
+    }
     testOptions {
         unitTests {
+        all {
+                it.extensions.configure<JacocoTaskExtension>("jacoco") {
+                    isIncludeNoLocationClasses = true
+                    excludes = listOf("jdk.internal.*")
+                }
+            }
             // PH-03-08: Robolectric must see app resources (strings) to
             // compose the gate/library surfaces in MainActivityFlagSecureTest.
             isIncludeAndroidResources = true
