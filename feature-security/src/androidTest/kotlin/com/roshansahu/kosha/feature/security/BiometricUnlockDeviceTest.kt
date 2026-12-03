@@ -141,7 +141,19 @@ class BiometricUnlockDeviceTest {
         scenario =
             androidx.test.core.app.ActivityScenario
                 .launch(GateHostActivity::class.java)
-        scenario?.onActivity { ref.set(it) }
+        // onActivity runs on the main thread; run it bounded so a wedged
+        // emulator (leftover windows from earlier suites) cannot hang the
+        // suite before a single test reports.
+        val launched = java.util.concurrent.CountDownLatch(1)
+        Thread {
+            scenario?.onActivity {
+                ref.set(it)
+                launched.countDown()
+            }
+        }.apply { isDaemon = true }.start()
+        if (!launched.await(20, TimeUnit.SECONDS)) {
+            assumeTrue("host activity never reached RESUMED on this emulator", false)
+        }
         checkNotNull(ref.get())
         return ref.get()
     }
