@@ -819,3 +819,37 @@ CONTINUE: next task = PH-03-07
 - detekt flags spread operators (`*array`) as SpreadOperator — pass the two migrations explicitly; version numbers in `Migration(1, 2)` are MagicNumber unless named constants.
 
 CONTINUE: next task = PH-03-08
+
+## Session 16 (2026-12-03)
+
+**State: billing STILL blocked — re-verified at session start via an empty-commit probe branch AND a manual check re-run (both failed with the account-payment annotation; probe branch deleted). NO merges; nothing was merged without CI. Last green CI remains b0aa2a8 @ 2026-12-02 12:05Z. Sandbox rebuilt via tools/sandbox-bootstrap.sh (compile probe green).**
+
+**Directive:** prepare the merge queue to be mergeable in ONE pass, list exactly which branch depends on which.
+
+1. **Merge queue — dependency map and dry-run verdicts** (`git merge-tree --write-tree`, exit 0 = clean):
+   - **#37 [wip/ph-02-08b-v1codepath]** — 1 commit on main. main+#37: CLEAN.
+   - **#38 [wip/ph-03-08-adapters]** — CONTAINS #37 (stacked on its head). Fast-forward after #37 merges. Its own extra commits: PH-03-08 adapters.
+   - **#39 [wip/hr-004-f1-f2]** — CONTAINS #38 (and #37). Fast-forward after #38. Extra: HR-004 F1/F2 fixes.
+   - **[wip/ph-03-09-reset-flows]** — CONTAINS #39. NOT a PR yet (open it when CI returns; queue it here, AFTER #39). Extra: PH-03-09 stack (reset flows, enumeration + disable(), HR-F3).
+   - **#40 [docs/session-14-handoff]** — main-based docs (PROGRESS/CHANGELOG/MUTATION-LOG session-14 entries). After the code stack: CLEAN against wip/ph-03-09-reset-flows head.
+   - **#41 [ci/cost-cuts]** — main-based, workflows only (concurrency, docs-gates trim, docs-only skip). No other branch touches .github/workflows → CLEAN against #40's head.
+   - **#42 [docs/session-15-handoff]** — WAS main-based, conflicted with #40 (both append to CHANGELOG.md / docs/MUTATION-LOG.md / docs/PROGRESS.md — 3 content conflicts in the dry-run). **FIXED this session: #42 rebased onto #40's head (d73eea1), conflicts resolved by keeping BOTH sessions' entries in order (session-14 then session-15); force-pushed. Now stacked: #40 ⊂ #42.** A formatting fix followed (blank line between the session blocks). Post-rebase dry-runs: #41+#42 CLEAN, ci-vs-docs CLEAN, PROGRESS verified to contain both sessions intact.
+   - **Merge order (one pass): #37 → #38 → #39 → wip/ph-03-09-reset-flows (PR it) → #40 → #41 → #42.** All seven merge-tree dry-runs exit 0. The first three are fast-forwards of a linear chain; #40/#41/#42 are genuinely independent three-way merges that are content-disjoint from the code stack and from each other after the rebase.
+   - Dependabot #23/#24/#25 remain OPEN and are NOT part of this queue (blocked in session 13; major-version bumps, ignore rules already set). Do not merge them opportunistically.
+2. **merge-if-green.sh unchanged and verified** (`bash -n` clean; refuses on any non-success check, treats skipped as blocked). It is the ONLY merge path — never merge by hand while CI is dark.
+3. **No new features built this session** (directive: "build nothing new beyond PH-03-10"; the queue is not empty, so PH-03-10 stays unstarted). The hostile review over the rest of PH-03 stands as session 15's final HR (F3 found+fixed there); nothing new shipped since, so the review surface is unchanged.
+
+**Next 5 tasks:**
+1. Poll billing recovery (probe branch or check re-run). When Actions runs: open the PR for wip/ph-03-09-reset-flows, then merge STRICTLY in order #37 → #38 → #39 → #40 → #41 → #42 → the PH-03-09 PR, each only via tools/merge-if-green.sh (rebase the next branch onto main after every merge; the dry-runs say every merge should be clean — any conflict that does appear is new drift, resolve carefully). After the queue is empty, re-check main's full check-runs.
+2. Verify the AF-09/AF-10 device tests (MainActivityFlagSecureDeviceTest, ClipboardHygieneDeviceTest) PASSED in J-2 for #38 before calling PH-03-08 done.
+3. PH-03-10: biometric integration (TC-SEC-03) — vertical slices, test-first with red evidence, mutation check per P0 feature, wip push after every green run.
+4. The enumeration test must grow its backup-passphrase row when PH-04 builds the K_backup compare (BACKUP-AND-EXPORT §3).
+5. PH-03 phase-gate check: TC-SEC-01…35 coverage table in docs/TESTING.md before starting PH-04.
+
+**Traps (session-16 additions):**
+- Two main-based docs PRs that both append to the same files (PROGRESS/CHANGELOG/MUTATION-LOG) WILL conflict on the second merge — stack the newer handoff PR onto the older one's head before merging (this session: #42 onto #40). Keep each session's CONTINUE line as the historical record; just keep a blank line between session blocks.
+- `git merge-tree --write-tree A B` exit 0 = clean, exit 1 = conflicts (print the tree file for names); on branches that CONTAIN each other it is trivially clean — the meaningful dry-runs are the three-way ones (main-based branches vs the current stack head).
+- Resolving conflict blocks with regex over markers can leave doubled `=======` lines and lost blank-line separators — always grep for `^=======$`, `<<<<<<<`, `>>>>>>>` afterwards AND eyeball the seam between the two merged sections.
+- A `git push` queued in the same compound command can execute before an earlier verification step's assertion fails — run verification, THEN push, as separate commands.
+
+CONTINUE: next task = merge-queue (then PH-03-10)

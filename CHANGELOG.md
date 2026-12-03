@@ -9,6 +9,12 @@ All notable changes to this project are recorded here. The format follows [Keep 
 ## [Unreleased]
 
 ### Added (Mode 2 — implementation)
+- `docs/session-16-mergequeue` (session 16, OPEN — CI evidence pending): merge queue
+  prepared for one-pass merging — #42 rebased onto #40 (both docs PRs append to the
+  same three files; conflicts resolved keeping both sessions in order), full
+  `git merge-tree` dry-run matrix recorded in PROGRESS.md (all seven merges exit 0),
+  explicit branch-dependency map. No merges without CI (billing re-verified down via
+  probe + manual rerun).
 - `PR #36` (session 13) — **PH-03-07**: `SecureScreenPolicy` (TC-SEC-20/21:
   credential/item-lock/vault surfaces always FLAG_SECURE; item detail
   secure iff its item is locked; unlocked screens capturable by design,
