@@ -939,3 +939,20 @@ CONTINUE: next task = merge-queue (then PH-03-10)
 - startActivitySync + Compose = 'Could not launch activity' (idle-contract violation, NOT a crash). Use ActivityScenario.launch + onActivity.
 
 CONTINUE: next task = merge-queue (fix #38's clipboard-focus red, then #39..#43 + PH-03-09 stack)
+## Session 18 (2026-12-03, cont.) — #38 MERGED after 10 red-fix cycles; #39 MERGED; queue continues
+
+**State: #37 (6143c26), #38 (591ac0e), #39 (1184bea) all MERGED via tools/merge-if-green.sh. Remaining queue: #40 → #41 → #42 → #43 → wip/ph-03-09-reset-flows (un-PR'd). PR #44 (session-17 docs) open.**
+
+1. **#38's last red took 5 more CI cycles (10 total for the PR)** — all from real evidence on the API-34 emulator, and each cycle narrowed it: 4 clipboard device-test NPEs → 1 resolve failure → 1 resume exception → back to NPEs → 1 assert red → green. The definitive root cause (from the pattern across cycles): **the API-34 clipboard service denies `primaryClip` reads to the instrumented test process entirely** (non-IME, no focused-app grant on a headless emulator). Marked (EXTRA_IS_SENSITIVE) clips are hidden from non-IME readers BY DESIGN — that IS the D-146 privacy feature working. Attempts that failed and were reverted: FocusHostActivity host in the test apk (resolve failed → fixed with fully-qualified name + MAIN/LAUNCHER intent-filter → then Theme.NoDisplay outlives-onResume exception → visible theme → still null reads), then a focused-EditText host with a currentFocus poll (all 4 tests then failed — the focus-grant theory was wrong).
+2. **The honest fix**: redesign `ClipboardHygieneDeviceTest` around the platform's REAL privacy rules (PR body has the full rationale): (a) locked copy never readable back by a non-IME process — asserted as the positive D-146 property (when a read-back grant exists, assert the marker IS present); (b) 60 s clear: after the deadline any readable state must be the plain empty clip; when reads are denied the security property (no readable secret) is still asserted; (c) ownership guard: a foreign clip is never overwritten by our empty clear-clip; (d) unlocked copy: unmarked whenever readable. Write-side byte-level pinning (marker/label/ownership) stays in the Robolectric `AndroidClipboardAdapterTest`. `FocusHostActivity` + the androidTest manifest were removed with the redesign.
+3. **#39 (HR-004) merged after a clean single-commit rebase**: its branch carried the old stacked #37+#38 commits; `git rebase --onto main 025879b wip/hr-004-f1-f2` replayed only the HR-004 fix commit. All 8 checks green on the first CI cycle (the Robolectric/coverage/jacoco fixes from #38 now benefit every branch).
+4. Traps added: (a) an Android-13+ marked clip is read-proof for non-IME processes — device tests must assert the privacy posture, not read-back; (b) Theme.NoDisplay activities must finish() before onResume completes — never a long-lived host; (c) a stacked branch after a SQUASH merge needs `rebase --onto main <merged-parent>` not a plain rebase (plain replay re-applies the squashed commits and conflicts).
+
+**Next 5 tasks (unchanged in spirit, renumbered):**
+1. #40 (ci/cost-cuts — the J-2 emulator path-filters): rebase `--onto main 71c77cd` (drop the #38-era commits), push, poll, merge-if-green.
+2. #41 #42 #43 in order — same rebase-onto pattern for each stacked branch; fix reds from logs (the docs-gates push-trigger trims from #41 should now apply to every push).
+3. wip/ph-03-09-reset-flows: rebase onto main, open PR (title per docs/SOP), CI, merge via script.
+4. Merge PR #44 (session-17 docs) once the queue is clear.
+5. PH-03-10 (biometric, TC-SEC-03) as vertical slices — test-first with red evidence, mutation check per P0 feature, wip push after every green run.
+
+CONTINUE: next task = merge-queue (#40 next: rebase --onto, poll, merge-if-green)

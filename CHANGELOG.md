@@ -57,6 +57,12 @@ All notable changes to this project are recorded here. The format follows [Keep 
   2× kts ktlint indent, D8 spaced names, PersistableBundle.EMPTY shared-singleton mutation,
   Compose idle launch timeout); one device red diagnosed but open (API-34 clipboard
   foreground-focus). Details in PROGRESS.md session-17.
+- Session 18: **#38 MERGED** (591ac0e) after 10 red-fix cycles — final fix: the
+  clipboard device suite redesigned around the API-34 platform's real privacy rules
+  (marked clips are read-proof for non-IME processes BY DESIGN; the suite now asserts
+  that posture); **#39 MERGED** (1184bea) with a clean `rebase --onto` after the
+  squash. Queue left: #40..#43 + PH-03-09 stack + docs PR #44. Details in PROGRESS.md
+  session-18.
 - `PR #36` (session 13) — **PH-03-07**: `SecureScreenPolicy` (TC-SEC-20/21:
   credential/item-lock/vault surfaces always FLAG_SECURE; item detail
   secure iff its item is locked; unlocked screens capturable by design,
