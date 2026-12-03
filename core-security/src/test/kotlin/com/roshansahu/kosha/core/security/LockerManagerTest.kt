@@ -3,6 +3,8 @@ package com.roshansahu.kosha.core.security
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -340,5 +342,143 @@ class LockerManagerTest {
         assertTrue(result.isFailure)
         assertTrue(result.exceptionOrNull() is LockedException)
         assertEquals("no extra burn while locked", 5, manager.backoff.attempts(Locker.APP_LOCK))
+    }
+
+    // ---------------- PH-03-09: reset flows, typed confirmation (TC-SEC-29/30) ----------------
+
+    @Test
+    fun `a wrong typed-confirmation word is rejected and resets nothing`() {
+        manager.configure(Locker.ITEM_LOCK, "item credential".toCharArray())
+        val r = manager.resetLocker(Locker.ITEM_LOCK, "reset")
+        assertTrue(r.isFailure)
+        assertNotNull("the TBL-11 row must survive a wrong word", store.find(Locker.ITEM_LOCK))
+    }
+
+    @Test
+    fun `the typed confirmation must be the exact word - no trimming, no case folding`() {
+        manager.configure(Locker.ITEM_LOCK, "item credential".toCharArray())
+        assertTrue(manager.resetLocker(Locker.ITEM_LOCK, " RESET ").isFailure)
+        assertTrue(manager.resetLocker(Locker.ITEM_LOCK, "Reset").isFailure)
+        assertTrue(manager.resetLocker(Locker.ITEM_LOCK, "RESET").isSuccess)
+    }
+
+    @Test
+    fun `an item-lock reset deletes only that locker - app lock row survives`() {
+        manager.configure(Locker.APP_LOCK, "app credential".toCharArray())
+        manager.configure(Locker.ITEM_LOCK, "item credential".toCharArray())
+        manager.configure(Locker.HIDDEN_VAULT, "vault credential".toCharArray())
+
+        val deleted = mutableListOf<Locker>()
+        manager.resetLocker(
+            Locker.ITEM_LOCK,
+            "RESET",
+            onDeleteData = { deleted.add(it) },
+        )
+
+        assertEquals(listOf(Locker.ITEM_LOCK), deleted)
+        assertNotNull("app lock row must survive an item-lock reset", store.find(Locker.APP_LOCK))
+        assertNotNull("vault row must survive an item-lock reset", store.find(Locker.HIDDEN_VAULT))
+        assertNull("the reset locker's row is gone", store.find(Locker.ITEM_LOCK))
+    }
+
+    @Test
+    fun `an app-lock reset deletes every locker's data - the D-140 full reset`() {
+        manager.configure(Locker.APP_LOCK, "app credential".toCharArray())
+        manager.configure(Locker.ITEM_LOCK, "item credential".toCharArray())
+
+        val deleted = mutableListOf<Locker>()
+        manager.resetLocker(
+            Locker.APP_LOCK,
+            "RESET",
+            onDeleteData = { deleted.add(it) },
+        )
+
+        assertEquals(
+            "D-140: the app-lock reset is the full reset",
+            listOf(Locker.APP_LOCK, Locker.ITEM_LOCK, Locker.HIDDEN_VAULT).sorted(),
+            deleted.sorted(),
+        )
+    }
+    // ---------------- Session 15 directive: every credential compare is guarded ----------------
+    // Enumerates EVERY method that compares a credential. Each must (a) burn an
+    // attempt when the credential is wrong and (b) refuse BEFORE any compare while
+    // a back-off is engaged. One missing guard shows up here as a red row.
+
+    @Test
+    fun `enumeration - unlock burns attempts and respects an engaged lock for every locker`() {
+        for (locker in Locker.entries) {
+            // distinct credential per locker: VAL-56 forbids sharing one
+            manager.configure(locker, "right credential $locker".toCharArray())
+            manager.unlock(locker, "wrong credential".toCharArray())
+            assertEquals("unlock burns an attempt ($locker)", 1, manager.backoff.attempts(locker))
+        }
+        // engaged lock: 5 wrongs then a 6th attempt must be refused without a burn
+        manager.configure(Locker.APP_LOCK, "right credential".toCharArray())
+        repeat(5) { manager.unlock(Locker.APP_LOCK, "wrong credential".toCharArray()) }
+        val before = manager.backoff.attempts(Locker.APP_LOCK)
+        val result = manager.unlock(Locker.APP_LOCK, "wrong credential".toCharArray())
+        assertTrue(result.isFailure)
+        assertEquals("refused while engaged: no extra burn", before, manager.backoff.attempts(Locker.APP_LOCK))
+    }
+
+    @Test
+    fun `enumeration - vault entry (unlock HIDDEN_VAULT) burns attempts and respects an engaged lock`() {
+        manager.configure(Locker.HIDDEN_VAULT, "vault credential".toCharArray())
+        manager.unlock(Locker.HIDDEN_VAULT, "wrong credential".toCharArray())
+        assertEquals(1, manager.backoff.attempts(Locker.HIDDEN_VAULT))
+        repeat(4) { manager.unlock(Locker.HIDDEN_VAULT, "wrong credential".toCharArray()) }
+        val before = manager.backoff.attempts(Locker.HIDDEN_VAULT)
+        val result = manager.unlock(Locker.HIDDEN_VAULT, "wrong credential".toCharArray())
+        assertTrue(result.isFailure)
+        assertTrue(result.exceptionOrNull() is LockedException)
+        assertEquals("refused while engaged: no extra burn", before, manager.backoff.attempts(Locker.HIDDEN_VAULT))
+    }
+
+    @Test
+    fun `enumeration - change burns attempts and respects an engaged lock`() {
+        manager.configure(Locker.APP_LOCK, "right credential".toCharArray())
+        manager.change(Locker.APP_LOCK, "wrong old".toCharArray(), "new pass 123".toCharArray())
+        assertEquals("change burns an attempt", 1, manager.backoff.attempts(Locker.APP_LOCK))
+        repeat(4) { manager.change(Locker.APP_LOCK, "wrong old".toCharArray(), "new pass 123".toCharArray()) }
+        val before = manager.backoff.attempts(Locker.APP_LOCK)
+        val result = manager.change(Locker.APP_LOCK, "wrong old".toCharArray(), "new pass 123".toCharArray())
+        assertTrue(result.isFailure)
+        assertTrue(result.exceptionOrNull() is LockedException)
+        assertEquals("refused while engaged: no extra burn", before, manager.backoff.attempts(Locker.APP_LOCK))
+    }
+
+    @Test
+    fun `enumeration - disable burns attempts and respects an engaged lock`() {
+        manager.configure(Locker.ITEM_LOCK, "item credential".toCharArray())
+        val result = manager.disable(Locker.ITEM_LOCK, "wrong credential".toCharArray())
+        assertTrue(result.isFailure)
+        assertEquals("disable burns an attempt", 1, manager.backoff.attempts(Locker.ITEM_LOCK))
+        repeat(4) { manager.disable(Locker.ITEM_LOCK, "wrong credential".toCharArray()) }
+        val before = manager.backoff.attempts(Locker.ITEM_LOCK)
+        val refused = manager.disable(Locker.ITEM_LOCK, "wrong credential".toCharArray())
+        assertTrue(refused.isFailure)
+        assertTrue(refused.exceptionOrNull() is LockedException)
+        assertEquals("refused while engaged: no extra burn", before, manager.backoff.attempts(Locker.ITEM_LOCK))
+    }
+
+    @Test
+    fun `enumeration - disable with the right credential removes the row and session`() {
+        manager.configure(Locker.ITEM_LOCK, "item credential".toCharArray())
+        manager.unlock(Locker.ITEM_LOCK, "item credential".toCharArray())
+        val result = manager.disable(Locker.ITEM_LOCK, "item credential".toCharArray())
+        assertTrue(result.isSuccess)
+        assertNull("row removed on verified disable", store.find(Locker.ITEM_LOCK))
+        assertEquals("no session after disable", LockerState.Unconfigured, manager.state(Locker.ITEM_LOCK))
+    }
+    // ---------------- HR (session 15) F3: reset honours the engaged back-off ----------------
+
+    @Test
+    fun `reset refuses while a back-off is engaged - no shortcut around D-144`() {
+        manager.configure(Locker.HIDDEN_VAULT, "vault credential".toCharArray())
+        repeat(5) { manager.unlock(Locker.HIDDEN_VAULT, "wrong credential".toCharArray()) }
+        val result = manager.resetLocker(Locker.HIDDEN_VAULT, "RESET")
+        assertTrue(result.isFailure)
+        assertTrue(result.exceptionOrNull() is LockedException)
+        assertNotNull("row must survive a refused reset", store.find(Locker.HIDDEN_VAULT))
     }
 }
