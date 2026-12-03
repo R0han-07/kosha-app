@@ -39,16 +39,28 @@ class ClipboardHygieneDeviceTest {
 
     private fun adapter() = AndroidClipboardAdapter(context)
 
-    /** Runs [block] while this process's [FocusHostActivity] holds focus. */
+    /** Runs [block] while this process's [FocusHostActivity] holds input focus. */
     private fun focused(block: () -> Unit) {
         androidx.test.core.app.ActivityScenario
             .launch(FocusHostActivity::class.java)
             .use { scenario ->
-                // Give the window focus time to settle before the clipboard
-                // is touched (focus grant is asynchronous on the real device).
-                scenario.onActivity { }
+                // Wait for the input focus grant (asynchronous on a real
+                // device) before the clipboard is touched: poll the focused
+                // view of the host's window for up to 5 s.
+                val deadline = System.currentTimeMillis() + 5_000
+                var settled = false
+                while (!settled && System.currentTimeMillis() < deadline) {
+                    Thread.sleep(50)
+                    settled = hasFocusedView(scenario)
+                }
                 block()
             }
+    }
+
+    private fun hasFocusedView(scenario: androidx.test.core.app.ActivityScenario<FocusHostActivity>): Boolean {
+        var focused = false
+        scenario.onActivity { a -> focused = a.window.currentFocus != null }
+        return focused
     }
 
     @Test
