@@ -993,3 +993,22 @@ CONTINUE: next task = PH-03-09 reset-flows rebase + PR
 3. Continue PH-04 in dependency order (PHASES.md §7).
 
 CONTINUE: next task = PH-04-01 onboarding vault creation
+
+## Session 22 (2026-12-03, continuation) — #53 root-caused; PH-04-01b landed on #55
+
+**State at stop: main = 321df7c (green). Open: #53 (AF-03, branch rebuilt CLEAN at a60a75c = 0b4f64f + cherry-picked uiAutomation fix, CI was starting at cutoff), #54 (docs), #55 (PH-04-01/01b stack e2db4c4 — needs rebase onto main after #53), #23 (Dependabot setup-gradle, verified). Dependabot #24/#25 closed with reasons.**
+
+1. **#53 (AF-03) — ROOT CAUSE FOUND after 7 whole-log cycles.** THE KEY DISCOVERY: the path-filtered J-2c job ("biometric security, path-filtered") SKIPS when the event's changed files don't touch feature-security — **every "green" J-2c I relied on in session 21 was a SKIP, not a pass**. The biometric device suite has NEVER passed on CI. The nightly J-2 hang signature: 'Starting 2 tests' with NO per-test line ever printed, then a 25-minute hang to the job timeout — the instrumentation wedged at CLASS INITIALIZATION. Cause: `InstrumentationRegistry.getInstrumentation().uiAutomation` was a FIELD initializer in BiometricUnlockDeviceTest — taking uiAutomation before the automation service connects blocks the runner thread forever. Fix (a60a75c): uiAutomation is now a lazy property taken inside the test methods. Earlier cycles' fixes that remain correct and are part of the stack: prompt on main + scenario held open + cancelAuthentication on timeout + bounded hostActivity + serialized/reordered nightly suites (feature-security first).
+2. **PH-04-01b on #55 (all RED→GREEN, pushed):** RoomLockerStore (production TBL-11 LockerStore over the Room DAO; VerifierRow made public — column contract, recorded) · LockerManager Hilt-bound over it (DatabaseModule providers + TestInstallIn binding test with in-memory Room replacing only the DB construction) · **a real docs-vs-code contradiction fixed**: VALIDATION.md VAL-01 defines PINs as `^[0-9]{4,12}$` but requireValidCredential rejected every PIN under 8 chars — the validator now accepts VAL-01 PINs (named constants), and the old "1234 is weak" test pin was updated to the docs' rule · LockSetupHostTest proves the routing wiring (unconfigured → LOCK_SETUP, configured → CREDENTIAL_GATE) through the REAL RoomLockerStore + LockerManager. LockSetupScreen (SCR-21 Setup mode) landed earlier this session with its own RED→GREEN + mutation kill.
+3. **Branch hygiene, second incident, fixed:** a stash slip pushed a RED-only commit (b0c7108) onto af-03 and the uiAutomation fix (d802df2) onto ph-04. Both branches rebuilt cleanly: af-03 = 0b4f64f + cherry-picked fix (a60a75c, force-with-lease pushed); ph-04 keeps its stack ending e2db4c4.
+
+**Traps added:** (p) J-2c's path filter means its "success" can be a SKIP — never read a path-filtered green as evidence the suite ran (check the job log for 'SKIPPED:'); (q) an instrumentation that prints 'Starting N tests' but no per-test line hangs at class-init — check FIELD initializers for blocking platform calls (uiAutomation!); (r) `git stash` before switching branches during RED phases leaks half-committed work onto the wrong branch — commit per branch instead; (s) TestInstallIn lives in `dagger.hilt.testing` (NOT `dagger.hilt.android.testing`) and `replaces` is an ARRAY; (t) dependency-verification fails on new test artifacts — regenerate with the repo's own `buildEnvironment --write-verification-metadata sha256`.
+
+**Next 5 tasks:**
+1. Poll #53 at a60a75c; if the nightly J-2 finally reports per-test lines and passes → merge-if-green.sh; whole-log fix if red. Then #54, #23 the same way.
+2. Rebase #55 (e2db4c4) onto the new main (`git rebase --onto main a60a75c wip/ph-04-onboarding`), re-run local gates, push --force-with-lease, update the PR body.
+3. Host LockSetupScreen in MainActivity at LOCK_SETUP (submit → LockerManager.configure → gate → library) + wire AutoLockWatcher into MainActivity's lifecycle (production lockAll) — the last PH-04-01b legs.
+4. PH-04-01/01b audit rows in docs/audit/PH-04-AUDIT.md (status/code path/test id/evidence per the run contract §3), hostile review over the phase's real diff (HR-nnn), MANUAL-TEST-SCRIPT update.
+5. PH-04-02 (Library SCR-05 seven states) next vertical slice, same loop; then PH-04-03..11.
+
+CONTINUE: next task = poll #53 at a60a75c → merge; rebase #55 onto main; host LockSetupScreen + watcher wiring; audit rows; PH-04-02
