@@ -38,7 +38,15 @@ import java.util.concurrent.atomic.AtomicReference
  */
 @RunWith(AndroidJUnit4::class)
 class BiometricUnlockDeviceTest {
-    private val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+    /**
+     * uiAutomation lazily, INSIDE the test method: taking it at class-init
+     * time blocks the runner thread waiting for the automation service to
+     * connect — the instrumentation then never reports a single test
+     * ('Starting 2 tests' with no per-test line, then the 25-minute hang;
+     * whole-log evidence runs 47139342241 and 47159519389).
+     */
+    private val automation
+        get() = InstrumentationRegistry.getInstrumentation().uiAutomation
 
     /** Enroll fingerprint 1 via the emulator's fake finger (auth by shell). */
     @After
