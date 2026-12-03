@@ -204,10 +204,13 @@ class BiometricUnlockDeviceTest {
         activity.runOnUiThread {
             prompt.authenticate(info, BiometricPrompt.CryptoObject(cipher))
         }
-        // Bounded wait: if no callback ever fires the test STILL ends —
-        // a hang is a worse CI failure than a red assert.
+        // Bounded wait: if no callback fires within 20 s, CANCEL the prompt
+        // (fires onAuthenticationError USER_CANCELLED, which detaches its
+        // dialog fragment) — otherwise the test framework waits forever on
+        // the still-attached fragment and the whole emulator job hangs.
         if (!done.await(20, TimeUnit.SECONDS)) {
-            return outcome.get() ?: AuthResult.FAILURE
+            activity.runOnUiThread { prompt.cancelAuthentication() }
+            done.await(10, TimeUnit.SECONDS)
         }
         return outcome.get() ?: AuthResult.FAILURE
     }

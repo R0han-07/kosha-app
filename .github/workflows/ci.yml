@@ -262,7 +262,9 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: |
-            ./gradlew :app:connectedDebugAndroidTest :core-security:connectedDebugAndroidTest :feature-security:connectedDebugAndroidTest --stacktrace
+            ./gradlew :app:connectedDebugAndroidTest --stacktrace
+            ./gradlew :core-security:connectedDebugAndroidTest --stacktrace
+            ./gradlew :feature-security:connectedDebugAndroidTest --stacktrace
 
   # Session-8 directive 3: TC-DB-06/TC-DB-08 (SQLCipher on-disk
   # encryption + Keystore wrap) need the emulator's native lib and real
