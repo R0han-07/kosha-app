@@ -34,7 +34,7 @@ class ClipboardHygieneDeviceTest {
     private fun adapter() = AndroidClipboardAdapter(context)
 
     @Test
-    fun `a locked-content copy carries EXTRA_IS_SENSITIVE on the real clipboard`() {
+    fun a_locked_content_copy_carries_EXTRA_IS_SENSITIVE_on_the_real_clipboard() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
             return // API-gated; emulator job runs API 34 so this executes there
         }
@@ -51,7 +51,7 @@ class ClipboardHygieneDeviceTest {
     }
 
     @Test
-    fun `the 60 s clear fires on the real clipboard and empties it`() {
+    fun the_60_s_clear_fires_on_the_real_clipboard_and_empties_it() {
         val clock = FakeClock()
         val hygiene = ClipboardHygiene(adapter(), clock)
         hygiene.copyFromLockedContent("device-secret")
@@ -72,7 +72,7 @@ class ClipboardHygieneDeviceTest {
     }
 
     @Test
-    fun `a clip replaced by another app is not cleared - ownership guard on device`() {
+    fun a_clip_replaced_by_another_app_is_not_cleared_ownership_guard_on_device() {
         val clock = FakeClock()
         val hygiene = ClipboardHygiene(adapter(), clock)
         hygiene.copyFromLockedContent("device-secret")
@@ -92,7 +92,7 @@ class ClipboardHygieneDeviceTest {
     }
 
     @Test
-    fun `an unlocked copy is not marked sensitive`() {
+    fun an_unlocked_copy_is_not_marked_sensitive() {
         val hygiene = ClipboardHygiene(adapter(), FakeClock())
         hygiene.copyFromUnlockedContent("plain-on-device")
 

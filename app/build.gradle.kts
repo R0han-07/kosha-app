@@ -35,7 +35,7 @@ android {
     }
     testOptions {
         unitTests {
-        all {
+            all {
                 it.extensions.configure<JacocoTaskExtension>("jacoco") {
                     isIncludeNoLocationClasses = true
                     excludes = listOf("jdk.internal.*")

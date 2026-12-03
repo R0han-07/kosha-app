@@ -23,7 +23,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class MainActivityFlagSecureDeviceTest {
     @Test
-    fun `the launched MainActivity window carries FLAG_SECURE while gated`() {
+    fun the_launched_MainActivity_window_carries_FLAG_SECURE_while_gated() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val intent =
             android.content.Intent(android.content.Intent.ACTION_MAIN).apply {
