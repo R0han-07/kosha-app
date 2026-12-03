@@ -2,12 +2,17 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- The test apk's own activity: a clipboard-focus host for the AF-10
          device tests (API 34 serves the clipboard only to the focused
-         foreground app). Instrumented-by-launch so ActivityScenario can
-         start it without an exported launcher entry. -->
+         foreground app). Declared LAUNCHER-categorized so ActivityScenario
+         resolves it through the MAIN intent. -->
     <application>
         <activity
-            android:name=".FocusHostActivity"
+            android:name="com.roshansahu.kosha.core.security.FocusHostActivity"
             android:exported="true"
-            android:theme="@android:style/Theme.NoDisplay" />
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>
