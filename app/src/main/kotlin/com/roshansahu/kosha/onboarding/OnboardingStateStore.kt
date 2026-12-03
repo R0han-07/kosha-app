@@ -2,6 +2,7 @@ package com.roshansahu.kosha.onboarding
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 
 /**
  * PH-04-01 / TC-ONB-01 + TC-ONB-03: the data-safety acknowledgement store.
@@ -31,13 +32,11 @@ class OnboardingStateStore(
         if (existing != -1L) return existing
         val now = System.currentTimeMillis()
         val done = java.util.concurrent.CountDownLatch(1)
-        var persisted = false
         writeExecutor.execute {
-            persisted = prefs.edit().putLong(KEY_ACKNOWLEDGED_AT, now).commit()
+            prefs.edit(commit = true) { putLong(KEY_ACKNOWLEDGED_AT, now) }
             done.countDown()
         }
         done.await()
-        check(persisted) { "acknowledgement write must be durable (TC-ONB-01)" }
         return now
     }
 

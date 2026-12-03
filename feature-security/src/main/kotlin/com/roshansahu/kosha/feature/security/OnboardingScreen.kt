@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -79,4 +80,31 @@ fun OnboardingScreen(
             Text(text = labels.continueLabel)
         }
     }
+}
+
+/**
+ * PH-04-01: the resource-backed entry point. The host (app module) calls
+ * this; the labels come from THIS module's strings (I-001 externalised),
+ * so the resources are referenced, not dead.
+ */
+@Composable
+fun OnboardingScreenFromResources(
+    modifier: Modifier = Modifier,
+    onAcknowledged: () -> Unit,
+) {
+    OnboardingScreen(
+        labels =
+            OnboardingLabels(
+                title = stringResource(R.string.onboarding_title),
+                noCloud = stringResource(R.string.onboarding_no_cloud),
+                noAccount = stringResource(R.string.onboarding_no_account),
+                noAnalytics = stringResource(R.string.onboarding_no_analytics),
+                noRecovery = stringResource(R.string.onboarding_no_recovery),
+                checkbox = stringResource(R.string.onboarding_checkbox),
+                continueLabel = stringResource(R.string.onboarding_continue),
+                statement = stringResource(R.string.onboarding_statement),
+            ),
+        modifier = modifier,
+        onAcknowledged = onAcknowledged,
+    )
 }
