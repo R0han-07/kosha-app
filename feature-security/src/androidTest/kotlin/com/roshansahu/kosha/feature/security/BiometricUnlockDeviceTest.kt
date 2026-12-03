@@ -6,7 +6,6 @@ import androidx.biometric.BiometricPrompt
 import androidx.fragment.app.FragmentActivity
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.rule.ActivityTestRule
 import com.roshansahu.kosha.core.security.BiometricGate
 import com.roshansahu.kosha.core.security.Locker
 import org.junit.After
@@ -14,7 +13,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.concurrent.CountDownLatch
@@ -40,10 +38,6 @@ import java.util.concurrent.atomic.AtomicReference
  */
 @RunWith(AndroidJUnit4::class)
 class BiometricUnlockDeviceTest {
-    @get:Rule
-    val activityRule: ActivityTestRule<GateHostActivity> =
-        ActivityTestRule(GateHostActivity::class.java)
-
     private val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
 
     /** Enroll fingerprint 1 via the emulator's fake finger (auth by shell). */
@@ -59,7 +53,7 @@ class BiometricUnlockDeviceTest {
     @Test
     fun a_successful_strong_fingerprint_verifies_the_gate() {
         // Capability probe: STRONG biometrics enrollable on this runner.
-        val bm = BiometricManager.from(activityRule.activity)
+        val bm = BiometricManager.from(hostActivity())
         val can = bm.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG)
         assumeTrue(
             "no enrollable STRONG sensor on this runner (API ${Build.VERSION.SDK_INT}, can=$can)",
@@ -81,7 +75,7 @@ class BiometricUnlockDeviceTest {
 
     @Test
     fun a_failed_fingerprint_does_not_unlock() {
-        val bm = BiometricManager.from(activityRule.activity)
+        val bm = BiometricManager.from(hostActivity())
         val can = bm.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG)
         assumeTrue(
             "no enrollable STRONG sensor on this runner (API ${Build.VERSION.SDK_INT}, can=$can)",
@@ -102,11 +96,22 @@ class BiometricUnlockDeviceTest {
 
     private val lastCipher = AtomicReference<javax.crypto.Cipher?>(null)
 
+    /** Launch the host to RESUMED (ActivityScenario has no idle-contract
+     *  timeout — the Compose-free plain activity needs none either). */
+    private fun hostActivity(): FragmentActivity {
+        val ref = AtomicReference<FragmentActivity>()
+        androidx.test.core.app.ActivityScenario
+            .launch(GateHostActivity::class.java)
+            .use { scenario -> scenario.onActivity { ref.set(it) } }
+        checkNotNull(ref.get())
+        return ref.get()
+    }
+
     private enum class AuthResult { SUCCESS, FAILURE, CANCELLED }
 
     /** Drive the real prompt with the AF-03 config and wait for its callback. */
     private fun authenticateAndWait(): AuthResult {
-        val activity = activityRule.activity as FragmentActivity
+        val activity = hostActivity()
         val done = CountDownLatch(1)
         val outcome = AtomicReference<AuthResult>()
 
