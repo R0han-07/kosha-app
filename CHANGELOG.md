@@ -9,6 +9,18 @@ All notable changes to this project are recorded here. The format follows [Keep 
 ## [Unreleased]
 
 ### Added (Mode 2 — implementation)
+- Session 19: queue emptied and **#41/#46/#47 MERGED** (cost cuts; docs 14–18
+  consolidated into #46 with the other five PRs closed by pointer; AF-10 clipboard
+  device tests made unconditional under shell permission identity with both
+  mutations — marker removed, clear skipped — killed on CI). **main PROTECTED**
+  (5 required contexts, no force-push/delete, enforce_admins; classic API after the
+  rulesets API proved plan-gated). Details in PROGRESS.md session-19.
+- Session 18: **#38 MERGED** (591ac0e) after 10 red-fix cycles — final fix: the
+  clipboard device suite redesigned around the API-34 platform's real privacy rules
+  (marked clips are read-proof for non-IME processes BY DESIGN; the suite now asserts
+  that posture); **#39 MERGED** (1184bea) with a clean `rebase --onto` after the
+  squash. Queue left: #40..#43 + PH-03-09 stack + docs PR #44. Details in PROGRESS.md
+  session-18.
 - `PR #39` (session 14, OPEN — CI blocked by Actions billing) — **HR-004**: two
   HIGH findings fixed. F1: `change()` brute-force bypass (no failure counting,
   no back-off, verifier compare while locked) — wrong old credential now burns

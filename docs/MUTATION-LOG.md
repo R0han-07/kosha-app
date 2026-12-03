@@ -37,3 +37,20 @@ in `docs/evidence/`.
 | 13 | KoshaMigrations 2→3 default (PH-02-08, P0 NFR-MAINT-05) | `DEFAULT 0` dropped from the ALTER TABLE | `migrate 2 to 3 adds isLocked defaulting existing rows to unlocked` + the 1→3 chain test | KILLED |
 | 14 | HR-004 F1 change() back-off (P0 D-144) | revert the fix (change() compares without counting failures again) | `change with a wrong old credential burns an attempt and engages the tier` (red evidence captured live: expected:<5> but was:<4>) | KILLED (fail-first on the un-fixed code) |
 | 15 | disable() engaged-lock guard (P0 D-144, session 15 directive) | delete refuseIfEngaged's call in disable() | `enumeration - disable burns attempts and respects an engaged lock` (red: expected:<5> but was:<6> — the 6th compare ran during an engaged lock) | KILLED |
+
+## Session 19 — AF-10 clipboard device tests (post shell-identity strengthening)
+
+- **Marker removed** (planted 74bf61f on wip/ph-03-08-clipboard-shellid): deleted the
+  `extras.putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)` write in
+  `AndroidClipboardAdapter.setClip`. CI evidence (J-2, run at 08:32Z):
+  `a_locked_content_copy_carries_EXTRA_IS_SENSITIVE...FAILED` and
+  `the_60_s_clear_fires...FAILED` (the latter reads the marked clip at 59.999 s).
+  KILLED by 2 tests. Reverted in 75e5d21; green again.
+- **Clear skipped** (planted ca355ba): `if (false && clip.isOurClipStillActive())`
+  in `ClipboardHygiene.runDueClears()`. CI evidence (J-2, run at 08:38Z):
+  `the_60_s_clear_fires_on_the_real_clipboard_and_empties_it...FAILED`.
+  KILLED by 1 test (the exact P0 behavior it guards). Reverted in 1546aeb; green
+  again (7/7 checks, merged as #47 = 68c4c04).
+
+Both kills also prove the strengthened suite's green runs execute real,
+unconditional assertions (a silently-skipped suite could not fail under mutation).
