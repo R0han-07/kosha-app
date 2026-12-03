@@ -54,3 +54,16 @@ in `docs/evidence/`.
 
 Both kills also prove the strengthened suite's green runs execute real,
 unconditional assertions (a silently-skipped suite could not fail under mutation).
+
+## Session 19 (cont.) — PH-03-10 + PH-03-gate
+
+- **PH-03-10 biometric back-off bypass** (local, this session): planted
+  'rejected proof does NOT burn an attempt' in `unlockWithBiometric` →
+  `LockerManagerBiometricTest` red on `a rejected proof engages the same
+  back-off as a wrong PIN` + `a thrown gate surfaces as failure and burns an
+  attempt` → reverted → green (PR #50, merged 9115c89). KILL confirmed at test
+  time; the branch itself was never pushed in the mutated state.
+- **PH-03-gate TC-SEC-12 breach** (local): planted own-locker-only
+  `sessions.remove(locker)` in place of `sessions.clear()` in `change()` →
+  `TC-SEC-12 a credential change invalidates every open session at once` RED
+  → reverted → green (PR #51). Same kill-at-test-time pattern.
