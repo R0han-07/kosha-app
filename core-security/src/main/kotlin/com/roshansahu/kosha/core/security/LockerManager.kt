@@ -123,18 +123,6 @@ class LockerManager(
     private val store: LockerStore,
 ) {
     /**
-     * HR-004 F2 (fixed): the session map is read/written from any thread
-     * (unlock on a background coroutine, state on the main thread); a
-     * plain HashMap is a data race. One lock guards every session-map
-     * access — the Argon2id derivation happens OUTSIDE it, so the lock
-     * is never held during the KDF (64 MiB, ~1 s).
-     */
-    private val sessionLock = Any()
-
-    @Volatile
-    private var sessionsField: Map<Locker, LockerKeyHandle> = emptyMap()
-
-    /**
      * The D-144 back-off face (PH-03-05): tiers, clock-safe remaining,
      * attempt counters, restart rule. Public read surface for screens
      * and tests; mutation only through unlock/change/reset flows.
@@ -143,7 +131,7 @@ class LockerManager(
 
     fun state(locker: Locker): LockerState {
         val row = store.find(locker) ?: return LockerState.Unconfigured
-        return if (hasSession(locker)) {
+        return if (sessions.contains(locker)) {
             LockerState.Unlocked(expiresAt = null)
         } else {
             row as VerifierRow
@@ -186,7 +174,7 @@ class LockerManager(
                 "Use a different credential from your other lockers — they are meant to be independent."
             }
             store.upsert(locker, verifier, salt, LockerStore.KDF_PARAMS_TEMPLATE)
-            removeSession(locker)
+            sessions.remove(locker)
         }
 
     /**
@@ -204,20 +192,7 @@ class LockerManager(
             val row = store.find(locker)
             requireNotNull(row) { "locker $locker is not configured" }
             row as VerifierRow
-            val remainingMs = backoff.remainingMs(locker)
-            if (remainingMs > 0 || remainingMs == RESTART_SENTINEL_MS) {
-                throw LockedException(
-                    attemptsLeft = 0,
-                    retryAfterSeconds =
-                        if (remainingMs == RESTART_SENTINEL_MS) {
-                            0L
-                        } else {
-                            remainingMs / 1000
-                        },
-                    lockedUntilRestart = remainingMs == RESTART_SENTINEL_MS,
-                    message = "locker $locker is in back-off (${remainingMs / 1000} s left)",
-                )
-            }
+            refuseIfEngaged(locker)
             val derived = deriveVerifier(locker, credential, row.verifierSalt)
             val ok = MessageDigest.isEqual(derived, row.verifier)
             if (!ok) {
@@ -226,7 +201,7 @@ class LockerManager(
             backoff.clearLock(locker)
             store.updateAttempts(locker, 0, 0L)
             val handle = LockerKeyHandle(locker)
-            putSession(locker, handle)
+            sessions.put(locker, handle)
             UnlockResult.Success(handle) as UnlockResult
         }
 
@@ -244,20 +219,7 @@ class LockerManager(
             // burns an attempt and engages the D-144 tier, and while a lock is
             // engaged change() refuses BEFORE any verifier compare (same rule
             // as unlock; without this the back-off had a second door).
-            val remainingMs = backoff.remainingMs(locker)
-            if (remainingMs > 0 || remainingMs == RESTART_SENTINEL_MS) {
-                throw LockedException(
-                    attemptsLeft = 0,
-                    retryAfterSeconds =
-                        if (remainingMs == RESTART_SENTINEL_MS) {
-                            0L
-                        } else {
-                            remainingMs / MS_PER_SECOND
-                        },
-                    lockedUntilRestart = remainingMs == RESTART_SENTINEL_MS,
-                    message = "locker $locker is in back-off (${remainingMs / MS_PER_SECOND} s left)",
-                )
-            }
+            refuseIfEngaged(locker)
             val derivedOld = deriveVerifier(locker, old, row.verifierSalt)
             if (!MessageDigest.isEqual(derivedOld, row.verifier)) {
                 throw backoff.registerFailure(locker, row.failedAttempts + 1)
@@ -266,12 +228,37 @@ class LockerManager(
             val salt = engine.newSalt()
             val verifier = deriveVerifier(locker, new, salt)
             store.upsert(locker, verifier, salt, LockerStore.KDF_PARAMS_TEMPLATE)
-            removeSession(locker)
+            sessions.remove(locker)
+        }
+
+    /**
+     * PH-03-09 (session 15 directive): disable a locker by REMOVING its
+     * credential — but only after proving the caller holds it: the old
+     * credential is verified first, through the same guarded pattern as
+     * unlock()/change(). A wrong disable attempt burns an attempt and
+     * engages the D-144 tier; an engaged lock refuses BEFORE any
+     * verifier compare. Verified disable deletes the TBL-11 row and the
+     * session — the locker returns to Unconfigured.
+     */
+    fun disable(
+        locker: Locker,
+        credential: CharArray,
+    ): Result<Unit> =
+        runCatching {
+            val row = store.find(locker) ?: error("locker $locker is not configured")
+            row as VerifierRow
+            refuseIfEngaged(locker)
+            val derived = deriveVerifier(locker, credential, row.verifierSalt)
+            if (!MessageDigest.isEqual(derived, row.verifier)) {
+                throw backoff.registerFailure(locker, row.failedAttempts + 1)
+            }
+            store.delete(locker)
+            sessions.remove(locker)
         }
 
     /** End the session now (timeout, panic gesture, lifecycle stop). */
     fun lockNow(locker: Locker) {
-        removeSession(locker)
+        sessions.remove(locker)
     }
 
     /**
@@ -298,7 +285,7 @@ class LockerManager(
                 onDeleteData(locker)
             }
             store.delete(locker)
-            removeSession(locker)
+            sessions.remove(locker)
         }
 
     // ---------- internals ----------
@@ -327,18 +314,52 @@ class LockerManager(
         )
     }
 
-    private fun putSession(
-        locker: Locker,
-        handle: LockerKeyHandle,
-    ) = synchronized(sessionLock) {
-        sessionsField = sessionsField + (locker to handle)
+    /**
+     * The shared engaged-lock refusal (HR-004 F1 + enumeration guard):
+     * every credential compare — unlock, change, disable — refuses
+     * BEFORE any verifier compare while a back-off is engaged.
+     */
+    private fun refuseIfEngaged(locker: Locker) {
+        val remainingMs = backoff.remainingMs(locker)
+        if (remainingMs > 0 || remainingMs == RESTART_SENTINEL_MS) {
+            throw LockedException(
+                attemptsLeft = 0,
+                retryAfterSeconds =
+                    if (remainingMs == RESTART_SENTINEL_MS) {
+                        0L
+                    } else {
+                        remainingMs / MS_PER_SECOND
+                    },
+                lockedUntilRestart = remainingMs == RESTART_SENTINEL_MS,
+                message = "locker $locker is in back-off (${remainingMs / MS_PER_SECOND} s left)",
+            )
+        }
     }
 
-    private fun removeSession(locker: Locker) {
-        synchronized(sessionLock) { sessionsField = sessionsField - locker }
-    }
+    /**
+     * The guarded session map (HR-004 F2, fixed): read/written from any
+     * thread (unlock on a background coroutine, state on the main thread);
+     * a plain HashMap was a data race. One lock guards every access —
+     * the Argon2id derivation happens OUTSIDE it, so the lock is never
+     * held during the KDF (64 MiB, ~1 s). One seam so LockerManager's
+     * function count stays honest.
+     */
+    private val sessions =
+        object {
+            private val lock = Any()
 
-    private fun hasSession(locker: Locker): Boolean = synchronized(sessionLock) { locker in sessionsField }
+            @Volatile
+            private var map: Map<Locker, LockerKeyHandle> = emptyMap()
+
+            fun put(
+                locker: Locker,
+                handle: LockerKeyHandle,
+            ) = synchronized(lock) { map = map + (locker to handle) }
+
+            fun remove(locker: Locker) = synchronized(lock) { map = map - locker }
+
+            fun contains(locker: Locker): Boolean = synchronized(lock) { locker in map }
+        }
 
     companion object {
         internal const val BACKOFF_FIRST_TIER = 5

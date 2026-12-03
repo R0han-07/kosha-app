@@ -399,4 +399,75 @@ class LockerManagerTest {
             deleted.sorted(),
         )
     }
+    // ---------------- Session 15 directive: every credential compare is guarded ----------------
+    // Enumerates EVERY method that compares a credential. Each must (a) burn an
+    // attempt when the credential is wrong and (b) refuse BEFORE any compare while
+    // a back-off is engaged. One missing guard shows up here as a red row.
+
+    @Test
+    fun `enumeration - unlock burns attempts and respects an engaged lock for every locker`() {
+        for (locker in Locker.entries) {
+            // distinct credential per locker: VAL-56 forbids sharing one
+            manager.configure(locker, "right credential $locker".toCharArray())
+            manager.unlock(locker, "wrong credential".toCharArray())
+            assertEquals("unlock burns an attempt ($locker)", 1, manager.backoff.attempts(locker))
+        }
+        // engaged lock: 5 wrongs then a 6th attempt must be refused without a burn
+        manager.configure(Locker.APP_LOCK, "right credential".toCharArray())
+        repeat(5) { manager.unlock(Locker.APP_LOCK, "wrong credential".toCharArray()) }
+        val before = manager.backoff.attempts(Locker.APP_LOCK)
+        val result = manager.unlock(Locker.APP_LOCK, "wrong credential".toCharArray())
+        assertTrue(result.isFailure)
+        assertEquals("refused while engaged: no extra burn", before, manager.backoff.attempts(Locker.APP_LOCK))
+    }
+
+    @Test
+    fun `enumeration - vault entry (unlock HIDDEN_VAULT) burns attempts and respects an engaged lock`() {
+        manager.configure(Locker.HIDDEN_VAULT, "vault credential".toCharArray())
+        manager.unlock(Locker.HIDDEN_VAULT, "wrong credential".toCharArray())
+        assertEquals(1, manager.backoff.attempts(Locker.HIDDEN_VAULT))
+        repeat(4) { manager.unlock(Locker.HIDDEN_VAULT, "wrong credential".toCharArray()) }
+        val before = manager.backoff.attempts(Locker.HIDDEN_VAULT)
+        val result = manager.unlock(Locker.HIDDEN_VAULT, "wrong credential".toCharArray())
+        assertTrue(result.isFailure)
+        assertTrue(result.exceptionOrNull() is LockedException)
+        assertEquals("refused while engaged: no extra burn", before, manager.backoff.attempts(Locker.HIDDEN_VAULT))
+    }
+
+    @Test
+    fun `enumeration - change burns attempts and respects an engaged lock`() {
+        manager.configure(Locker.APP_LOCK, "right credential".toCharArray())
+        manager.change(Locker.APP_LOCK, "wrong old".toCharArray(), "new pass 123".toCharArray())
+        assertEquals("change burns an attempt", 1, manager.backoff.attempts(Locker.APP_LOCK))
+        repeat(4) { manager.change(Locker.APP_LOCK, "wrong old".toCharArray(), "new pass 123".toCharArray()) }
+        val before = manager.backoff.attempts(Locker.APP_LOCK)
+        val result = manager.change(Locker.APP_LOCK, "wrong old".toCharArray(), "new pass 123".toCharArray())
+        assertTrue(result.isFailure)
+        assertTrue(result.exceptionOrNull() is LockedException)
+        assertEquals("refused while engaged: no extra burn", before, manager.backoff.attempts(Locker.APP_LOCK))
+    }
+
+    @Test
+    fun `enumeration - disable burns attempts and respects an engaged lock`() {
+        manager.configure(Locker.ITEM_LOCK, "item credential".toCharArray())
+        val result = manager.disable(Locker.ITEM_LOCK, "wrong credential".toCharArray())
+        assertTrue(result.isFailure)
+        assertEquals("disable burns an attempt", 1, manager.backoff.attempts(Locker.ITEM_LOCK))
+        repeat(4) { manager.disable(Locker.ITEM_LOCK, "wrong credential".toCharArray()) }
+        val before = manager.backoff.attempts(Locker.ITEM_LOCK)
+        val refused = manager.disable(Locker.ITEM_LOCK, "wrong credential".toCharArray())
+        assertTrue(refused.isFailure)
+        assertTrue(refused.exceptionOrNull() is LockedException)
+        assertEquals("refused while engaged: no extra burn", before, manager.backoff.attempts(Locker.ITEM_LOCK))
+    }
+
+    @Test
+    fun `enumeration - disable with the right credential removes the row and session`() {
+        manager.configure(Locker.ITEM_LOCK, "item credential".toCharArray())
+        manager.unlock(Locker.ITEM_LOCK, "item credential".toCharArray())
+        val result = manager.disable(Locker.ITEM_LOCK, "item credential".toCharArray())
+        assertTrue(result.isSuccess)
+        assertNull("row removed on verified disable", store.find(Locker.ITEM_LOCK))
+        assertEquals("no session after disable", LockerState.Unconfigured, manager.state(Locker.ITEM_LOCK))
+    }
 }

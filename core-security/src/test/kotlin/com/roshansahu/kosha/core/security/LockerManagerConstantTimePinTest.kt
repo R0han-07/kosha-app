@@ -5,7 +5,7 @@ import org.junit.Test
 
 /**
  * Source-level pin: the three verifier compares in LockerManager
- * (unlock, VAL-56 configure, change) must call MessageDigest.isEqual —
+ * (unlock, VAL-56 configure, change, disable) must call MessageDigest.isEqual —
  * the constant-time comparison the threat model relies on (TH-03:
  * timing side-channel). A functional test cannot observe constant-time
  * behaviour (Arrays.equals returns the same boolean), so the mutant that
@@ -24,7 +24,10 @@ class LockerManagerConstantTimePinTest {
                     "src/main/kotlin/com/roshansahu/kosha/core/security/LockerManager.kt",
                 ).readText()
         val compareCount = Regex("MessageDigest\\.isEqual\\(").findAll(src).count()
-        assertTrue("expected 3 MessageDigest.isEqual call sites, found $compareCount", compareCount == 3)
+        assertTrue(
+            "expected 4 MessageDigest.isEqual call sites (unlock, VAL-56, change, disable), found $compareCount",
+            compareCount == 4,
+        )
         assertTrue(
             "verifier must never be compared with Arrays.equals",
             !Regex("Arrays\\.equals\\(").containsMatchIn(src),
