@@ -28,6 +28,22 @@ All notable changes to this project are recorded here. The format follows [Keep 
   migration proof through the real v1 code path (test-local v1 Room class,
   DAO insert, upgrade v1→v3, data + defaults asserted; fail-first shown by
   breaking the 2→3 migration DEFAULT).
+- `wip/ph-03-09-reset-flows` (session 15, OPEN — **CI evidence pending**, billing
+  outage; three commits stacked on wip/hr-004-f1-f2): **PH-03-09** reset flows with
+  typed confirmation (exact word, case-sensitive; wrong word resets nothing;
+  D-141 item/vault reset never escalates, D-140 app-lock reset is the full reset via
+  the caller's `onDeleteData` seam) · **enumeration + disable()**: every
+  credential-compare method (unlock incl. vault entry, change, disable) proven to
+  burn an attempt and refuse before any compare while engaged; `disable()` verifies
+  the caller holds the credential before removing the row; mutation check: removing
+  disable's guard failed the enumeration (5→6) · **HR-F3**: resetLocker refused
+  while a back-off is engaged (it was a shortcut around D-144 — no credential
+  required). 66/66 core-security; detekt + ktlint clean.
+- `ci/cost-cuts` (session 15, OPEN — PR #41, CI evidence pending): concurrency
+  cancel-in-progress per ref (both workflows); docs-gates push trigger `**`→main;
+  docs-only skip for J-2 static + J-3/J-4 build with an explicit honest-skip step.
+- `PR #37/#38/#39/#40` (session 14, OPEN — CI blocked by the same billing outage;
+  see session 14 entries).
 - `PR #36` (session 13) — **PH-03-07**: `SecureScreenPolicy` (TC-SEC-20/21:
   credential/item-lock/vault surfaces always FLAG_SECURE; item detail
   secure iff its item is locked; unlocked screens capturable by design,
