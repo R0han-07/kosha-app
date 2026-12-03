@@ -43,11 +43,44 @@ class BiometricUnlockDeviceTest {
     /** Enroll fingerprint 1 via the emulator's fake finger (auth by shell). */
     @After
     fun cleanupFingerprint() {
-        automation.executeShellCommand("emu finger remove 1")
+        drain(automation.executeShellCommand("emu finger remove 1"))
     }
 
+    /**
+     * Enroll the fake finger and WAIT for the emulator console to acknowledge
+     * it: `executeShellCommand` returns a pipe the command writes into —
+     * unread, the enrollment races the next Keystore call (the first CI
+     * cycle's InvalidAlgorithmParameterException: 'at least one biometric
+     * must be enrolled'). Draining the output + a BIOMETRIC_SUCCESS recheck
+     * turns the race into a hard precondition.
+     */
     private fun enrollFakeFinger() {
-        automation.executeShellCommand("emu finger touch 1")
+        drain(automation.executeShellCommand("emu finger touch 1"))
+        val bm = BiometricManager.from(hostActivity())
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(15)
+        while (System.nanoTime() < deadline) {
+            if (bm.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG) ==
+                BiometricManager.BIOMETRIC_SUCCESS
+            ) {
+                return
+            }
+            Thread.sleep(500)
+        }
+        assumeTrue(
+            "the fake fingerprint did not enroll on this emulator",
+            false,
+        )
+    }
+
+    /** Read the shell command's pipe to EOF (blocks until the command finishes). */
+    private fun drain(pipe: android.os.ParcelFileDescriptor) {
+        pipe.use { pfd ->
+            android.os.ParcelFileDescriptor.AutoCloseInputStream(pfd).use { input ->
+                while (input.read() != -1) {
+                    // drain
+                }
+            }
+        }
     }
 
     @Test
