@@ -50,6 +50,13 @@ All notable changes to this project are recorded here. The format follows [Keep 
   `git merge-tree` dry-run matrix recorded in PROGRESS.md (all seven merges exit 0),
   explicit branch-dependency map. No merges without CI (billing re-verified down via
   probe + manual rerun).
+- Session 17: **secret + workflow audit CLEAN** (gitleaks v8.30.1/MIT official, all
+  refs/history/PR surfaces; no pull_request_target; no secrets; contents:read everywhere);
+  **#37 MERGED** (6143c26) — first merge-if-green.sh success; #38: six CI red cycles
+  fixed from logs (InlinedApi read gate, Robolectric-jacoco blindness → coverage 98.7%/86.0%,
+  2× kts ktlint indent, D8 spaced names, PersistableBundle.EMPTY shared-singleton mutation,
+  Compose idle launch timeout); one device red diagnosed but open (API-34 clipboard
+  foreground-focus). Details in PROGRESS.md session-17.
 - `PR #36` (session 13) — **PH-03-07**: `SecureScreenPolicy` (TC-SEC-20/21:
   credential/item-lock/vault surfaces always FLAG_SECURE; item detail
   secure iff its item is locked; unlocked screens capturable by design,
