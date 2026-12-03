@@ -848,6 +848,7 @@ CONTINUE: next task = PH-03-08
 - Billing-blocked CI shows as 8 red check-runs with NO logs (the logs API 404s); the check-run ANNOTATIONS carry the billing message — read those before diagnosing code.
 
 CONTINUE: next task = merge-queue (then PH-03-09)
+
 ## Session 15 (2026-12-03)
 
 **State: main = b0aa2a8 (unchanged — billing outage persists). Verified at session start: an empty-commit probe branch AND a manual check re-run both failed fast with the same annotation ("account payments have failed / spending limit"); probe branch deleted. NO merges happened (merge-if-green correctly refuses). PR queue now: #37 → #38 → #39 → #40 (session-14) + #41 (ci/cost-cuts), then the session-15 branch. Last green CI remains b0aa2a8 @ 12:05Z on 2026-12-02. All session-15 work is stacked wip with the full local gate sweep; CI EVIDENCE PENDING per branch.**
