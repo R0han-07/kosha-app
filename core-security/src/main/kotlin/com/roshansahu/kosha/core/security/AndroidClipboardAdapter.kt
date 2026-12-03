@@ -39,7 +39,7 @@ class AndroidClipboardAdapter(
             // (the clip arrived with a null/empty bundle -> the marker never
             // landed -> the device tests NPE'd). Build a fresh bundle instead.
             val extras = android.os.PersistableBundle()
-            // MUTATION (planted): marker removed
+            extras.putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
             description.extras = extras
         }
         clipboard.setPrimaryClip(ClipData(description, ClipData.Item(text)))
