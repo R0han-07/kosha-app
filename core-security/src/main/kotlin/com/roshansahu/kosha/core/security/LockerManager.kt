@@ -274,13 +274,29 @@ class LockerManager(
         removeSession(locker)
     }
 
-    /** Reset: delete the TBL-11 row (typedConfirmation handled by the caller UI, D-140). */
+    /**
+     * PH-03-09 (TC-SEC-29/30, D-140/141): reset a forgotten credential.
+     * The typed confirmation must be the EXACT word (no trimming, no case
+     * folding — a wrong word resets nothing). The caller's [onDeleteData]
+     * seam receives the lockers whose DATA must be deleted:
+     * an Item Lock / Hidden Vault reset deletes ONLY that locker's
+     * contents (D-141); an App Lock reset is the full reset (D-140) —
+     * every locker's data. The TBL-11 row and the session die with it.
+     */
     fun resetLocker(
         locker: Locker,
         typedConfirmation: String,
+        onDeleteData: (locker: Locker) -> Unit = {},
     ): Result<Unit> =
         runCatching {
             require(typedConfirmation == RESET_CONFIRMATION) { "typed confirmation does not match" }
+            if (locker == Locker.APP_LOCK) {
+                // D-140: the app-lock reset is the full reset.
+                Locker.entries.forEach(onDeleteData)
+            } else {
+                // D-141: never escalates an item-level reset to app level.
+                onDeleteData(locker)
+            }
             store.delete(locker)
             removeSession(locker)
         }

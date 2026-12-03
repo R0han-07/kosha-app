@@ -3,6 +3,8 @@ package com.roshansahu.kosha.core.security
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -340,5 +342,61 @@ class LockerManagerTest {
         assertTrue(result.isFailure)
         assertTrue(result.exceptionOrNull() is LockedException)
         assertEquals("no extra burn while locked", 5, manager.backoff.attempts(Locker.APP_LOCK))
+    }
+
+    // ---------------- PH-03-09: reset flows, typed confirmation (TC-SEC-29/30) ----------------
+
+    @Test
+    fun `a wrong typed-confirmation word is rejected and resets nothing`() {
+        manager.configure(Locker.ITEM_LOCK, "item credential".toCharArray())
+        val r = manager.resetLocker(Locker.ITEM_LOCK, "reset")
+        assertTrue(r.isFailure)
+        assertNotNull("the TBL-11 row must survive a wrong word", store.find(Locker.ITEM_LOCK))
+    }
+
+    @Test
+    fun `the typed confirmation must be the exact word - no trimming, no case folding`() {
+        manager.configure(Locker.ITEM_LOCK, "item credential".toCharArray())
+        assertTrue(manager.resetLocker(Locker.ITEM_LOCK, " RESET ").isFailure)
+        assertTrue(manager.resetLocker(Locker.ITEM_LOCK, "Reset").isFailure)
+        assertTrue(manager.resetLocker(Locker.ITEM_LOCK, "RESET").isSuccess)
+    }
+
+    @Test
+    fun `an item-lock reset deletes only that locker - app lock row survives`() {
+        manager.configure(Locker.APP_LOCK, "app credential".toCharArray())
+        manager.configure(Locker.ITEM_LOCK, "item credential".toCharArray())
+        manager.configure(Locker.HIDDEN_VAULT, "vault credential".toCharArray())
+
+        val deleted = mutableListOf<Locker>()
+        manager.resetLocker(
+            Locker.ITEM_LOCK,
+            "RESET",
+            onDeleteData = { deleted.add(it) },
+        )
+
+        assertEquals(listOf(Locker.ITEM_LOCK), deleted)
+        assertNotNull("app lock row must survive an item-lock reset", store.find(Locker.APP_LOCK))
+        assertNotNull("vault row must survive an item-lock reset", store.find(Locker.HIDDEN_VAULT))
+        assertNull("the reset locker's row is gone", store.find(Locker.ITEM_LOCK))
+    }
+
+    @Test
+    fun `an app-lock reset deletes every locker's data - the D-140 full reset`() {
+        manager.configure(Locker.APP_LOCK, "app credential".toCharArray())
+        manager.configure(Locker.ITEM_LOCK, "item credential".toCharArray())
+
+        val deleted = mutableListOf<Locker>()
+        manager.resetLocker(
+            Locker.APP_LOCK,
+            "RESET",
+            onDeleteData = { deleted.add(it) },
+        )
+
+        assertEquals(
+            "D-140: the app-lock reset is the full reset",
+            listOf(Locker.APP_LOCK, Locker.ITEM_LOCK, Locker.HIDDEN_VAULT).sorted(),
+            deleted.sorted(),
+        )
     }
 }
