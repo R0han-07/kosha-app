@@ -277,6 +277,12 @@ class LockerManager(
     ): Result<Unit> =
         runCatching {
             require(typedConfirmation == RESET_CONFIRMATION) { "typed confirmation does not match" }
+            // HR (session 15) F3: the reset flow needs no credential, which makes
+            // it a potential shortcut AROUND the D-144 back-off — a brute-force
+            // attacker must not reach the destructive flow while a lock is
+            // engaged. (The two confirmations + 10 s hold stay with the caller
+            // per D-140.)
+            refuseIfEngaged(locker)
             if (locker == Locker.APP_LOCK) {
                 // D-140: the app-lock reset is the full reset.
                 Locker.entries.forEach(onDeleteData)

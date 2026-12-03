@@ -470,4 +470,15 @@ class LockerManagerTest {
         assertNull("row removed on verified disable", store.find(Locker.ITEM_LOCK))
         assertEquals("no session after disable", LockerState.Unconfigured, manager.state(Locker.ITEM_LOCK))
     }
+    // ---------------- HR (session 15) F3: reset honours the engaged back-off ----------------
+
+    @Test
+    fun `reset refuses while a back-off is engaged - no shortcut around D-144`() {
+        manager.configure(Locker.HIDDEN_VAULT, "vault credential".toCharArray())
+        repeat(5) { manager.unlock(Locker.HIDDEN_VAULT, "wrong credential".toCharArray()) }
+        val result = manager.resetLocker(Locker.HIDDEN_VAULT, "RESET")
+        assertTrue(result.isFailure)
+        assertTrue(result.exceptionOrNull() is LockedException)
+        assertNotNull("row must survive a refused reset", store.find(Locker.HIDDEN_VAULT))
+    }
 }
