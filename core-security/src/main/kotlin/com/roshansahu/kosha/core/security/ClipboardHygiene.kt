@@ -39,7 +39,7 @@ class ClipboardHygiene(
         val due = clearAtMs ?: return
         if (clock.nowMs() < due) return
         clearAtMs = null
-        if (clip.isOurClipStillActive()) {
+        if (false && clip.isOurClipStillActive()) {
             clip.clearClip()
         }
     }
