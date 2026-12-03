@@ -212,8 +212,7 @@ jobs:
             *) echo "applicationId mismatch"; exit 1 ;;
           esac
       - name: "Upload build reports on failure"
-        if: steps.docs_only.outputs.docs_only != 'true'
-        if: failure()
+        if: failure() && steps.docs_only.outputs.docs_only != 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: build-reports
