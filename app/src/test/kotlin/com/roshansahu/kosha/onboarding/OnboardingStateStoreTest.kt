@@ -19,9 +19,13 @@ import org.robolectric.annotation.Config
  * called the preferences file holds nothing.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [34], application = dagger.hilt.android.testing.HiltTestApplication::class)
 class OnboardingStateStoreTest {
-    private fun store(): OnboardingStateStore = OnboardingStateStore(RuntimeEnvironment.getApplication() as Context)
+    private fun store(): OnboardingStateStore =
+        OnboardingStateStore(
+            RuntimeEnvironment.getApplication() as Context,
+            writeExecutor = java.util.concurrent.Executor { it.run() },
+        )
 
     @Test
     fun `a fresh install has no acknowledgement`() {
