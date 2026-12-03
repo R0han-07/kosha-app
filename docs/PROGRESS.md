@@ -848,3 +848,30 @@ CONTINUE: next task = PH-03-08
 - Billing-blocked CI shows as 8 red check-runs with NO logs (the logs API 404s); the check-run ANNOTATIONS carry the billing message — read those before diagnosing code.
 
 CONTINUE: next task = merge-queue (then PH-03-09)
+
+## Session 15 (2026-12-03)
+
+**State: main = b0aa2a8 (unchanged — billing outage persists). Verified at session start: an empty-commit probe branch AND a manual check re-run both failed fast with the same annotation ("account payments have failed / spending limit"); probe branch deleted. NO merges happened (merge-if-green correctly refuses). PR queue now: #37 → #38 → #39 → #40 (session-14) + #41 (ci/cost-cuts), then the session-15 branch. Last green CI remains b0aa2a8 @ 12:05Z on 2026-12-02. All session-15 work is stacked wip with the full local gate sweep; CI EVIDENCE PENDING per branch.**
+
+1. **PH-03-09 (TC-SEC-29/30, D-140/141) — `wip/ph-03-09-reset-flows` commit 0d8a038**: `resetLocker(locker, typedConfirmation, onDeleteData)` — the typed word is EXACT (case-sensitive, no trimming; a wrong word resets nothing); the caller's `onDeleteData` seam receives the lockers whose data dies: Item Lock / Hidden Vault reset deletes ONLY that locker's contents (D-141 — never escalates); App Lock reset is the full reset (D-140). Red evidence: `No parameter with name 'onDeleteData'` before the implementation. 60/60 at that point.
+2. **Credential-compare enumeration + disable() — commit 10ba75e** (session-15 directive): enumerated the compare surface by grep (unlock incl. vault entry, change, disable-new, VAL-56 configure cross-check — which is not a guess-gate); the backup-passphrase compare (K_backup, BACKUP-AND-EXPORT §3) does not exist yet — it is PH-04's slice and the enumeration test grows a row when it lands. `disable()` verifies the caller holds the credential before removing the row. Red evidence: `Unresolved reference 'disable'`; also the unlock loop initially failed at ITEM_LOCK because VAL-56 correctly refuses ONE credential shared across lockers (the test was wrong, not the code). **MUTATION CHECK**: deleting disable's engaged-lock guard failed `enumeration - disable burns attempts and respects an engaged lock` with expected:<5> but was:<6> — guard restored, green. Refactors forced by detekt: the three identical engaged-lock blocks deduplicated into `refuseIfEngaged()`; the guarded session map folded into one seam object; constant-time pin updated 3→4 MessageDigest.isEqual sites.
+3. **HR over the rest of PH-03 — commit 893ddfd**: **F3 (MEDIUM, fixed, test-first)**: `resetLocker` needs no credential — correct per D-140 — but that made it a shortcut AROUND the D-144 back-off (type the word during an engaged lock → locker destroyed while back-off still counting). `refuseIfEngaged` now guards resetLocker too; the row survives a refused reset. Red evidence: the new test failed with reset succeeding during lock. Reviewed and NOT defects: onDeleteData-before-store.delete ordering (fail-safe); disable error/compare; enumeration honesty re: PH-04. 66/66 core-security; detekt + ktlint clean.
+4. **CI cost cuts — PR #41 (`ci/cost-cuts`)**: (a) `concurrency: cancel-in-progress` per ref on BOTH workflows — a superseded run on the same branch/PR cancels instead of burning duplicate minutes; (b) docs-gates push trigger `**`→`main` (every wip push was duplicating the PR's gate run); (c) docs-only skip for J-2 static + J-3/J-4 build — a post-Checkout probe diffes the PR; all-`*.md` → the remaining steps skip with an explicit honest-skip step (never silent). J-2 emulator was already nightly+dispatch-only; J-2b already path-filtered. No new gates — the probe reuses the same changed-files pattern as J-2b.
+5. Sandbox recycles hit TWICE this session (~/jdk + ~/android-sdk wiped again; askpass helper recreated each time). The rebuild recipe is in the traps below and works.
+
+**Next 5 tasks:**
+1. Poll billing recovery (probe branch or manual rerun). When Actions runs: re-trigger checks on #37–#41, then merge IN ORDER #37 → #38 → #39 → #40 → #41 → the wip/ph-03-09 stack (open its PR at that point) via tools/merge-if-green.sh ONLY, resolving conflicts and fixing reds from logs.
+2. Verify the AF-09/AF-10 device tests (MainActivityFlagSecureDeviceTest, ClipboardHygieneDeviceTest) actually PASSED in J-2 for #38 before calling PH-03-08 done.
+3. PH-03-10: biometric integration (TC-SEC-03) — stacked on wip/ph-03-09-reset-flows; same test-first + mutation discipline.
+4. The enumeration test must grow its backup-passphrase row when PH-04 builds the K_backup compare (BACKUP-AND-EXPORT §3).
+5. PH-03 phase-gate check: TC-SEC-01…35 coverage table in docs/TESTING.md before starting PH-04.
+
+**Traps (session-15 additions):**
+- Sandbox wipes ~/jdk + ~/android-sdk BETWEEN MESSAGES, not just between sessions — check BOTH before any gradle invocation; rebuild = temurin tarball to ~/jdk + sdkmanager (platforms;android-36 build-tools;36.0.0 platform-tools).
+- The InMemoryLockerStore clock (`++clock * 1000`) advances on EVERY call — VAL-56 configure() cross-checks consume clock ticks too; write tests that assume wall-time equality carefully.
+- VAL-56 means one credential CANNOT be configured on two lockers — tests that configure several lockers must use DISTINCT credentials per locker (the unlock-enumeration test learned this the hard way).
+- Workflow YAML edits by scripted string surgery are fragile (glued lines, unquoted colons in run: echo "SKIPPED: ...", probes placed BEFORE Checkout); hand-apply with unique anchors and validate with python yaml.safe_load EVERY time. A probe that runs git diff must come AFTER the Checkout step.
+- detekt TooManyFunctions threshold is 11 — adding a public method to LockerManager forces a fold/dedup, which is healthy, but plan for it.
+- Job-header detection in YAML line-scanning must accept ONE-token lines (`  static-analysis:`) — a `len(line.split())==2` check silently matches nothing.
+
+CONTINUE: next task = merge-queue (then PH-03-10)
