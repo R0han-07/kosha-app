@@ -129,15 +129,28 @@ class BiometricUnlockDeviceTest {
 
     private val lastCipher = AtomicReference<javax.crypto.Cipher?>(null)
 
-    /** Launch the host to RESUMED (ActivityScenario has no idle-contract
-     *  timeout — the Compose-free plain activity needs none either). */
+    /**
+     * Launch the host to RESUMED and KEEP the scenario open for the whole
+     * test: BiometricPrompt attaches its fragment to this activity, so the
+     * activity must outlive prompt.authenticate() (closing the scenario
+     * first was one of the hang's causes — the fragment's lifecycle never
+     * settled and the instrumentation never finished).
+     */
     private fun hostActivity(): FragmentActivity {
         val ref = AtomicReference<FragmentActivity>()
-        androidx.test.core.app.ActivityScenario
-            .launch(GateHostActivity::class.java)
-            .use { scenario -> scenario.onActivity { ref.set(it) } }
+        scenario =
+            androidx.test.core.app.ActivityScenario
+                .launch(GateHostActivity::class.java)
+        scenario?.onActivity { ref.set(it) }
         checkNotNull(ref.get())
         return ref.get()
+    }
+
+    private var scenario: androidx.test.core.app.ActivityScenario<GateHostActivity>? = null
+
+    @After
+    fun closeScenario() {
+        scenario?.close()
     }
 
     private enum class AuthResult { SUCCESS, FAILURE, CANCELLED }
@@ -156,7 +169,7 @@ class BiometricUnlockDeviceTest {
         val prompt =
             BiometricPrompt(
                 activity,
-                java.util.concurrent.Executor { it.run() },
+                activity.mainExecutor,
                 object : BiometricPrompt.AuthenticationCallback() {
                     override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                         outcome.set(AuthResult.SUCCESS)
@@ -185,8 +198,17 @@ class BiometricUnlockDeviceTest {
                 .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
                 .setNegativeButtonText("Use PIN") // AF-03: ALWAYS present
                 .build()
-        prompt.authenticate(info, BiometricPrompt.CryptoObject(cipher))
-        done.await(10, TimeUnit.SECONDS)
+        // authenticate() must run on the activity's main thread (calling it
+        // from the instrumentation thread throws and leaves the prompt
+        // half-attached — the second hang cause).
+        activity.runOnUiThread {
+            prompt.authenticate(info, BiometricPrompt.CryptoObject(cipher))
+        }
+        // Bounded wait: if no callback ever fires the test STILL ends —
+        // a hang is a worse CI failure than a red assert.
+        if (!done.await(20, TimeUnit.SECONDS)) {
+            return outcome.get() ?: AuthResult.FAILURE
+        }
         return outcome.get() ?: AuthResult.FAILURE
     }
 }
