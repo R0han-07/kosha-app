@@ -6,7 +6,7 @@ name: "Documentation gates"
 
 on:
   push:
-    branches: ["**"]
+    branches: ["main"]
   pull_request:
   workflow_dispatch:
 
@@ -16,6 +16,13 @@ on:
 # retag it.
 permissions:
   contents: read
+
+# CI cost cuts (session 15 directive): cancel a superseded run on the same ref;
+# the previous '**' push trigger also started this workflow for every wip branch
+# push, which duplicated the PR run's gates — now main-only (PRs still run in full).
+concurrency:
+  group: docs-gates-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   gates:

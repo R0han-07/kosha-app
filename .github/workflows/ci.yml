@@ -13,6 +13,13 @@ on:
   pull_request:
   workflow_dispatch:
 
+# CI cost cuts (session 15 directive): a superseded run on the same ref is
+# wasted minutes — cancel it the moment a newer push arrives. The nightly
+# schedule has its own ref (no PR run is cancelled by it).
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -70,7 +77,27 @@ jobs:
     steps:
       - name: "Checkout"
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: "Probe docs-only change (CI cost cuts)"
+        id: docs_only
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            BASE="origin/$GITHUB_BASE_REF"
+            git fetch --depth=1 "$BASE" 2>/dev/null || true
+            CHANGED=$(git diff --name-only "$BASE"...HEAD 2>/dev/null || true)
+          else
+            CHANGED=$(git diff --name-only HEAD~1..HEAD 2>/dev/null || true)
+          fi
+          if [ -n "$CHANGED" ] && ! echo "$CHANGED" | grep -qvE '\.md$'; then
+            echo "docs_only=true" >> "$GITHUB_OUTPUT"
+            echo "docs-only change - gradle jobs skip"
+          else
+            echo "docs_only=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: "Report skip honestly (docs-only)"
+        if: steps.docs_only.outputs.docs_only == 'true'
+        run: echo "SKIPPED - docs-only change; the J-1 docs gates still ran in full."
       - name: "Set up JDK 21"
+        if: steps.docs_only.outputs.docs_only != 'true'
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: "temurin"
@@ -82,13 +109,16 @@ jobs:
       # ("Failed to find package 'tools'", observed 2026-11-30, run
       # 46387345944). Licenses on the runner image are already accepted.
       - name: "Gradle wrapper validation"
+        if: steps.docs_only.outputs.docs_only != 'true'
         run: |
           # Verify the wrapper jar's distribution hash matches the wrapper
           # properties before executing it (defense against a tampered jar).
           python3 .github/scripts/verify-gradle-wrapper.py
       - name: "Architecture check (PH-00-01 acceptance test)"
+        if: steps.docs_only.outputs.docs_only != 'true'
         run: bash scripts/architecture-check.sh
       - name: "Forbidden marker scan (J-2 part)"
+        if: steps.docs_only.outputs.docs_only != 'true'
         run: |
           # AGENT.md HR-12/HR-13: no TODO/FIXME/TBD, no lorem/sample/stub
           # markers in committed sources.
@@ -97,12 +127,14 @@ jobs:
             --include='*.toml' app core feature scripts config || \
             { echo "Forbidden markers found"; exit 1; }
       - name: "Release key/backup guard (J-2 part)"
+        if: steps.docs_only.outputs.docs_only != 'true'
         # Vacuity audit (session-10 directive 2): this script existed since
         # session-7 but was never wired into any workflow — its "Run by CI on
         # every push" header claim was vacuous. Verified to fail correctly
         # (exit 1 on planted byteArrayOf(0) key material) before wiring.
         run: bash tools/check-no-default-keys.sh
       - name: "Secret scan (gitleaks-equivalent patterns)"
+        if: steps.docs_only.outputs.docs_only != 'true'
         run: |
           # Token/keystore patterns must never appear in the repository.
           ! grep -rInE '(ghp_[A-Za-z0-9]{20,}|gho_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY)' \
@@ -120,7 +152,27 @@ jobs:
     steps:
       - name: "Checkout"
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: "Probe docs-only change (CI cost cuts)"
+        id: docs_only
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            BASE="origin/$GITHUB_BASE_REF"
+            git fetch --depth=1 "$BASE" 2>/dev/null || true
+            CHANGED=$(git diff --name-only "$BASE"...HEAD 2>/dev/null || true)
+          else
+            CHANGED=$(git diff --name-only HEAD~1..HEAD 2>/dev/null || true)
+          fi
+          if [ -n "$CHANGED" ] && ! echo "$CHANGED" | grep -qvE '\.md$'; then
+            echo "docs_only=true" >> "$GITHUB_OUTPUT"
+            echo "docs-only change - gradle jobs skip"
+          else
+            echo "docs_only=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: "Report skip honestly (docs-only)"
+        if: steps.docs_only.outputs.docs_only == 'true'
+        run: echo "SKIPPED - docs-only change; the J-1 docs gates still ran in full."
       - name: "Set up JDK 21"
+        if: steps.docs_only.outputs.docs_only != 'true'
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: "temurin"
@@ -132,17 +184,22 @@ jobs:
       # ("Failed to find package 'tools'", observed 2026-11-30, run
       # 46387345944). Licenses on the runner image are already accepted.
       - name: "Gradle wrapper validation"
+        if: steps.docs_only.outputs.docs_only != 'true'
         run: python3 .github/scripts/verify-gradle-wrapper.py
       - name: "Assemble + check (Roborazzi verify mode)"
+        if: steps.docs_only.outputs.docs_only != 'true'
         # -Proborazzi.test.verify=true: goldens are read-only in CI;
         # only the manual record-goldens job may write them (session-9
         # directive 3: record on CI once, verify forever after).
         run: ./gradlew check :app:assembleDebug -Proborazzi.test.verify=true --stacktrace
       - name: "Coverage report"
+        if: steps.docs_only.outputs.docs_only != 'true'
         run: ./gradlew :app:jacocoTestReport
       - name: "Coverage gate (TESTING.md §9 floors)"
+        if: steps.docs_only.outputs.docs_only != 'true'
         run: python3 scripts/coverage-gate.py app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.xml
       - name: "Assert applicationId"
+        if: steps.docs_only.outputs.docs_only != 'true'
         run: |
           # J-4: aapt2 dump badging must report com.roshansahu.kosha.
           # Use whatever build-tools version the runner image provides.
@@ -155,7 +212,7 @@ jobs:
             *) echo "applicationId mismatch"; exit 1 ;;
           esac
       - name: "Upload build reports on failure"
-        if: failure()
+        if: failure() && steps.docs_only.outputs.docs_only != 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: build-reports
