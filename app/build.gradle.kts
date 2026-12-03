@@ -28,6 +28,27 @@ android {
 
     buildTypes {
         debug {
+            // Robolectric-loaded classes bypass AGP's default instrumentation;
+            // enableUnitTestCoverage instruments them so jacoco records them.
+            enableUnitTestCoverage = true
+        }
+    }
+    testOptions {
+        unitTests {
+            all {
+                it.extensions.configure<JacocoTaskExtension>("jacoco") {
+                    isIncludeNoLocationClasses = true
+                    excludes = listOf("jdk.internal.*")
+                }
+            }
+            // PH-03-08: Robolectric must see app resources (strings) to
+            // compose the gate/library surfaces in MainActivityFlagSecureTest.
+            isIncludeAndroidResources = true
+        }
+    }
+
+    buildTypes {
+        debug {
             enableAndroidTestCoverage = true
         }
         release {
@@ -122,6 +143,9 @@ dependencies {
 
     implementation(project(":feature-library"))
     implementation(project(":feature-security"))
+    // PH-03-08 (AF-09): MainActivity applies FLAG_SECURE through
+    // SecureScreenPolicy/SecureScreenApplier from :core-security.
+    implementation(project(":core-security"))
     implementation(project(":core-database"))
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)

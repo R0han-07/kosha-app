@@ -25,6 +25,12 @@ class SecureScreenPolicy {
         surface: ScreenSurface,
         itemLocked: Boolean,
     ): Boolean = surface == ScreenSurface.ITEM_DETAIL && itemLocked
+
+    /** One decision: always-secure surfaces, else the locked-item rule. */
+    fun isSecureFor(
+        surface: ScreenSurface,
+        itemLocked: Boolean = false,
+    ): Boolean = isSecureScreen(surface) || isScreenForLockedItem(surface, itemLocked)
 }
 
 /** Screens that can host the FLAG_SECURE decision. */
