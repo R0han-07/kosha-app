@@ -192,7 +192,6 @@ All notable changes to this project are recorded here. The format follows [Keep 
   badge geometry, lock chip): 21 more test-first tests, previews on the
   five axes, 3 more mutation kills (8 total across the library).
 =======
-=======
 - Session 5 — `tools/sandbox-bootstrap.sh`: one-call sandbox rebuild
   with pinned versions and SHA-256 checksums (JDK 21 Temurin
   bb8a93f9..., cmdline-tools 2d2d5085...), no secrets; clean-state run
