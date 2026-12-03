@@ -19,7 +19,9 @@ class OnboardingStateStore(
      *  design — CI-CD.md J-2); production uses a worker thread, tests a
      *  direct one. */
     private val writeExecutor: java.util.concurrent.Executor =
-        java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "kosha-onboarding-store").apply { isDaemon = true } },
+        java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+            Thread(r, "kosha-onboarding-store").apply { isDaemon = true }
+        },
 ) {
     private val prefs: SharedPreferences = context.getSharedPreferences(prefsName, Context.MODE_PRIVATE)
 
@@ -42,8 +44,7 @@ class OnboardingStateStore(
     fun isAcknowledged(): Boolean = prefs.getLong(KEY_ACKNOWLEDGED_AT, -1L) != -1L
 
     /** The timestamp recorded by [acknowledge], or null before it. */
-    fun acknowledgedAtMillis(): Long? =
-        prefs.getLong(KEY_ACKNOWLEDGED_AT, -1L).takeIf { it != -1L }
+    fun acknowledgedAtMillis(): Long? = prefs.getLong(KEY_ACKNOWLEDGED_AT, -1L).takeIf { it != -1L }
 
     private companion object {
         const val KEY_ACKNOWLEDGED_AT = "acknowledged_at"

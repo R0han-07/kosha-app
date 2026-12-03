@@ -19,4 +19,13 @@
     <string name="gate_unlock">Unlock</string>
     <string name="gate_too_short">Wrong PIN. 5 attempts left</string>
     <string name="gate_digit_rule">4–12 digits</string>
+    <!-- SCR-03 onboarding labels (PH-04-01, I-001). -->
+    <string name="onboarding_title">Your data is yours</string>
+    <string name="onboarding_no_cloud">No cloud. Your library never leaves this device.</string>
+    <string name="onboarding_no_account">No account. Nothing to register.</string>
+    <string name="onboarding_no_analytics">No analytics. Nothing measures you.</string>
+    <string name="onboarding_no_recovery">No recovery. Without your credential the data is unrecoverable.</string>
+    <string name="onboarding_checkbox">I understand</string>
+    <string name="onboarding_continue">Continue</string>
+    <string name="onboarding_statement">Read the full statement</string>
 </resources>

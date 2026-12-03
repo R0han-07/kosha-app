@@ -17,6 +17,7 @@ import org.junit.Test
  */
 class FirstRunRouterTest {
     private fun locked() = LockerState.Locked(remainingAttempts = 5, unlockedAt = null)
+
     private fun unlocked() = LockerState.Unlocked(expiresAt = null)
 
     @Test
@@ -61,8 +62,9 @@ class FirstRunRouterTest {
 class RoutingTargetTest {
     @Test
     fun `every locker routes identically - no per-locker first-run surface`() {
-        for (locker in Locker.entries) {
+        Locker.entries.forEach { locker ->
             assertEquals(
+                "routing must not depend on WHICH locker ($locker) is unlocked",
                 RoutingTarget.LIBRARY,
                 FirstRunRouter.route(acknowledged = true, lockerState = LockerState.Unlocked(expiresAt = null)),
             )

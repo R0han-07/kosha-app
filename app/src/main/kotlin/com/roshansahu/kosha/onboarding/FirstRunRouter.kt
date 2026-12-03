@@ -25,12 +25,13 @@ object FirstRunRouter {
     fun route(
         acknowledged: Boolean,
         lockerState: LockerState?,
-    ): RoutingTarget = when {
-        !acknowledged -> RoutingTarget.ONBOARDING
-        lockerState == null || lockerState is LockerState.Unconfigured -> RoutingTarget.LOCK_SETUP
-        lockerState is LockerState.Locked -> RoutingTarget.CREDENTIAL_GATE
-        else -> RoutingTarget.LIBRARY
-    }
+    ): RoutingTarget =
+        when {
+            !acknowledged -> RoutingTarget.ONBOARDING
+            lockerState == null || lockerState is LockerState.Unconfigured -> RoutingTarget.LOCK_SETUP
+            lockerState is LockerState.Locked -> RoutingTarget.CREDENTIAL_GATE
+            else -> RoutingTarget.LIBRARY
+        }
 }
 
 /** The four root surfaces (SCR-01's routing destinations). */
