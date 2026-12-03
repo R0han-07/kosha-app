@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The test apk's own activity: a clipboard-focus host for the AF-10
+         device tests (API 34 serves the clipboard only to the focused
+         foreground app). Instrumented-by-launch so ActivityScenario can
+         start it without an exported launcher entry. -->
+    <application>
+        <activity
+            android:name=".FocusHostActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.NoDisplay" />
+    </application>
+</manifest>
