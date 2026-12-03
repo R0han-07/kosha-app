@@ -14,5 +14,10 @@ import android.app.Activity
  * launch it with ActivityScenario so the TEST PROCESS — where the real
  * [AndroidClipboardAdapter] runs — is foreground-focused while the
  * clipboard is written and read.
+ *
+ * Device-red follow-up: it must NOT use Theme.NoDisplay — a no-display
+ * activity that outlives onResume() without calling finish() throws
+ * (observed on the API 34 emulator). A plain visible window is exactly
+ * what the focus grant needs anyway.
  */
 class FocusHostActivity : Activity()
