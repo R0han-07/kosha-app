@@ -2,7 +2,6 @@ package com.roshansahu.kosha
 
 import android.view.WindowManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,17 +23,19 @@ import org.junit.runner.RunWith
 class MainActivityFlagSecureDeviceTest {
     @Test
     fun the_launched_MainActivity_window_carries_FLAG_SECURE_while_gated() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val intent =
-            android.content.Intent(android.content.Intent.ACTION_MAIN).apply {
-                addCategory(android.content.Intent.CATEGORY_LAUNCHER)
-                setClassName(instrumentation.targetContext, MainActivity::class.java.name)
+        // Device-red (J-2): startActivitySync + Compose never reaches the idle
+        // state the sync-launch waits for ('Could not launch activity', an
+        // idle timeout, not a crash) — ActivityScenario drives the lifecycle
+        // without an idle contract and hands us the created activity.
+        androidx.test.core.app.ActivityScenario
+            .launch(MainActivity::class.java)
+            .use { scenario ->
+                scenario.onActivity { activity ->
+                    assertTrue(
+                        "MainActivity must be FLAG_SECURE while hosting the credential gate (AF-09/TC-SEC-20)",
+                        (activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE) != 0,
+                    )
+                }
             }
-        val activity = instrumentation.startActivitySync(intent)
-        assertTrue(
-            "MainActivity must be FLAG_SECURE while hosting the credential gate (AF-09/TC-SEC-20)",
-            (activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE) != 0,
-        )
-        activity.finish()
     }
 }

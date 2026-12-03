@@ -33,8 +33,14 @@ class AndroidClipboardAdapter(
                 arrayOf(ClipDescription.MIMETYPE_TEXT_PLAIN),
             )
         if (sensitive && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            description.extras = description.extras ?: android.os.PersistableBundle.EMPTY
-            description.extras.putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+            // Device-red (J-2, AF-10): reusing PersistableBundle.EMPTY and
+            // putBoolean-ing into it mutates a SHARED immutable singleton —
+            // Robolectric tolerated it, the real clipboard service did not
+            // (the clip arrived with a null/empty bundle -> the marker never
+            // landed -> the device tests NPE'd). Build a fresh bundle instead.
+            val extras = android.os.PersistableBundle()
+            extras.putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+            description.extras = extras
         }
         clipboard.setPrimaryClip(ClipData(description, ClipData.Item(text)))
     }
