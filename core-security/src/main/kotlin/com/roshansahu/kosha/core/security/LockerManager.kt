@@ -121,6 +121,7 @@ internal interface VerifierRow : LockerRow {
 class LockerManager(
     private val engine: CryptoEngine,
     private val store: LockerStore,
+    private val biometricGate: BiometricGate? = null,
 ) {
     /**
      * The D-144 back-off face (PH-03-05): tiers, clock-safe remaining,
@@ -204,6 +205,60 @@ class LockerManager(
             sessions.put(locker, handle)
             UnlockResult.Success(handle) as UnlockResult
         }
+
+    /**
+     * PH-03-10 (AF-03 / API.md §3.5 `unlockWithBiometric`): unlock via a
+     * biometric proof the [BiometricGate] verifies. The platform
+     * `BiometricPrompt.CryptoObject` arrives as an opaque [proof].
+     *
+     * Discipline carried over from unlock()/change() (session-15 F3):
+     * - while a D-144 back-off is engaged the call is refused WITHOUT a
+     *   gate call — biometric is not a second door around the schedule;
+     * - a proof that does not verify engages the same back-off as a wrong
+     *   PIN (failure counting identical, no verifier compare involved);
+     * - a gate that throws (tampered token) surfaces as a failed result and
+     *   burns an attempt — never a silent pass, never a crash past the API;
+     * - biometric is NEVER a substitute for the credential at setup:
+     *   configure() keeps its CharArray contract (no proof overload).
+     *
+     * The gate's failures are broad by contract: any throw burns the attempt
+     * first — a tampered proof must never read as a silent pass (pinned by
+     * `a thrown gate surfaces as failure and burns an attempt`); hence the
+     * targeted suppression below.
+     */
+    @Suppress("TooGenericExceptionCaught")
+    fun unlockWithBiometric(
+        locker: Locker,
+        proof: Any,
+    ): Result<UnlockResult> =
+        runCatching {
+            requireNotNull(biometricGate) { "no biometric gate configured" }
+            val row = store.find(locker)
+            requireNotNull(row) { "locker $locker is not configured" }
+            row as VerifierRow
+            refuseIfEngaged(locker)
+            val verified =
+                try {
+                    biometricGate.verify(locker, proof)
+                } catch (x: Exception) {
+                    registerFailureFromBiometric(locker, row)
+                    throw x
+                }
+            if (!verified) {
+                throw registerFailureFromBiometric(locker, row)
+            }
+            backoff.clearLock(locker)
+            store.updateAttempts(locker, 0, 0L)
+            val handle = LockerKeyHandle(locker)
+            sessions.put(locker, handle)
+            UnlockResult.Success(handle) as UnlockResult
+        }
+
+    /** Same failure bookkeeping as a wrong credential, shared by the gate paths. */
+    private fun registerFailureFromBiometric(
+        locker: Locker,
+        row: VerifierRow,
+    ): LockedException = backoff.registerFailure(locker, row.failedAttempts + 1)
 
     /** Change the credential: verify the old one, re-derive with a fresh salt. */
     fun change(
