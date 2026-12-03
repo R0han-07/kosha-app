@@ -20,7 +20,10 @@ class LockerSessionInvalidationTest {
     private val store = LockerManagerTest.InMemoryLockerStore()
     private val manager = LockerManager(engine, store)
 
-    private fun configureAndUnlock(locker: Locker, credential: String) {
+    private fun configureAndUnlock(
+        locker: Locker,
+        credential: String,
+    ) {
         manager.configure(locker, credential.toCharArray()).getOrThrow()
         manager.unlock(locker, credential.toCharArray()).getOrThrow()
         assertEquals(LockerState.Unlocked::class, manager.state(locker)::class)
@@ -33,8 +36,12 @@ class LockerSessionInvalidationTest {
         configureAndUnlock(Locker.HIDDEN_VAULT, "vault phrase 5")
         // all three sessions open
 
-        manager.change(Locker.APP_LOCK, "correct horse 9".toCharArray(), "changed cred 4".toCharArray())
-            .getOrThrow()
+        manager
+            .change(
+                Locker.APP_LOCK,
+                "correct horse 9".toCharArray(),
+                "changed cred 4".toCharArray(),
+            ).getOrThrow()
 
         assertEquals(LockerState.Locked::class, manager.state(Locker.APP_LOCK)::class)
         assertEquals(
@@ -54,8 +61,9 @@ class LockerSessionInvalidationTest {
         configureAndUnlock(Locker.APP_LOCK, "correct horse 9")
         configureAndUnlock(Locker.ITEM_LOCK, "item secret 7")
 
-        val rowsBefore = listOf(Locker.APP_LOCK, Locker.ITEM_LOCK, Locker.HIDDEN_VAULT)
-            .map { store.find(it) }
+        val rowsBefore =
+            listOf(Locker.APP_LOCK, Locker.ITEM_LOCK, Locker.HIDDEN_VAULT)
+                .map { store.find(it) }
 
         manager.lockAll()
 
@@ -75,8 +83,12 @@ class LockerSessionInvalidationTest {
         val rowBefore = store.find(Locker.APP_LOCK) as? LockerManagerTest.InMemoryLockerStore.Row
         val verifierBefore = rowBefore?.verifier
 
-        manager.change(Locker.APP_LOCK, "correct horse 9".toCharArray(), "changed cred 4".toCharArray())
-            .getOrThrow()
+        manager
+            .change(
+                Locker.APP_LOCK,
+                "correct horse 9".toCharArray(),
+                "changed cred 4".toCharArray(),
+            ).getOrThrow()
 
         val rowAfter = store.find(Locker.APP_LOCK) as? LockerManagerTest.InMemoryLockerStore.Row
         // the verifier changed (new credential) and the salt changed (fresh) —
