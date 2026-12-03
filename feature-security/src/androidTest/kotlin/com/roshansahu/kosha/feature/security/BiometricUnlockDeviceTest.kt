@@ -57,7 +57,7 @@ class BiometricUnlockDeviceTest {
     }
 
     @Test
-    fun `a successful STRONG fingerprint verifies the gate`() {
+    fun a_successful_strong_fingerprint_verifies_the_gate() {
         // Capability probe: STRONG biometrics enrollable on this runner.
         val bm = BiometricManager.from(activityRule.activity)
         val can = bm.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG)
@@ -80,7 +80,7 @@ class BiometricUnlockDeviceTest {
     }
 
     @Test
-    fun `a failed fingerprint does not unlock`() {
+    fun a_failed_fingerprint_does_not_unlock() {
         val bm = BiometricManager.from(activityRule.activity)
         val can = bm.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG)
         assumeTrue(
@@ -140,7 +140,9 @@ class BiometricUnlockDeviceTest {
                 },
             )
         val info =
-            BiometricPrompt.PromptInfo.Builder()
+            BiometricPrompt
+                .PromptInfo
+                .Builder()
                 .setTitle("Unlock Kosha")
                 .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
                 .setNegativeButtonText("Use PIN") // AF-03: ALWAYS present
