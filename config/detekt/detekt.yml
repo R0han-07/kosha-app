@@ -11,12 +11,13 @@ complexity:
   # accordingly for the component library (PH-01-03).
   LongParameterList:
     functionThreshold: 8
-  # PH-03-10: LockerManager grew to 11 public functions (the API.md §3.5
-  # surface: state/configure/unlock/unlockWithBiometric/change/disable/
-  # lockNow/resetLocker + backoff faces). The seam is one class by design
-  # (API.md); threshold raised to 12 with the phase gate in mind.
+  # PH-03-10 + PH-03-gate: LockerManager grew to 12 public functions (the
+  # API.md §3.5 surface: state/configure/unlock/unlockWithBiometric/change/
+  # disable/lockNow/lockAll/resetLocker + backoff faces). The seam is one
+  # class by design (API.md); detekt fires at count >= threshold, so 12
+  # functions need 13.
   TooManyFunctions:
-    thresholdInClasses: 12
+    thresholdInClasses: 13
 
 style:
   active: true

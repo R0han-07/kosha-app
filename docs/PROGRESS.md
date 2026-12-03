@@ -976,3 +976,20 @@ CONTINUE: next task = merge-queue (#40 next: rebase --onto, poll, merge-if-green
 3. Hostile review of the rest of PH-03 at its end.
 
 CONTINUE: next task = PH-03-09 reset-flows rebase + PR
+
+## Session 19, continuation (2026-12-03, cont.) — PH-03 finished: #49 PH-03-09, #50 PH-03-10, #51 gate hardening open
+
+**State: main = 9115c89 (PH-03-10). PR #51 (wip/ph-03-gate-hardening) OPEN with CI pending — next session: poll checks, merge via tools/merge-if-green.sh, then update this file. Merged this continuation: #48 (59709c4, session-19 docs), #49 (bfc2830, PH-03-09 rebased --onto main; clean rebase of the 3 unique commits), #50 (9115c89, PH-03-10 biometric).**
+
+1. **PH-03-10 (#50)** — vertical slice, test-first: RED commit 25374c5 (8 tests, compile-red evidence: unresolved `BiometricGate`/`unlockWithBiometric`/3-arg ctor) → GREEN 6feb3f8: `BiometricGate` pure seam (no androidx import; the Keystore-wrapped CryptoObject proof arrives opaque), `LockerManager.unlockWithBiometric` (back-off parity — rejected/thrown proof burns an attempt like a wrong PIN; no gate call while engaged; never a setup substitute — configure stays CharArray-only, surface-tested), `BiometricUnlockUi` (BIOMETRIC_STRONG, Use PIN ALWAYS present, PIN press → credential gate, offered iff configured && !backoff). Mutation check: planted no-burn → 2 tests RED → reverted. detekt TooManyFunctions thresholdInClasses 12 documented (API.md §3.5 seam is one class).
+2. **Hostile review of the rest of PH-03** — findings: F1 REAL DEFECT (change() closed only its own locker's session; TC-SEC-12 wants EVERY session invalidated on a credential change), F2 lockAll() seam missing (TC-SEC-31 panic / TC-SEC-04 ON_STOP), F3/F4 TC-SEC-10 unpinned. All fixed in #51 (RED 016bf1f → GREEN f11ecd1; mutation planted own-locker-only clear → TC-SEC-12 red → reverted). PH-03-01..10 ALL merged once #51 lands.
+3. **Remaining phase-gate gaps (documented, NOT blockers for #51)**: TC-SEC-04's ON_STOP watcher, TC-SEC-31's panic gesture wiring, and the leak-scan half of the gate need the APP module slice (lifecycle owner) — PH-04 territory; the mid-range content tests (TC-SEC-22 through 27) and the static scans (TC-SEC-32 through 35) land with PH-04+ features or in CI later. TC-SEC-30 (typed-confirmation word rejection) is covered by the PH-03-09 reset-flow tests.
+
+**Traps added:** (a) invoking a Kotlin `object` as `BiometricUnlockUi()` is reported by K2 as an 'Unresolved reference' cascade — K1 said 'object is not invokable'; cost an hour; (b) `str.replace(old,new,1)` hit CONFIGURE's identical tail instead of change()'s — identical code blocks need line-anchored edits, not string replaces; (c) ktlint class-signature wants multiline params WITH trailing comma (its 'No whitespace' complaint was about the CALL `Gate(initial)`, not the decl); (d) EOL comments cannot sit between a KDoc and its function — fold the note into the KDoc before adding @Suppress; (e) `:module:test` is not a task under AGP — use `testDebugUnitTest`.
+
+**Next tasks:**
+1. Poll + merge #51 (wip/ph-03-gate-hardening) via tools/merge-if-green.sh; if red: whole-log read, all causes, one push.
+2. PH-04-01 (onboarding SCR-01..03 + vault creation) as the next vertical slice — test-first, mutation check per P0, wip push per green run. This slice should also wire the TC-SEC-04 ON_STOP auto-lock watcher calling lockAll().
+3. Continue PH-04 in dependency order (PHASES.md §7).
+
+CONTINUE: next task = PH-04-01 onboarding vault creation

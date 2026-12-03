@@ -175,7 +175,6 @@ class LockerManager(
                 "Use a different credential from your other lockers — they are meant to be independent."
             }
             store.upsert(locker, verifier, salt, LockerStore.KDF_PARAMS_TEMPLATE)
-            sessions.remove(locker)
         }
 
     /**
@@ -283,7 +282,10 @@ class LockerManager(
             val salt = engine.newSalt()
             val verifier = deriveVerifier(locker, new, salt)
             store.upsert(locker, verifier, salt, LockerStore.KDF_PARAMS_TEMPLATE)
-            sessions.remove(locker)
+            // TC-SEC-12: a credential change invalidates EVERY open session at
+            // once — on a shared device one locker's change must not leave the
+            // other two lockers' sessions standing.
+            sessions.clear()
         }
 
     /**
@@ -314,6 +316,16 @@ class LockerManager(
     /** End the session now (timeout, panic gesture, lifecycle stop). */
     fun lockNow(locker: Locker) {
         sessions.remove(locker)
+    }
+
+    /**
+     * TC-SEC-31 (panic gesture) / TC-SEC-04 (auto-lock at ON_STOP): close
+     * every open session at once and modify NO data — no attempt counters,
+     * no rows, no verifier material. The single seam the app layer calls
+     * from the panic handler and the lifecycle watcher.
+     */
+    fun lockAll() {
+        sessions.clear()
     }
 
     /**
@@ -418,6 +430,8 @@ class LockerManager(
             ) = synchronized(lock) { map = map + (locker to handle) }
 
             fun remove(locker: Locker) = synchronized(lock) { map = map - locker }
+
+            fun clear() = synchronized(lock) { map = emptyMap() }
 
             fun contains(locker: Locker): Boolean = synchronized(lock) { locker in map }
         }
