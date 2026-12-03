@@ -13,19 +13,33 @@ import org.junit.Test
  * The lock call itself is `LockerManager.lockAll` (the #51 seam); the
  * watcher's own contract is WHICH lifecycle event fires it.
  */
+@org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class)
+@org.robolectric.annotation.Config(sdk = [34], application = dagger.hilt.android.testing.HiltTestApplication::class)
 class AutoLockWatcherTest {
     private class Recorder : AutoLockGate {
         val calls = mutableListOf<String>()
+
         override fun lockAllNow() {
             calls.add("lock")
         }
     }
 
+    private fun owner(): androidx.lifecycle.LifecycleOwner =
+        object : androidx.lifecycle.LifecycleOwner {
+            override val lifecycle: androidx.lifecycle.Lifecycle =
+                androidx.lifecycle.LifecycleRegistry(this).apply {
+                    handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
+                    handleLifecycleEvent(Lifecycle.Event.ON_START)
+                    handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
+                }
+        }
+
     @Test
     fun `ON_STOP fires the lock`() {
         val gate = Recorder()
         val watcher = AutoLockWatcher(gate)
-        watcher.onStateChanged(Lifecycle.Event.ON_STOP)
+        val owner = owner()
+        watcher.onStop(owner)
         assertEquals("one lock call on stop", 1, gate.calls.size)
     }
 
@@ -33,7 +47,7 @@ class AutoLockWatcherTest {
     fun `ON_PAUSE never fires the lock`() {
         val gate = Recorder()
         val watcher = AutoLockWatcher(gate)
-        watcher.onStateChanged(Lifecycle.Event.ON_PAUSE)
+        watcher.onPause(owner())
         assertTrue("no lock on pause", gate.calls.isEmpty())
     }
 
@@ -41,13 +55,9 @@ class AutoLockWatcherTest {
     fun `ON_RESUME and ON_START never fire the lock`() {
         val gate = Recorder()
         val watcher = AutoLockWatcher(gate)
-        watcher.onStateChanged(Lifecycle.Event.ON_RESUME)
-        watcher.onStateChanged(Lifecycle.Event.ON_START)
+        val owner = owner()
+        watcher.onStart(owner)
+        watcher.onResume(owner())
         assertTrue(gate.calls.isEmpty())
     }
-}
-
-/** The lock seam the watcher drives (impl = LockerManager.lockAll). */
-interface AutoLockGate {
-    fun lockAllNow()
 }

@@ -22,8 +22,18 @@ class KoshaRootRoutingTest {
             KoshaRootState.routing(acknowledged = true, lockerState = null),
         )
         assertEquals(
-            FirstRunRouter.route(acknowledged = false, lockerState = com.roshansahu.kosha.core.security.LockerState.Unlocked(expiresAt = null)),
-            KoshaRootState.routing(acknowledged = false, lockerState = com.roshansahu.kosha.core.security.LockerState.Unlocked(expiresAt = null)),
+            FirstRunRouter.route(
+                acknowledged = false,
+                lockerState =
+                    com.roshansahu.kosha.core.security.LockerState
+                        .Unlocked(expiresAt = null),
+            ),
+            KoshaRootState.routing(
+                acknowledged = false,
+                lockerState =
+                    com.roshansahu.kosha.core.security.LockerState
+                        .Unlocked(expiresAt = null),
+            ),
         )
     }
 
