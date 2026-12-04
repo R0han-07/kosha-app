@@ -1,7 +1,7 @@
 # PH-05 execution audit — Capture
 
 **Status:** In progress (session 27, 2026-12-04) — engine legs begun.
-**Scope:** PH-05-01..06 done; 07..08 pending.
+**Scope:** PH-05-01..07 done; 08 pending.
 
 | Task | Status | Code path | Test evidence |
 |---|---|---|---|
@@ -17,5 +17,6 @@
 
 | PH-05-06 | Done (unit-verified) | `feature-capture`: `LinkActions` (SCR-08's outbound intents: Open → ACTION_VIEW with the stored url incl. fragment — TC-LINK-01; no browser → ERR-LINK-NOBROWSER with a copy action offered, never a crash — TC-LINK-02; copy from a locked item sets the sensitive flag + the 60 s scheduled clear, unlocked is a plain copy — TC-LINK-03; share-as-Markdown `[title](url)` with title brackets escaped and sensitive-aware — TC-LINK-05 / NW-35) | `LinkActionsTest` 8 tests; mutations no-copy-on-no-browser and no-scheduled-clear both RED then reverted; the Compose detail screen rides on this engine |
 
-| PH-05-07 | Pending | — | — |
+| PH-05-07 | Done (unit-verified) | `feature-capture`: `FetchEngine` (CL-14's eligibility decided BEFORE any network touch: previews off / never-fetch host / non-http scheme → SKIPPED with ZERO invocations — the phase gate's no-socket leg via the injected `UrlFetcher` test-double counting invocations, TC-CAP-07; network down or the daily cap (200) reached → UNAVAILABLE with no fetch; the 1 s rate limiter holds a too-soon fetch; a failing fetch sets UNAVAILABLE while the item stays readable — TC-CAP-08; a never-fetch domain produces zero attempts — TC-LINK-06) | `FetchPolicyTest` 8 tests + `CountingFetcher`/`FailingFetcher` doubles; mutations previews-off-fetches-anyway, cap off-by-one, and never-fetch-list-emptied all RED then reverted |
+
 | PH-05-08 | Pending | — | — |
