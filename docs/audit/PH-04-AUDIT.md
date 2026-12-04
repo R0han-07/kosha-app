@@ -1,6 +1,6 @@
 # PH-04 phase audit — Library and organisation
 
-> **Status:** In progress (session 24, 2026-12-04) · **Scope:** PH-04-01..05 complete, PH-04-06..11 pending · **Owner:** Roshan Sahu
+> **Status:** In progress (session 24, 2026-12-04) · **Scope:** PH-04-01..07 complete, PH-04-08..11 pending · **Owner:** Roshan Sahu
 >
 > Every row states what EXISTS IN CODE, the exact code path, the test ids that pin it, and the evidence runs. A row is only "Done" when its acceptance tests execute and pass; "unit-verified" means Robolectric/JVM legs green with the device leg pending on the CI emulator or a physical pass.
 
@@ -14,13 +14,13 @@
 | PH-04-03 | Done (unit-verified) | `RowGestureInterpreter` — GS-01 tap / GS-02 long-press, pointer cancellation (A11y 2.5.2), boundary at threshold | `RowGestureInterpreterTest` (incl. exact-threshold boundary test that kills the >=→> mutation; TC-GS-01..03) |
 | PH-04-04 | Done (unit-verified) | `SmartCollectionCounts` — drawer live counts: All, Recent (7-day window), Favourites, Pinned, Uncategorised, Locked, Trash (excludes expired retention) | `SmartCollectionCountsTest` (per-predicate assertions; trash-retention mutation killed; FR-ORG-04/TC-ORG-03) |
 | PH-04-05 | Done (unit-verified) | `FolderTrail` — breadcrumb segments, push/pop navigation primitives, move validation (self/descendant refused) | `FolderTrailTest` (depth-20 round trip; descendant-move mutation killed; TC-ORG-01 navigation leg) |
+| PH-04-06 | Done (unit-verified) | `TagNormaliser` (case-insensitive identity, first-seen spelling canonical, trim/drop-empty) + `TagOperations` — merge moves items, records alias AND moved-count ledger; undo is exact by construction | `TagNormalisationTest` (collapse/trim/empty; merge/alias/undo; 3-item undo; the ledger-ignoring mutation went RED and was reverted; TC-ORG-02) |
+| PH-04-07 | Done (unit-verified) | `MultiSelectState` — long-press enters selection, count = selected.size for the app bar, select-all = the CURRENT filter's visible rows only, cancel exits; `BatchOperations` — 100-item chunks, determinate progress (total pinned every callback), a Cancelled error rolls the whole transaction back to ZERO changes | `BatchOperationsTest` (1,000-item determinate progress; cancel → zero changes; filter-scoped select-all; mutations no-rollback + select-all-ignoring-filter both RED and reverted; TC-ORG-05/13) |
 
 ## Open rows
 
 | Task | Status | Notes |
 |---|---|---|
-| PH-04-06 | Proposed | Tags SCR-16: merge, normalisation (TC-ORG-02) |
-| PH-04-07 | Proposed | Multi-select + batch ops (TC-ORG-05) — enters from GS-02's long-press seam |
 | PH-04-08 | Proposed | Collections SCR-35, sort SCR-37, filter SCR-36 (TC-ORG-06, TC-SRCH-11/12) |
 | PH-04-09..11 | Proposed | Remaining library verticals per docs/PHASES.md §7 |
 

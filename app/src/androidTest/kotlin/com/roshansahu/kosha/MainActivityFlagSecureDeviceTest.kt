@@ -25,7 +25,11 @@ import org.junit.runner.RunWith
 class MainActivityFlagSecureDeviceTest {
     @Test
     fun the_launched_MainActivity_window_carries_FLAG_SECURE_while_gated() {
-        val app = InstrumentationRegistry.getInstrumentation().targetContext
+        // fromApplication REQUIRES the Application object itself; the
+        // target context is a plain Context wrapper (the ClassCastException
+        // from run 06:11:33 was exactly this).
+        val app =
+            InstrumentationRegistry.getInstrumentation().targetContext.applicationContext
         // Fresh-install state: nothing acknowledged, nothing configured.
         app
             .getSharedPreferences("kosha_onboarding", android.content.Context.MODE_PRIVATE)
