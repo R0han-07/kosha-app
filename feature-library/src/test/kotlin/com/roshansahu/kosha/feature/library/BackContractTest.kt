@@ -12,6 +12,7 @@ import org.junit.Test
  * before navigation before the top-level exit rules (B-15/B-16).
  */
 class BackContractTest {
+    @Suppress("LongParameterList")
     private fun state(
         drawerOpen: Boolean = false,
         sheetOpen: Boolean = false,
@@ -70,10 +71,11 @@ class BackContractTest {
             BackAction.CLEAR_QUERY,
             BackContract.resolve(state(searchQuery = "kosha")),
         )
-        // Second press (query now empty) navigates.
+        // Second press (query now empty, still on the search screen)
+        // navigates away from search (B-05's second press).
         assertEquals(
             BackAction.NAVIGATE_BACK,
-            BackContract.resolve(state(searchQuery = null, topLevel = true)),
+            BackContract.resolve(state(searchQuery = null, childScreen = true)),
         )
     }
 
