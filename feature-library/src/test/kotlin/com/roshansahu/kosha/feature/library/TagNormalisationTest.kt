@@ -15,8 +15,9 @@ import org.junit.Test
 class TagNormalisationTest {
     @Test
     fun `work and Work collapse to one tag`() {
+        // First-seen spelling is the canonical form; the case-variant drops.
         val tags = TagNormaliser.normalise(listOf("Work", "work", "Waltz"))
-        assertEquals(listOf("Waltz", "Work"), tags)
+        assertEquals(listOf("Work", "Waltz"), tags)
     }
 
     @Test
@@ -27,21 +28,42 @@ class TagNormalisationTest {
 
     @Test
     fun `merge moves items and records the alias`() {
-        val state = TagState(tags = listOf("Work", "work"), itemsByTag = mapOf("Work" to listOf(1, 2), "work" to listOf(3)))
-        val merged = TagOperations.merge(state, source = "work", target = "Work")
+        val state =
+            TagState(
+                tags = listOf("Work", "trips"),
+                itemsByTag = mapOf("Work" to listOf(1, 2), "trips" to listOf(3)),
+            )
+        val merged = TagOperations.merge(state, source = "trips", target = "Work").getOrThrow()
         assertEquals(listOf(1, 2, 3), merged.itemsByTag["Work"])
-        assertTrue(merged.aliases.containsKey("work"))
-        assertEquals("Work", merged.aliases["work"])
+        assertTrue(merged.aliases.containsKey("trips"))
+        assertEquals("Work", merged.aliases["trips"])
     }
 
     @Test
     fun `undo restores the merged tag with its items`() {
-        val state = TagState(tags = listOf("Work", "work"), itemsByTag = mapOf("Work" to listOf(1, 2), "work" to listOf(3)))
-        val merged = TagOperations.merge(state, source = "work", target = "Work")
-        val undone = TagOperations.undoMerge(merged, source = "work", target = "Work")
-        assertEquals(listOf(3), undone.itemsByTag["work"])
+        val state =
+            TagState(
+                tags = listOf("Work", "trips"),
+                itemsByTag = mapOf("Work" to listOf(1, 2), "trips" to listOf(3)),
+            )
+        val merged = TagOperations.merge(state, source = "trips", target = "Work").getOrThrow()
+        val undone = TagOperations.undoMerge(merged, source = "trips", target = "Work")
+        assertEquals(listOf(3), undone.itemsByTag["trips"])
         assertEquals(listOf(1, 2), undone.itemsByTag["Work"])
         assertTrue("the alias is gone after undo", undone.aliases.isEmpty())
+    }
+
+    @Test
+    fun `undo is exact when more than one item moved`() {
+        val state =
+            TagState(
+                tags = listOf("Work", "trips"),
+                itemsByTag = mapOf("Work" to listOf(1, 2), "trips" to listOf(3, 4, 5)),
+            )
+        val merged = TagOperations.merge(state, source = "trips", target = "Work").getOrThrow()
+        val undone = TagOperations.undoMerge(merged, source = "trips", target = "Work")
+        assertEquals(listOf(3, 4, 5), undone.itemsByTag["trips"])
+        assertEquals(listOf(1, 2), undone.itemsByTag["Work"])
     }
 
     @Test
