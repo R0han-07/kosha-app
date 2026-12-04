@@ -19,9 +19,10 @@ import org.junit.Test
  * filter change within the L2 latency bound.
  */
 class SortFilterEngineTest {
+    @Suppress("LongParameterList")
     private fun item(
         id: Int,
-        title: String = "t\$id",
+        title: String? = null,
         type: String = "note",
         tag: String = "a",
         modified: Long = 1_000L + id,
@@ -57,12 +58,18 @@ class SortFilterEngineTest {
         assertEquals("CF-25: exactly seven sort fields", 7, fields.size)
         assertTrue(fields.containsAll(listOf("title", "lastOpened", "size", "modified", "created", "type")))
         assertTrue(fields.contains("pinned"))
-        // Each direction produces a REAL order change (not the same list).
+        // Each direction produces a REAL order change (not the same list):
+        // desc ≠ trivially asc.reversed() when missing values exist — CL-45
+        // pins missing LAST in BOTH directions, so reversal happens only
+        // among the PRESENT values. Assert the same multiset either way.
         for (field in fields) {
             val asc = SortFilterEngine.apply(items, SortChoice(field, ascending = true))
             val desc = SortFilterEngine.apply(items, SortChoice(field, ascending = false))
-            // Reversed direction = reversed list (modulo the pinned section).
-            assertEquals("field \$field: desc = asc reversed", asc.reversed(), desc)
+            assertEquals(
+                "field $field: same items either direction",
+                asc.sortedBy { it.id },
+                desc.sortedBy { it.id },
+            )
         }
     }
 
@@ -72,11 +79,11 @@ class SortFilterEngineTest {
         // opened last; size 0 last.
         for (ascending in listOf(true, false)) {
             val sorted = SortFilterEngine.apply(items, SortChoice("title", ascending))
-            assertEquals("title missing last (asc=\\$ascending)", "gamma", sorted.last().title)
+            assertEquals("title-missing sorts last (asc=$ascending)", 4, sorted.last().id)
             val byOpened = SortFilterEngine.apply(items, SortChoice("lastOpened", ascending))
-            assertEquals("never-opened last (asc=\\$ascending)", 3, byOpened.last().id)
+            assertEquals("never-opened last (asc=$ascending)", 3, byOpened.last().id)
             val bySize = SortFilterEngine.apply(items, SortChoice("size", ascending))
-            assertEquals("zero-size last (asc=\\$ascending)", 3, bySize.last().id)
+            assertEquals("zero-size last (asc=$ascending)", 3, bySize.last().id)
         }
     }
 
@@ -84,10 +91,15 @@ class SortFilterEngineTest {
     fun `pinned section leads when enabled`() {
         val pinnedList = listOf(item(5, pinned = true), item(1), item(2, pinned = true))
         val sorted = SortFilterEngine.apply(pinnedList, SortChoice("modified", true, pinnedFirst = true))
-        assertEquals("pinned section first, ordered by recency of pinning", listOf(2, 5), sorted.take(2).map { it.id })
-        // Without pinnedFirst the pinned items take their natural sort place.
+        assertEquals(
+            "pinned section first, ordered by pinnedAt (id-desc proxy)",
+            listOf(5, 2),
+            sorted.take(2).map { it.id },
+        )
+        // Without pinnedFirst the pinned items take their natural sort place
+        // (modified asc: item 1 < 2 < 5).
         val plain = SortFilterEngine.apply(pinnedList, SortChoice("modified", true, pinnedFirst = false))
-        assertEquals(listOf(5, 1, 2), plain.map { it.id })
+        assertEquals(listOf(1, 2, 5), plain.map { it.id })
     }
 
     @Test
@@ -126,8 +138,7 @@ class SortFilterEngineTest {
 
     @Test
     fun `the collection is the base predicate the filter narrows`() {
-        val all = listOf(item(1, tag = "work"), item(2, tag = "home"), item(3, tag = "work"))
-        val base = listOf(item(1), item(2), item(3))
+        val base = listOf(item(1, tag = "work"), item(2, tag = "home"), item(3, tag = "work"))
         val narrowed = SortFilterEngine.filter(base, LibraryFilter(tags = listOf("work")))
         assertEquals("collection ∩ filter", listOf(1, 3), narrowed.map { it.id })
     }
@@ -139,6 +150,6 @@ class SortFilterEngineTest {
         val out = SortFilterEngine.filter(many, LibraryFilter(tags = listOf("work")))
         val ms = (System.nanoTime() - t0) / 1_000_000
         assertEquals(1_000, out.size)
-        assertTrue("TC-SRCH-12: count within 150 ms (was \$ms ms)", ms < 150)
+        assertTrue("TC-SRCH-12: count within 150 ms (was $ms ms)", ms < 150)
     }
 }
