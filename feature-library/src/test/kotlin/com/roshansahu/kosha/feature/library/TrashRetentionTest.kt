@@ -18,6 +18,11 @@ import org.junit.Test
  * exactly retention-days-old is retained; one second older is purged.
  */
 class TrashRetentionTest {
+    init {
+        // The engine's clock, pinned to the test's NOW constant.
+        RetentionSweep.clock = { NOW }
+    }
+
     private fun trashed(
         id: Int,
         folder: String = "Research",
@@ -85,6 +90,6 @@ class TrashRetentionTest {
 
     companion object {
         private const val DAY = 86_400_000L
-        private val NOW = 1_700_000_000_000L
+        private const val NOW = 1_700_000_000_000L
     }
 }

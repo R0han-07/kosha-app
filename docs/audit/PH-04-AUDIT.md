@@ -1,6 +1,6 @@
 # PH-04 phase audit — Library and organisation
 
-> **Status:** In progress (session 24, 2026-12-04) · **Scope:** PH-04-01..08 complete, PH-04-09..11 pending · **Owner:** Roshan Sahu
+> **Status:** In progress (session 24, 2026-12-04) · **Scope:** PH-04-01..09 complete, PH-04-10..11 pending · **Owner:** Roshan Sahu
 >
 > Every row states what EXISTS IN CODE, the exact code path, the test ids that pin it, and the evidence runs. A row is only "Done" when its acceptance tests execute and pass; "unit-verified" means Robolectric/JVM legs green with the device leg pending on the CI emulator or a physical pass.
 
@@ -17,6 +17,7 @@
 | PH-04-06 | Done (unit-verified) | `TagNormaliser` (case-insensitive identity, first-seen spelling canonical, trim/drop-empty) + `TagOperations` — merge moves items, records alias AND moved-count ledger; undo is exact by construction | `TagNormalisationTest` (collapse/trim/empty; merge/alias/undo; 3-item undo; the ledger-ignoring mutation went RED and was reverted; TC-ORG-02) |
 | PH-04-07 | Done (unit-verified) | `MultiSelectState` — long-press enters selection, count = selected.size for the app bar, select-all = the CURRENT filter's visible rows only, cancel exits; `BatchOperations` — 100-item chunks, determinate progress (total pinned every callback), a Cancelled error rolls the whole transaction back to ZERO changes | `BatchOperationsTest` (1,000-item determinate progress; cancel → zero changes; filter-scoped select-all; mutations no-rollback + select-all-ignoring-filter both RED and reverted; TC-ORG-05/13) |
 | PH-04-08 | Done (unit-verified) | `LibraryItem` + `SortFilterEngine` — the seven CF-25 fields each asc/desc with CL-45's missing-last law (null title, never-opened, 0-size last regardless of direction), pinned-first section (id-desc proxy), `SortPreferencesStore` persisting per collection (Library/Folder/Search/Trash independent); filter = CL-44 AND-across/OR-within, collection as base predicate | `SortFilterEngineTest` (7 fields both directions; missing-last both directions; pinned section; per-collection persistence; AND/OR law; 2,000-item filter under the TC-SRCH-12 bound; mutations missing-first + AND-within-tags + shared-store-key all RED and reverted; TC-ORG-06/SRCH-11/12) |
+| PH-04-09 | Done (unit-verified) | `TrashOperations` — restore to the ORIGINAL folder, deleted-folder re-route to Inbox WITH a notice (CF-20/TC-DATA-01/02); `Retention` 7/30/90/never windows, `RetentionSweep.preview` flags out-of-window items with the count, the sweep purges EXACTLY at the boundary (strictly older only) and NEVER purges nothing | `TrashRetentionTest` (original-folder restore; deleted-folder Inbox+notice; the four windows; preview count + flagged ids; boundary retained/older purged; never-purges-nothing; mutations boundary-inclusive + restore-ignores-folder + never-guard-dropped all RED and reverted; TC-DATA-01/02/09) |
 
 ## Open rows
 
