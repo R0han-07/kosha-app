@@ -59,7 +59,7 @@ class UndoRepositoryTest {
             now = 1_000
             val undone = r.undo()
             assertNotNull(undone)
-            assertEquals("the $kind undo runs the compensating write", kind, undone.kind)
+            assertEquals("the $kind undo runs the compensating write", kind, undone!!.kind)
             assertTrue(compensating.applied)
         }
     }
@@ -87,9 +87,23 @@ class UndoRepositoryTest {
         assertFalse(r.hasLiveAction())
     }
 
+    @Test
+    fun `a second undo after a successful one does nothing`() {
+        var now = 0L
+        val r = repo { now }
+        val c = InMemoryCommand()
+        r.register(label = "Trash 1 item", compensating = c)
+        now = 1_000
+        assertNotNull(r.undo())
+        val second = r.undo()
+        assertNull("the slot is consumed — no double undo", second)
+        assertTrue("the compensating write ran exactly once", c.applied)
+    }
+
     /** Counts as a compensating write: records that it ran. */
     private class InMemoryCommand : () -> Unit {
         var applied = false
+
         override fun invoke() {
             applied = true
         }
