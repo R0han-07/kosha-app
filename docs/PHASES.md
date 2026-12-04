@@ -119,7 +119,7 @@ Ordered **before** any content feature, because content features must be built o
 | PH-04-10 | Undo system | 04-07 | `TC-DATA-03` |
 | PH-04-11 | Back-behaviour contract `B-01…B-25` | 04-02 | `TC-NAV-01…12` |
 
-**Execution audit:** PH-04-01..05 are done unit-verified — full per-row status, code paths and test evidence in [audit/PH-04-AUDIT.md](audit/PH-04-AUDIT.md).
+**Execution audit:** PH-04-01..11 are done unit-verified (engine legs; UI wiring continues in the owner's verticals) — full per-row status, code paths and test evidence in [audit/PH-04-AUDIT.md](audit/PH-04-AUDIT.md).
 
 **Phase gate:** full CRUD + organise + search-lite works offline and with the app lock on.
 
