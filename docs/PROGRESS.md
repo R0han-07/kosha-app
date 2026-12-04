@@ -1012,3 +1012,14 @@ CONTINUE: next task = PH-04-01 onboarding vault creation
 5. PH-04-02 (Library SCR-05 seven states) next vertical slice, same loop; then PH-04-03..11.
 
 CONTINUE: next task = poll #53 at a60a75c → merge; rebase #55 onto main; host LockSetupScreen + watcher wiring; audit rows; PH-04-02
+
+## Session 23 (2026-12-04) — the last AF-03 attempt + honesty guards
+
+**State at writing: main = 321df7c. #53 head 8dceb7e (CI in flight). #54 rebuilt docs-only-clean (b7cc382 on top of main). #55 = e2db4c4 waiting for rebase. #23 Dependabot open.**
+
+1. **#54 rebuilt clean:** the old branch mixed CI-fix commits with docs (957-line diff). Now: cherry-picked the session-20 CHANGELOG line + session-22 handoff onto main → 2-commit docs-only PR branch. Its stale red checks (J-2 hang era) no longer apply.
+2. **Device honesty guards (directive 2):** tools/device-test-guard.sh — after EVERY connectedDebugAndroidTest invocation (all 5 in ci.yml), parse the XML results, print `tests executed: N`, FAIL the job on N=0. A wedged instrumentation ('Tests 0/2 completed' then 26-minute silence) can never read green again. J-2c's path filter (which silently skipped this PR — its 'success' was never a run) removed: the biometric job runs unconditionally while AF-03 is open.
+3. **The last AF-03 test-side fixes (8dceb7e):** capability probe is now the FIRST statement of each test on the application context (no hostActivity before the assume); the host-activity wait became a bounded hard failure (fail > hang); uiAutomation stays lazy. AF-03 time-box: if this attempt still cannot execute the suite on the CI emulator, AF-03 records 'unit-verified, device-pending' + manual verification steps.
+4. **Sandbox quirk recorded:** the ~/.kosha-bin askpass helper vanished after the recycle; recreated from the token. Branch hygiene from now on: one worktree per branch (wt-ph04 active), `git log --oneline main..HEAD` before every push, no stash across branches.
+
+CONTINUE: next task = poll #53 at 8dceb7e → merge-if-green (guard requires tests executed > 0) or record AF-03 device-pending; merge #54; review-merge #23; rebase #55 onto main; LockSetupScreen + AutoLockWatcher hosting; PH-04 audit rows + hostile review; PH-04-02
