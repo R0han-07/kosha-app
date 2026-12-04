@@ -33,7 +33,13 @@ class OfflineChipPolicyTest {
 
     @Test
     fun `fetch disabled in settings never shows the chip`() {
-        val chip = OfflineChipPolicy.evaluate(networkAvailable = false, fetchAttempted = true, fetchFailed = true, fetchDisabled = true)
+        val chip =
+            OfflineChipPolicy.evaluate(
+                networkAvailable = false,
+                fetchAttempted = true,
+                fetchFailed = true,
+                fetchDisabled = true,
+            )
         assertFalse(chip.visible)
     }
 

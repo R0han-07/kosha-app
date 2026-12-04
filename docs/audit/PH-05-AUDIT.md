@@ -1,7 +1,7 @@
 # PH-05 execution audit — Capture
 
-**Status:** In progress (session 27, 2026-12-04) — engine legs begun.
-**Scope:** PH-05-01..07 done; 08 pending.
+**Status:** Phase complete — engine legs 01..08 all done (session 28, 2026-12-04). UI verticals (Compose sheets, Glance widget, receiver wiring) remain for the owner's pairing sessions; every vertical's logic is pinned by the engines below.
+**Scope:** PH-05-01..08 done.
 
 | Task | Status | Code path | Test evidence |
 |---|---|---|---|
@@ -19,4 +19,5 @@
 
 | PH-05-07 | Done (unit-verified) | `feature-capture`: `FetchEngine` (CL-14's eligibility decided BEFORE any network touch: previews off / never-fetch host / non-http scheme → SKIPPED with ZERO invocations — the phase gate's no-socket leg via the injected `UrlFetcher` test-double counting invocations, TC-CAP-07; network down or the daily cap (200) reached → UNAVAILABLE with no fetch; the 1 s rate limiter holds a too-soon fetch; a failing fetch sets UNAVAILABLE while the item stays readable — TC-CAP-08; a never-fetch domain produces zero attempts — TC-LINK-06) | `FetchPolicyTest` 8 tests + `CountingFetcher`/`FailingFetcher` doubles; mutations previews-off-fetches-anyway, cap off-by-one, and never-fetch-list-emptied all RED then reverted |
 
-| PH-05-08 | Pending | — | — |
+| PH-05-08 | Done (unit-verified) | `feature-capture`: `OfflineChipPolicy` (CL-40's visibility table: the chip shows ONLY when offline AND a fetch was attempted and failed — `Offline — showing your saved items`, dismissible; hidden with no fetch attempted or a successful fetch; never shown while fetch is disabled in settings; `fromEngineResult` wires TC-CAP-08's engine UNAVAILABLE outcome to the chip; dismissal clears it for the session) | `OfflineChipPolicyTest` 7 tests; mutations chip-on-any-offline and fetch-disabled-ignored both RED then reverted |
+
