@@ -72,7 +72,7 @@ Not reachable by tapping (§2). The behaviour exists and is pinned by tests:
 
 ## 9. AF-03 biometric gate on a physical device (device-pending legs)
 
-**Why manual (D-216):** the CI emulator cannot execute the fake-fingerprint instrumentation (run 47246798031: `Tests 0/2` then 24-minute silence, across six distinct fix cycles). The unit suite pins the gate's logic; this section pins its device behaviour on real hardware.
+**Why manual (D-216):** the CI emulator cannot execute the simulated-fingerprint instrumentation (run 47246798031: `Tests 0/2` then 24-minute silence, across six distinct fix cycles). The unit suite pins the gate's logic; this section pins its device behaviour on real hardware.
 
 **Steps (one fingerprint-enrolled device, API 29+):**
 1. Install the release APK; complete onboarding; at lock setup choose a PIN (or Skip).
