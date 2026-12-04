@@ -269,10 +269,13 @@ jobs:
             # 16:41:23 '0/2' with NO test names + 'Failed to start Emulator
             # console' immediately before — runner wedged pre-test).
             ./gradlew :feature-security:connectedDebugAndroidTest --stacktrace
+            tools/device-test-guard.sh feature-security
             adb -s emulator-5554 emu kill || true
             sleep 5
             ./gradlew :app:connectedDebugAndroidTest --stacktrace
+            tools/device-test-guard.sh app
             ./gradlew :core-security:connectedDebugAndroidTest --stacktrace
+            tools/device-test-guard.sh core-security
 
   # Session-8 directive 3: TC-DB-06/TC-DB-08 (SQLCipher on-disk
   # encryption + Keystore wrap) need the emulator's native lib and real
@@ -304,13 +307,11 @@ jobs:
           echo "count=$CHANGED" >> "$GITHUB_OUTPUT"
           echo "core-database changed files: $CHANGED"
       - name: "Set up JDK"
-        if: steps.changed.outputs.count != '0'
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: "temurin"
           java-version: "17"
       - name: "Enable KVM (per emulator-runner README)"
-        if: steps.changed.outputs.count != '0'
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger /dev/kvm
@@ -329,6 +330,7 @@ jobs:
           disable-animations: true
           script: |
             ./gradlew :core-database:connectedDebugAndroidTest --stacktrace
+            tools/device-test-guard.sh core-database
       - name: "Report skips honestly"
         if: steps.changed.outputs.count == '0'
         run: |
@@ -382,18 +384,11 @@ jobs:
     steps:
       - name: "Checkout"
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - name: "Probe changed files (feature-security)"
-        id: changed
+      - name: "Note: this job always runs while AF-03 is open"
         run: |
-          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
-            BASE="origin/$GITHUB_BASE_REF"
-            git fetch --depth=1 "$BASE" 2>/dev/null || true
-            CHANGED=$(git diff --name-only "$BASE"...HEAD 2>/dev/null | grep -cE "^feature-security/" || true)
-          else
-            CHANGED=$(git diff --name-only HEAD~1..HEAD 2>/dev/null | grep -cE "^feature-security/" || true)
-          fi
-          echo "count=$CHANGED" >> "$GITHUB_OUTPUT"
-          echo "feature-security changed files: $CHANGED"
+          echo "AF-03 is open: the biometric device suite runs on every event."
+          echo "The old path filter silently skipped PRs whose base-fetch failed"
+          echo "(whole-log evidence run 47167827602: J-2c 'success' was a SKIP)."
       - name: "Set up JDK"
         if: steps.changed.outputs.count != '0'
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
@@ -406,7 +401,6 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger /dev/kvm
       - name: "Run AF-03 biometric gate test on emulator (fake finger)"
-        if: steps.changed.outputs.count != '0'
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 34
@@ -420,7 +414,4 @@ jobs:
           disable-animations: true
           script: |
             ./gradlew :feature-security:connectedDebugAndroidTest --stacktrace
-      - name: "Report skips honestly"
-        if: steps.changed.outputs.count == '0'
-        run: |
-          echo "SKIPPED: no feature-security changes in this event; AF-03 device test still covered by the nightly J-2 full sweep."
+            tools/device-test-guard.sh feature-security

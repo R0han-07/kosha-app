@@ -93,9 +93,15 @@ class BiometricUnlockDeviceTest {
 
     @Test
     fun a_successful_strong_fingerprint_verifies_the_gate() {
-        // Capability probe: STRONG biometrics enrollable on this runner.
-        val bm = BiometricManager.from(hostActivity())
-        val can = bm.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+        // Capability probe FIRST, on the APPLICATION context: no activity,
+        // no blocking seam before the assume (whole-log evidence: the old
+        // probe entered hostActivity() first and the suite wedged with
+        // 'Tests 0/2 completed' for 26 minutes).
+        val app = InstrumentationRegistry.getInstrumentation().targetContext
+        val can =
+            BiometricManager
+                .from(app)
+                .canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG)
         assumeTrue(
             "no enrollable STRONG sensor on this runner (API ${Build.VERSION.SDK_INT}, can=$can)",
             can == BiometricManager.BIOMETRIC_SUCCESS || can == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED,
@@ -116,8 +122,12 @@ class BiometricUnlockDeviceTest {
 
     @Test
     fun a_failed_fingerprint_does_not_unlock() {
-        val bm = BiometricManager.from(hostActivity())
-        val can = bm.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+        // Same application-context capability probe first (see above).
+        val app = InstrumentationRegistry.getInstrumentation().targetContext
+        val can =
+            BiometricManager
+                .from(app)
+                .canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG)
         assumeTrue(
             "no enrollable STRONG sensor on this runner (API ${Build.VERSION.SDK_INT}, can=$can)",
             can == BiometricManager.BIOMETRIC_SUCCESS || can == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED,
@@ -160,7 +170,7 @@ class BiometricUnlockDeviceTest {
             }
         }.apply { isDaemon = true }.start()
         if (!launched.await(20, TimeUnit.SECONDS)) {
-            assumeTrue("host activity never reached RESUMED on this emulator", false)
+            org.junit.Assert.fail("host activity never reached RESUMED within 20 s — emulator wedged")
         }
         checkNotNull(ref.get())
         return ref.get()
