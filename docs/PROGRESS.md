@@ -1035,3 +1035,23 @@ CONTINUE: next task = poll #55 (a4e0deb) → merge-if-green → PH-04-06 (tags) 
 5. #53 stays open per D-216 (device pass = UA-4 on physical hardware).
 
 CONTINUE: next task = poll #55 at 64b9d5d → merge-if-green → verify the three audit artifacts on main → PH-04-07 (multi-select + batch ops)
+
+## Session 25 close-out (2026-12-04)
+
+**State at stop: main = aba1385 (the #55 merge). Open: #53 (D-216 device-pending, unchanged). #55 MERGED.**
+
+1. **#55 merged after the device leg was fixed for real.** Three root-causes in sequence, each read from the whole CI log: (a) the blind uiautomator drive never advanced past onboarding — its own diagnostic (failure message carrying the last visible screen) showed the drive stopped on the NAV BAR, app gone; (b) the entry-point route cast the production component to a test-side interface it does not implement (Hilt does not aggregate androidTest entry points into a separately-built production app) — ClassCastException twice; (c) the fix: the device test constructs DatabaseModule's exact real chain (DatabaseFactory.create with the real Keystore-wrapped passphrase → production RoomLockerStore over the real SQLCipher DB → real LockerManager over CryptoEngine), configured on Dispatchers.IO. Final CI at 247d8dd: all 8 checks green, guard printed `tests executed: 2, skipped: 0 (app)`, `4 (core-security)`, `1 (feature-security)` — every device suite executed > 0. Merged via tools/merge-if-green.sh → aba1385.
+2. **PH-04-07 DONE (RED→GREEN, mutations killed):** MultiSelectState (long-press enters selection, count for the app bar, select-all = the current filter's visible rows only, cancel exits) + BatchOperations (100-item chunks, determinate progress pinned to the total, a Cancelled error rolls the whole transaction back to ZERO changes). Mutations (cancel-without-rollback; select-all ignoring the filter) both went RED and were reverted.
+3. **Verified on main post-merge (directive 3 satisfied):** docs/audit/PH-04-AUDIT.md with completed rows PH-04-01..07, the PHASES.md execution-audit pointer, MANUAL-TEST-SCRIPT.md §9 (D-216 physical-device biometric steps), guard + guard self-test — all on main.
+4. The uiautomator dependency (added for the abandoned blind drive) was fully removed: dep, catalogue entry, licence row, verification-metadata hashes — no orphan references (the docs id gate caught the dangling mention and it was reworded).
+
+**Trap added:** (bb) a test-only Hilt entry point defined in the androidTest source set does NOT exist on the production component — `EntryPointAccessors.fromApplication` on the real app casts to an interface the SingletonCImpl never implements; on device tests, construct the real DI chain directly in the test (the repo's own BiometricUnlockDeviceTest pattern) instead of bridging into the app graph; (cc) a UI-drive test's failure message must carry the last visible screen — it turned a 12-minute-per-cycle guessing game into one read.
+
+**Next 5 tasks:**
+1. PH-04-08: collections (SCR-35) + sort (SCR-37) + filter (SCR-36) — TC-ORG-06, TC-SRCH-11/12.
+2. PH-04-09..11: the remaining library verticals per the phase brief.
+3. Update docs/PHASES.md + docs/TESTING.md rows for the merged PH-04-06/07 statuses if the owner wants them mirrored.
+4. #53 stays open per D-216 (device pass = UA-4 on physical hardware).
+5. Owner files in docs/owner/: keep recording pending decisions as they arise.
+
+CONTINUE: next task = PH-04-08 (collections + sort + filter)
