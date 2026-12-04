@@ -87,3 +87,28 @@ fun LockSetupScreen(
         }
     }
 }
+
+/**
+ * PH-04-01b: the resource-backed entry point for the setup surface. The
+ * host (app module) calls this; the labels come from THIS module's strings.
+ */
+@Composable
+fun LockSetupScreenFromResources(
+    modifier: Modifier = Modifier,
+    onSubmit: (pin: String) -> Result<Unit>,
+    onConfigured: () -> Unit,
+) {
+    LockSetupScreen(
+        labels =
+            LockSetupLabels(
+                header = "Set your lock",
+                fieldHint = "PIN",
+                tooShortLabel = "4-12 digits",
+                continueLabel = "Continue",
+                skipLabel = "Skip",
+            ),
+        modifier = modifier,
+        onSubmit = onSubmit,
+        onConfigured = onConfigured,
+    )
+}

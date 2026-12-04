@@ -19,7 +19,9 @@ import com.roshansahu.kosha.feature.library.LibraryScreen
 import com.roshansahu.kosha.feature.library.LibraryScreenLabels
 import com.roshansahu.kosha.feature.security.CredentialGateLabels
 import com.roshansahu.kosha.feature.security.CredentialGateScreen
+import com.roshansahu.kosha.feature.security.LockSetupScreenFromResources
 import com.roshansahu.kosha.feature.security.OnboardingScreenFromResources
+import com.roshansahu.kosha.onboarding.LockSetupSubmitWiring
 import com.roshansahu.kosha.onboarding.MainActivityRoutingSource
 import com.roshansahu.kosha.onboarding.RoutingTarget
 import dagger.hilt.android.AndroidEntryPoint
@@ -38,12 +40,33 @@ import dagger.hilt.android.AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private val secureScreenPolicy = SecureScreenPolicy()
 
+    @javax.inject.Inject
+    lateinit var lockerManager: com.roshansahu.kosha.core.security.LockerManager
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val routingSource = MainActivityRoutingSource(this)
+        // TC-SEC-04 / AF-04.b: lock every configured locker at ON_STOP — and
+        // only there (ON_PAUSE fires for dialogs/shade; locking there would
+        // re-lock the vault in normal use, the defect the test exists for).
+        lifecycle.addObserver(
+            com.roshansahu.kosha.security.AutoLockWatcher(
+                object : com.roshansahu.kosha.security.AutoLockGate {
+                    override fun lockAllNow() {
+                        lockerManager.lockAll()
+                    }
+                },
+            ),
+        )
+        val routingSource =
+            MainActivityRoutingSource(
+                this,
+                lockerState = { lockerManager.state(com.roshansahu.kosha.core.security.Locker.APP_LOCK) },
+            )
+        val lockSetupSubmit = LockSetupSubmitWiring(lockerManager)
         setContent {
             KoshaRoot(
                 routingSource = routingSource,
+                lockSetupSubmit = lockSetupSubmit,
                 onGateChanged = { gated ->
                     // AF-09: the window flag follows the hosted surface —
                     // FLAG_SECURE while the credential gate shows, cleared
@@ -72,6 +95,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun KoshaRoot(
     routingSource: MainActivityRoutingSource,
+    lockSetupSubmit: LockSetupSubmitWiring,
     onGateChanged: (Boolean) -> Unit,
 ) {
     var routing by remember { mutableStateOf(routingSource.currentRouting()) }
@@ -89,7 +113,19 @@ private fun KoshaRoot(
                 },
             )
         }
-        RoutingTarget.LOCK_SETUP, RoutingTarget.CREDENTIAL_GATE, RoutingTarget.LIBRARY -> {
+        RoutingTarget.LOCK_SETUP -> {
+            // Pre-vault public UI: no FLAG_SECURE (the vault does not exist
+            // yet; AF-09 flags the credential gate only). Submit configures
+            // APP_LOCK through the wiring seam; skip routes forward without
+            // a locker (FR-SEC-01's "or later in Settings" leg).
+            LaunchedEffect(Unit) { onGateChanged(false) }
+            LockSetupScreenFromResources(
+                onSubmit = { pin -> lockSetupSubmit.submit(pin.toCharArray()) },
+                onConfigured = { routing = routingSource.currentRouting() },
+                modifier = Modifier,
+            )
+        }
+        RoutingTarget.CREDENTIAL_GATE, RoutingTarget.LIBRARY -> {
             var gated by remember { mutableStateOf(true) }
 
             LaunchedEffect(gated) { onGateChanged(gated) }
