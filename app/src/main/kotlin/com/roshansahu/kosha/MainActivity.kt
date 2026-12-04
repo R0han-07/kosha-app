@@ -25,6 +25,7 @@ import com.roshansahu.kosha.onboarding.LockSetupSubmitWiring
 import com.roshansahu.kosha.onboarding.MainActivityRoutingSource
 import com.roshansahu.kosha.onboarding.RoutingTarget
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
 
 /**
  * Composition root activity. PH-03-04 (F-019) put the library behind the
@@ -98,9 +99,15 @@ private fun KoshaRoot(
     lockSetupSubmit: LockSetupSubmitWiring,
     onGateChanged: (Boolean) -> Unit,
 ) {
-    var routing by remember { mutableStateOf(routingSource.currentRouting()) }
+    // F1 (session-24): the initial decision arrives OFF-Main (the locker
+    // read is a blocking Room query; the store reads prefs disk) — the
+    // device suite's StrictMode crashed the old main-thread resolution in
+    // onCreate (run 47251608602). ONBOARDING is the safe first frame until
+    // the background decision lands.
+    var routing by remember { mutableStateOf(RoutingTarget.ONBOARDING to false) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
 
-    LaunchedEffect(Unit) { routing = routingSource.currentRouting() }
+    LaunchedEffect(Unit) { routing = routingSource.routingInBackground() }
 
     when (routing.first) {
         RoutingTarget.ONBOARDING -> {
@@ -109,7 +116,7 @@ private fun KoshaRoot(
             OnboardingScreenFromResources(
                 modifier = Modifier,
                 onAcknowledged = {
-                    routing = routingSource.currentRouting()
+                    scope.launch { routing = routingSource.routingInBackground() }
                 },
             )
         }
@@ -121,47 +128,55 @@ private fun KoshaRoot(
             LaunchedEffect(Unit) { onGateChanged(false) }
             LockSetupScreenFromResources(
                 onSubmit = { pin -> lockSetupSubmit.submit(pin.toCharArray()) },
-                onConfigured = { routing = routingSource.currentRouting() },
+                onConfigured = {
+                    scope.launch { routing = routingSource.routingInBackground() }
+                },
                 modifier = Modifier,
             )
         }
         RoutingTarget.CREDENTIAL_GATE, RoutingTarget.LIBRARY -> {
-            var gated by remember { mutableStateOf(true) }
-
-            LaunchedEffect(gated) { onGateChanged(gated) }
-
-            val gateLabels =
-                CredentialGateLabels(
-                    header = stringResource(R.string.gate_header),
-                    fieldHint = stringResource(R.string.gate_field_hint),
-                    unlockLabel = stringResource(R.string.gate_unlock),
-                    tooShortLabel = stringResource(R.string.gate_too_short),
-                    digitRuleLabel = stringResource(R.string.gate_digit_rule),
-                )
-            val labels =
-                LibraryScreenLabels(
-                    createLabel = stringResource(R.string.library_create),
-                    titleHint = stringResource(R.string.library_title_hint),
-                    bodyHint = stringResource(R.string.library_body_hint),
-                    emptyLabel = stringResource(R.string.library_empty),
-                    deleteLabel = stringResource(R.string.library_delete),
-                    writeFailedLabel = stringResource(R.string.library_write_failed),
-                    keyLostLabel = stringResource(R.string.library_key_lost),
-                )
-            CredentialGateScreen(
-                labels = gateLabels,
-                modifier = Modifier,
-                onUnlocked = { gated = false },
-                onContentBehind = {
-                    if (!gated) {
-                        LibraryScreen(
-                            labels = labels,
-                            isDark = isSystemInDarkTheme(),
-                            modifier = Modifier,
-                        )
-                    }
-                },
-            )
+            GateAndLibrary(onGateChanged = onGateChanged)
         }
     }
+}
+
+/** The SCR-21 gate with the library behind it (extracted: detekt LongMethod). */
+@Composable
+private fun GateAndLibrary(onGateChanged: (Boolean) -> Unit) {
+    var gated by remember { mutableStateOf(true) }
+
+    LaunchedEffect(gated) { onGateChanged(gated) }
+
+    val gateLabels =
+        CredentialGateLabels(
+            header = stringResource(R.string.gate_header),
+            fieldHint = stringResource(R.string.gate_field_hint),
+            unlockLabel = stringResource(R.string.gate_unlock),
+            tooShortLabel = stringResource(R.string.gate_too_short),
+            digitRuleLabel = stringResource(R.string.gate_digit_rule),
+        )
+    val labels =
+        LibraryScreenLabels(
+            createLabel = stringResource(R.string.library_create),
+            titleHint = stringResource(R.string.library_title_hint),
+            bodyHint = stringResource(R.string.library_body_hint),
+            emptyLabel = stringResource(R.string.library_empty),
+            deleteLabel = stringResource(R.string.library_delete),
+            writeFailedLabel = stringResource(R.string.library_write_failed),
+            keyLostLabel = stringResource(R.string.library_key_lost),
+        )
+    CredentialGateScreen(
+        labels = gateLabels,
+        modifier = Modifier,
+        onUnlocked = { gated = false },
+        onContentBehind = {
+            if (!gated) {
+                LibraryScreen(
+                    labels = labels,
+                    isDark = isSystemInDarkTheme(),
+                    modifier = Modifier,
+                )
+            }
+        },
+    )
 }

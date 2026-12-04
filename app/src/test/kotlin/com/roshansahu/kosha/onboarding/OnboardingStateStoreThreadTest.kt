@@ -22,17 +22,20 @@ import org.robolectric.annotation.Config
  * background executor.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [34], application = dagger.hilt.android.testing.HiltTestApplication::class)
 class OnboardingStateStoreThreadTest {
     private lateinit var context: Context
 
     @Before
     fun setUp() {
+        // HiltTestApplication boots WITHOUT StrictMode, so the test installs
+        // the device suite's own death-penalty disk policy here — the same
+        // policy that crashed MainActivity's onCreate (run 47251608602).
         context = ApplicationProvider.getApplicationContext()
         context.deleteSharedPreferences("kosha_onboarding")
-        // Death-penalty disk detection ON — same as the device suite.
         StrictMode.setThreadPolicy(
-            StrictMode.ThreadPolicy.Builder()
+            StrictMode.ThreadPolicy
+                .Builder()
                 .detectDiskReads()
                 .detectDiskWrites()
                 .penaltyDeath()

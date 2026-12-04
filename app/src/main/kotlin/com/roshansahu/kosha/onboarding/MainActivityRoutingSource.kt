@@ -25,4 +25,16 @@ class MainActivityRoutingSource(
         val acknowledged = store.isAcknowledged()
         return FirstRunRouter.route(acknowledged, lockerState()) to acknowledged
     }
+
+    /**
+     * F1 fix (session-24): the routing decision resolved OFF the calling
+     * thread. [MainActivity] calls this from a background dispatcher (the
+     * locker read is a blocking Room query — runBlocking over the store —
+     * and the store's prefs read touches disk; neither may run on main,
+     * the device suite's StrictMode proves it crashed onCreate).
+     */
+    suspend fun routingInBackground(): Pair<RoutingTarget, Boolean> =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            currentRouting()
+        }
 }

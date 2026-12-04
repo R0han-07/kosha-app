@@ -24,7 +24,7 @@ class OnboardingStateStoreTest {
     private fun store(): OnboardingStateStore =
         OnboardingStateStore(
             RuntimeEnvironment.getApplication() as Context,
-            writeExecutor = java.util.concurrent.Executor { it.run() },
+            ioExecutor = java.util.concurrent.Executor { it.run() },
         )
 
     @Test
