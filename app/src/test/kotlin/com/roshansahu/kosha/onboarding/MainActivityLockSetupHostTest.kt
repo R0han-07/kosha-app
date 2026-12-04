@@ -60,7 +60,8 @@ class MainActivityLockSetupHostTest {
             Thread.sleep(50)
         }
         assertTrue(
-            "lock setup is pre-vault public UI — FLAG_SECURE must clear once routing confirms it (AF-09 flags the gate only)",
+            "lock setup is pre-vault public UI — FLAG_SECURE must clear once routing " +
+                "confirms it (AF-09 flags the gate only)",
             cleared,
         )
         controller.destroy()
