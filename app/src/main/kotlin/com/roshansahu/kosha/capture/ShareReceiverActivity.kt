@@ -22,7 +22,8 @@ class ShareReceiverActivity : Activity() {
             finish()
             return
         }
-        val text = if (mime == "text/plain" || mime == "text/uri-list") intent.getStringExtra(Intent.EXTRA_TEXT) else null
+        val isTextShare = mime == "text/plain" || mime == "text/uri-list"
+        val text = if (isTextShare) intent.getStringExtra(Intent.EXTRA_TEXT) else null
         val plan = ShareReceiverPlanner.forText(text)
         if (plan.items.isEmpty() && plan.reject != null) {
             setResult(RESULT_CANCELED)
