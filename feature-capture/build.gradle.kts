@@ -1,7 +1,6 @@
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
-    alias(libs.plugins.kotlin.compose)
     jacoco
 }
 
@@ -31,7 +30,5 @@ kotlin {
 }
 
 dependencies {
-    implementation(project(":core-model"))
-
     testImplementation(libs.junit)
 }
