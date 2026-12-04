@@ -1055,3 +1055,22 @@ CONTINUE: next task = poll #55 at 64b9d5d → merge-if-green → verify the thre
 5. Owner files in docs/owner/: keep recording pending decisions as they arise.
 
 CONTINUE: next task = PH-04-08 (collections + sort + filter)
+
+## Session 26 close-out (2026-12-04)
+
+**State at stop: main = a4c9718 (#58 merged). Open: #53 (D-216 device-pending, unchanged). PH-04's engine legs 01..11 ALL DONE.**
+
+1. **PR #56 merged** (da0943f) — the session-25 close-out docs. CI green at 625ac44; merged via tools/merge-if-green.sh.
+2. **PH-04-08 DONE + PR #57 MERGED (8d2de9f):** `SortFilterEngine` — the seven CF-25 sort fields both directions with CL-45's missing-value law (null title / never-opened / zero-size LAST regardless of direction — the missing-pin survives the comparator reversal), the pinned-first section (id-desc proxy), `SortPreferencesStore` persisting per collection (Library/Folder/Search/Trash independent, survives restart); the filter is CL-44 exactly (AND across categories, OR within a category, collection = base predicate), 2,000-item filter under the TC-SRCH-12 bound. Mutations killed: missing-first, AND-within-tags, shared-store-key.
+3. **PH-04-09/10/11 DONE + PR #58 MERGED (a4c9718):** `TrashOperations` (restore to ORIGINAL folder; deleted-folder → Inbox WITH a notice) + `Retention`/`RetentionSweep` (7/30/90/never; preview flags out-of-window items with the count; the sweep purges EXACTLY at the boundary — strictly older only — never-purges-nothing); `UndoRepository` (the 5 s Snackbar slot: one live action, compensating writes, exact-boundary expiry, no double undo); `BackContract` (UX-FLOWS §5's 25-row back-behaviour contract as a priority-ordered state machine: overlays → mode exits → editor prompts → navigation → B-15/B-16 top-level rules → B-25 onboarding). All RED-first; 9 mutations total killed across the three (incl. the slot-kept mutation that NEEDED the double-undo test).
+4. **Device guard on #58's green run:** app 2 executed, core-security 4 executed (both > 0), feature-security's optional suite reported executed 0 after a runner-side biometric-probe hang — the branch touched only feature-library; the guard's "optional, reported not failing" mode is its design; noted for the owner in case the flake repeats.
+5. **Three engine traps this session:** (dd) `Editor`/`ktlintFormat` re-collapse multi-line function signatures that fit ITS 140-col rule while detekt still flags >120 — shorten the signature (rename/`compareBy(sel)`) instead of wrapping; (ee) a mutation that survives means the TEST is missing a leg, not that the code is fine — the slot-kept undo mutation passed until the double-undo test existed; add the test, kill the mutation; (ff) CL-45's "desc = asc.reversed()" is FALSE when missing values exist — the honest assertion is same-multiset + missing-last-in-both.
+
+**Next 5 tasks:**
+1. PH-05 planning: read docs/PHASES.md's PH-05 row + write the brief (audit/PH-05-BRIEF.md) before any code.
+2. The owner's D-216 physical-device pass (UA-4) — #53 stays open until then.
+3. Watch the feature-security biometric-probe hang: if it repeats on the next run, add a bootstrap timeout around the capability probe.
+4. The v1.1 backlog rows (CF-36's production wiring into the app module's Snackbar) once the owner prioritises.
+5. Update docs/PHASES.md PH-04 row → engine legs complete.
+
+CONTINUE: next task = PH-05 brief (read PHASES.md PH-05 row, write audit/PH-05-BRIEF.md)
