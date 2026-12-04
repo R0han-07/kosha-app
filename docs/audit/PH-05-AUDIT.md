@@ -1,7 +1,7 @@
 # PH-05 execution audit — Capture
 
 **Status:** In progress (session 27, 2026-12-04) — engine legs begun.
-**Scope:** PH-05-01..03 done; 04..08 pending.
+**Scope:** PH-05-01..04 done; 05..08 pending.
 
 | Task | Status | Code path | Test evidence |
 |---|---|---|---|
@@ -11,7 +11,8 @@
 
 | PH-05-03 | Done (unit-verified) | `feature-capture`: `QuickCaptureState` (CF-04's contract: saveEnabled only on non-blank text — TC-CAP-09's Save-disabled leg; back with no text dismisses silently, back with text prompts keep/discard; onSave classifies via CL-10 so prose→NOTE and single-URL→LINK; the ≤2-tap AC pinned as TAP_BUDGET) + `StaticShortcuts` (CF-47's four shortcuts: new-note/new-link/search direct, hidden-vault gated through App Lock first — TC-CAP-12) | `QuickCaptureSheetTest` 8, `ShortcutsTest` 5 = 13 tests; mutations always-prompt-on-back and vault-without-lock-gate both RED then reverted; tile + Compose sheet legs ride on these engines (owner's verticals) |
 
-| PH-05-04 | Pending | — | — |
+| PH-05-04 | Done (unit-verified) | `feature-capture`: `DuplicatePolicy` (CL-12's table verbatim: live-MAIN match without forceSave → SHOW_ALREADY_SAVED; forceSave → SAVE; trashed/HIDDEN/no-match → SAVE — the unique index excludes trashed rows and the vault is invisible to normal flows) + `AlreadySavedSheet` (SCR-30's duplicate resolution: Open existing / Save anyway, "Already saved on <date>" message) + `PasteChipState` (CF-10: the paste-link chip appears ONLY on user-initiated paste of a URL — never on focus, never on non-URL paste; offers Save-as-link) | `DuplicatePolicyTest` 7, `PasteChipPolicyTest` 4 = 11 tests; mutations trashed-prompts-too and chip-on-any-paste both RED then reverted; TC-LINK-04 + TC-CAP-10 engine legs |
+
 | PH-05-05 | Pending | — | — |
 | PH-05-06 | Pending | — | — |
 | PH-05-07 | Pending | — | — |
