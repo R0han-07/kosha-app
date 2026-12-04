@@ -1013,3 +1013,25 @@ CONTINUE: next task = PH-04-01 onboarding vault creation
 5. Keep the device-honesty contract: any new device suite must pass the guard (N>0) or be marked device-pending with manual steps.
 
 CONTINUE: next task = poll #55 (a4e0deb) → merge-if-green → PH-04-06 (tags) slice → PH-04-07 (multi-select); #53 stays open (D-216 device-pending)
+
+## Session 24 close-out (2026-12-04)
+
+**State at stop: main = 5b9858b. Open: #55 (head 64b9d5d — CI in flight at cutoff; all local gates green: app unit+static, feature-library check, androidTest compiles), #53 (D-216 device-pending, unchanged).**
+
+1. **Honesty guard v2 (directive 1) DONE and PROVEN on CI:** `tools/device-test-guard.sh` computes executed = sum(tests) − sum(skipped), prints `tests executed: N, skipped: S`, fails on N=0 for must-run suites AND on any XML-recorded failure/error (gradle can exit 0 while the XML is red). `tools/test-device-test-guard.sh` pins all five behaviours with fixture XMLs (all-skipped must-run FAILS; failures AND errors fail; optional mode reports). CI run 144792234344 printed `tests executed: 2, skipped: 0 (app)` and failed the job on the 1 failing test — the guard does exactly what it claims.
+2. **Content-loss incident, found and FIXED (directive 2):** the session-23 `a4e0deb` "exact tree rebuild" was built from e2db4c4, which PRE-dated the session-23 commits (PH-04-01b hosting, PH-04-02..05 slices). `git diff --stat e2db4c4 HEAD` proved it; the lost commits were recovered from the reflog via cherry-picks (2 mangled test files rewritten cleanly). Final proof: e2db4c4→64b9d5d = +1,300+ lines across the recovered slices.
+3. **F1 (directive 4) fixed TEST-FIRST, in three legs, each pinned by the device suite's real crashes:** (a) OnboardingStateStore: construction does zero disk I/O (the prefs handle is lazy), every read/write runs on the executor — RED under StrictMode death-penalty, mutation-killed; (b) MainActivity injects `Provider<LockerManager>` so Hilt's eager field injection no longer builds the DB graph (Keystore unwrap + SQLCipher open) on Main in onCreate; (c) the first routing resolves synchronously in `runBlocking(Dispatchers.IO)` inside onCreate (StrictMode's ThreadPolicy is thread-local — the I/O on the IO thread is legal), so setContent receives the real first routing with no wrong-surface flash; the three flag tests (gate=SET, onboarding/lock-setup=CLEAR) await the recomposition-driven flag, bounded.
+4. **AF-09's device leg taught the real contract:** at a fresh install the real graph has NO locker → the route is LOCK_SETUP (public, unflagged); FLAG_SECURE at launch was asserting a state the app never reaches without a vault. The device test now drives the REAL UI (onboarding checkbox → Continue → lock-setup PIN → Continue → configure → gate → flag set, awaited 30 s). uiautomator 2.3.0 added test-only (LIB-33; verification-metadata hashes are a pure addition).
+5. **PH-04-06 DONE (as budget allowed):** TagNormaliser (case-insensitive identity, first-seen spelling canonical, trim/drop-empty) + reversible TagOperations (merge moves items + records the alias AND a moved-count ledger; undo is exact by construction — the ledger-ignoring mutation was killed by a 3-item undo test).
+6. **PH-04 audit artifacts on #55 (directive 3, they merge WITH the code):** docs/audit/PH-04-AUDIT.md (completed rows PH-04-01..05 with code paths + test ids, open rows 06..11, HR-005 log), PHASES.md execution-audit pointer (the id gate forbids duplicate PH definitions — the table lives in the audit file), MANUAL-TEST-SCRIPT.md §9 (D-216's physical-device biometric steps).
+
+**Trap added:** (y) a "tree rebuild" from a green tip silently drops commits made after that tip — ALWAYS `git diff --stat <old-tip> <new-head>` after any history rebuild, before trusting it; (z) StrictMode's ThreadPolicy is THREAD-LOCAL: blocking I/O is legal on Main only if dispatched to another thread inside the call — `runBlocking(Dispatchers.IO) { ... }` in onCreate satisfies both the no-crash rule and the synchronous-first-frame need; (aa) a device test that asserts a state the REAL app never reaches at fresh install (FLAG_SECURE with no configured vault) is testing a phantom — drive the real UI to the state first.
+
+**Next 5 tasks:**
+1. Poll #55 at 64b9d5d → merge via tools/merge-if-green.sh (guard must print executed>0; J-2's app suite now has the UI-drive test).
+2. Verify on main post-merge: docs/audit/PH-04-AUDIT.md, PHASES.md audit pointer, MANUAL-TEST-SCRIPT §9 (all three ride the #55 merge), then update the PH-04-AUDIT open-rows table (06 done).
+3. PH-04-07: multi-select + batch ops (TC-ORG-05) — enters from RowGestureInterpreter's LONG_PRESS seam.
+4. PH-04-08 onward per the phase brief.
+5. #53 stays open per D-216 (device pass = UA-4 on physical hardware).
+
+CONTINUE: next task = poll #55 at 64b9d5d → merge-if-green → verify the three audit artifacts on main → PH-04-07 (multi-select + batch ops)
