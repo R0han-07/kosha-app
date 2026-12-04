@@ -262,7 +262,24 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: |
-            ./gradlew :app:connectedDebugAndroidTest :core-security:connectedDebugAndroidTest --stacktrace
+            # feature-security FIRST (freshest emulator): its biometric
+            # suite is the one the emulator console degrades on when other
+            # suites ran before it (session-22 whole-log evidence: app(2)
+            # 16:40:41 ok, core-security(4) 16:41:01 ok, feature-security
+            # 16:41:23 '0/2' with NO test names + 'Failed to start Emulator
+            # console' immediately before — runner wedged pre-test).
+            # Wall-clock cap per suite (6 min): a wedged gradle task
+            # (Tests 0/N then silence, run 47246798031) must fail FAST so
+            # the guard reports 'tests executed: 0' instead of the job
+            # timeout eating 24 minutes.
+            timeout 360 ./gradlew :feature-security:connectedDebugAndroidTest --stacktrace || true
+            bash tools/device-test-guard.sh feature-security
+            adb -s emulator-5554 emu kill || true
+            sleep 5
+            timeout 360 ./gradlew :app:connectedDebugAndroidTest --stacktrace || true
+            bash tools/device-test-guard.sh app
+            timeout 360 ./gradlew :core-security:connectedDebugAndroidTest --stacktrace || true
+            bash tools/device-test-guard.sh core-security
 
   # Session-8 directive 3: TC-DB-06/TC-DB-08 (SQLCipher on-disk
   # encryption + Keystore wrap) need the emulator's native lib and real
@@ -294,13 +311,11 @@ jobs:
           echo "count=$CHANGED" >> "$GITHUB_OUTPUT"
           echo "core-database changed files: $CHANGED"
       - name: "Set up JDK"
-        if: steps.changed.outputs.count != '0'
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: "temurin"
           java-version: "17"
       - name: "Enable KVM (per emulator-runner README)"
-        if: steps.changed.outputs.count != '0'
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger /dev/kvm
@@ -319,6 +334,7 @@ jobs:
           disable-animations: true
           script: |
             ./gradlew :core-database:connectedDebugAndroidTest --stacktrace
+            bash tools/device-test-guard.sh core-database
       - name: "Report skips honestly"
         if: steps.changed.outputs.count == '0'
         run: |
@@ -356,3 +372,50 @@ jobs:
           path: core-ui/src/test/resources/roborazzi/
           if-no-files-found: error
 
+
+  # Session-20 AF-03 close condition: the biometric device test needs the
+  # emulator's real Keystore + the fake-enrolled fingerprint (adb emu
+  # finger touch). Runs on any PR/push touching the biometric path; the
+  # nightly J-2 sweep covers the rest. Mutation contract (docs/MUTATION-
+  # LOG.md): if the gate accepts a failed authentication, this suite
+  # MUST fail — AF-03 stays open until it passes.
+  emulator-biometric:
+    name: "J-2c biometric security (emulator, path-filtered)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: "Checkout"
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: "Note: this job always runs while AF-03 is open"
+        run: |
+          echo "AF-03 is open: the biometric device suite runs on every event."
+          echo "The old path filter silently skipped PRs whose base-fetch failed"
+          echo "(whole-log evidence run 47167827602: J-2c 'success' was a SKIP)."
+      - name: "Set up JDK"
+        if: steps.changed.outputs.count != '0'
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: "temurin"
+          java-version: "17"
+      - name: "Enable KVM (per emulator-runner README)"
+        if: steps.changed.outputs.count != '0'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger /dev/kvm
+      - name: "Run AF-03 biometric gate test on emulator (fake finger)"
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          target: "default"
+          arch: x86_64
+          profile: Nexus 6
+          cores: 2
+          ram-size: 4096
+          heap-size: 512
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: |
+            ./gradlew :feature-security:connectedDebugAndroidTest --stacktrace
+            bash tools/device-test-guard.sh feature-security
