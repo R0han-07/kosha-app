@@ -1,7 +1,7 @@
 # PH-05 execution audit — Capture
 
 **Status:** In progress (session 27, 2026-12-04) — engine legs begun.
-**Scope:** PH-05-01..05 done; 06..08 pending.
+**Scope:** PH-05-01..06 done; 07..08 pending.
 
 | Task | Status | Code path | Test evidence |
 |---|---|---|---|
@@ -15,6 +15,7 @@
 
 | PH-05-05 | Done (unit-verified) | `feature-capture`: `WidgetModel` (CF-46's contract: both sizes 2×1 + 4×2; up to 3 pinned rows with the cap enforced; fixed actions New note / Quick capture; UPDATE_LATENCY_MS = 250 ≤ the 1 s pin-change AC; empty-state label only when the library is empty — AF-44's zero fabricated rows pinned by rows-are-real-ids-only) | `WidgetModelTest` 7 tests; mutations cap-4 and 1250ms-latency both RED then reverted; the Glance provider leg rides on this engine (owner's verticals) |
 
-| PH-05-06 | Pending | — | — |
+| PH-05-06 | Done (unit-verified) | `feature-capture`: `LinkActions` (SCR-08's outbound intents: Open → ACTION_VIEW with the stored url incl. fragment — TC-LINK-01; no browser → ERR-LINK-NOBROWSER with a copy action offered, never a crash — TC-LINK-02; copy from a locked item sets the sensitive flag + the 60 s scheduled clear, unlocked is a plain copy — TC-LINK-03; share-as-Markdown `[title](url)` with title brackets escaped and sensitive-aware — TC-LINK-05 / NW-35) | `LinkActionsTest` 8 tests; mutations no-copy-on-no-browser and no-scheduled-clear both RED then reverted; the Compose detail screen rides on this engine |
+
 | PH-05-07 | Pending | — | — |
 | PH-05-08 | Pending | — | — |
