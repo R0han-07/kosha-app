@@ -40,6 +40,7 @@ class RowGestureInterpreterTest {
     }
 
     @Test
+<<<<<<< HEAD
     fun `a hold of exactly the threshold is a long press (boundary)`() {
         assertEquals(
             RowGesture.LONG_PRESS,
@@ -48,6 +49,8 @@ class RowGestureInterpreterTest {
     }
 
     @Test
+=======
+>>>>>>> 768c30c (test(PH-04-03): RED — RowGestureInterpreter (GS-01/GS-02, TC-GS-01..03))
     fun `system cancellation fires no action`() {
         assertEquals(
             RowGesture.NONE,
