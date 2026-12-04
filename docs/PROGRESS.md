@@ -993,3 +993,23 @@ CONTINUE: next task = PH-03-09 reset-flows rebase + PR
 3. Continue PH-04 in dependency order (PHASES.md §7).
 
 CONTINUE: next task = PH-04-01 onboarding vault creation
+
+## Session 23 close-out (2026-12-04)
+
+**State at stop: main = 5b9858b (#54 docs merged after 7/7 green + 6 device tests executed; #23 Dependabot merged before it). Open: #53 (AF-03, head 2946f5f — J-2 now FAILS FAST per the honesty guard: 'tests executed: 0' in 2 minutes, not a 24-minute hang; PR body states D-216 and the N>0 gate contract; AF-03 = unit-verified, device-pending, closes on UA-4's physical-device pass). #55 rebuilt as the exact tree of e2db4c4 on top of main (a4e0deb, force-with-lease pushed, PR body updated) — its CI is the next poll.**
+
+1. **Merged this session:** #23 (Dependabot setup-gradle 4.4.4 — minor action bump, 8/8 green, tests executed >0, per the recorded rules) and #54 (docs; rebuilt clean: session-20 CHANGELOG line + session-22/23 handoffs + the D-215 DECISIONS row so the id gate resolves).
+2. **#53 (AF-03) final disposition (D-216):** the one-attempt time-box ran and the emulator still wedges ('Tests 0/2' then silence) — recorded Provisional: device behaviour verified manually (MANUAL-TEST-SCRIPT §9, owner action UA-4). The honesty guards now WORK end-to-end: every device job prints 'tests executed: N' and fails on 0 (run 47251595449: wall-clock cap killed the wedged task in 2 minutes and the guard failed the job; the exit-126 checkout-permission bug was fixed by invoking the guard through bash, commit 2946f5f). J-2c's path filter removed (it silently skipped this PR all along).
+3. **PH-04 slices this session (all RED→GREEN + mutation-checked, on #55):** PH-04-01b finished (MainActivity hosts LockSetupScreen at LOCK_SETUP; routing reads the REAL locker state — the gate test caught the routing source never seeing a configured locker; AutoLockWatcher wired to lockAll at ON_STOP; LockSetupSubmitWiring seam) · PH-04-02 LibraryStateOrchestrator (seven canonical states, precedence PermissionDenied>Locked>Offline/Error>Loading>Empty/Default) · PH-04-03 RowGestureInterpreter (GS-01/02 + A11y 2.5.2 pointer cancellation; boundary mutation killed by an exact-threshold test) · PH-04-04 SmartCollectionCounts (FR-ORG-04; Trash excludes expired retention) · PH-04-05 FolderTrail (breadcrumb + move cycle validation). Audit rows in PHASES.md; HR-005 recorded (F1 runBlocking debt listed in DECISIONS-NEEDED).
+4. **Branch hygiene (per the directive):** one worktree per branch (wt-ph04, wt-af03); `git log --oneline main..HEAD` shown before every push; no stash across branches. The #55 stack's interleaved history resisted --onto replay twice (early PH-04 commits fell outside the range) — rebuilt as the exact tree of the last green state (a4e0deb), gates green locally, force-with-lease pushed.
+
+**Traps added:** (u) actions/checkout drops the executable bit — invoke repo scripts through `bash` or exit 126; (v) a path-filtered job's 'success' can be a SKIP forever — read its log before trusting green; (w) wall-clock `timeout` around each connectedDebugAndroidTest so a wedged task fails fast and the honesty guard gets to run; (x) --onto rebases across interleaved branch history drop commits whose parents live below the cutoff — when the tree is verified-green, replaying the TREE beats replaying the history.
+
+**Next 5 tasks:**
+1. Poll #55's CI at a4e0deb → merge-if-green (the stack: PH-04-01..05). #53 stays open per D-216 (device-pending).
+2. PH-04-06 (Tags SCR-16, merge, normalisation) next vertical slice; then PH-04-07 (multi-select) using the GS-02 seam.
+3. Wire the seven-state orchestrator + gesture interpreter into LibraryScreen's rendering (the screens' non-default surfaces currently expose the state message mapping only).
+4. F1 debt (RoomLockerStore runBlocking per recomposition) → state-flow read in DECISIONS-NEEDED.
+5. Keep the device-honesty contract: any new device suite must pass the guard (N>0) or be marked device-pending with manual steps.
+
+CONTINUE: next task = poll #55 (a4e0deb) → merge-if-green → PH-04-06 (tags) slice → PH-04-07 (multi-select); #53 stays open (D-216 device-pending)
