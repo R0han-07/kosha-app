@@ -68,6 +68,23 @@ Not reachable by tapping (§2). The behaviour exists and is pinned by tests:
 **Steps:** enable airplane mode → launch the app.
 **Expected:** no change whatsoever. The APK requests **zero permissions** (no `INTERNET`, nothing else in the merged manifest) and performs no network access; nothing in the skeleton listens to connectivity. There is no offline banner or sync UI (offline state surfaces arrive with the features that need them).
 
+
+
+## 9. AF-03 biometric gate on a physical device (device-pending legs)
+
+**Why manual:** the CI emulator cannot reliably execute the simulated-fingerprint instrumentation (J-2c boot-timeout, run 47246798031; the AF-03 suite's honesty guard now fails any 0-test run). The unit suite pins the gate's logic; this section pins its device behaviour on real hardware.
+
+**Steps (one fingerprint-enrolled device, API 29+):**
+1. Install the release APK; complete onboarding; at lock setup choose a PIN (or Skip).
+2. Settings → Security → unlock with biometric (when the settings slice lands). Today: cold-start the app past the SCR-21 gate with the PIN, then background+resume the app — the gate re-appears and biometrics are offered if the device has strong biometrics (Class 3).
+3. Enroll one fingerprint in Android Settings if none; unlock with the fingerprint (the prompt must accept the finger ONLY through the STRONG sensor path — the CryptoObject's cipher must actually run, D-215).
+4. Deny the prompt (Use PIN): the vault must NOT unlock; the PIN path still works.
+5. Revoke the enrollment in Android Settings (Keystore invalidation): the biometric unlock must refuse; the PIN path must keep working (the key-invalidation branch).
+
+**Expected:** biometric unlock succeeds only through the STRONG path; denial and key invalidation never unlock the vault; the PIN fallback always works. Record results per the recording rule below (device model + API level + APK sha256).
+
+**Status marking:** AF-03 is "unit-verified, device-pending" until a physical-device pass of this section is recorded.
+
 ---
 
 **Recording rule.** A run of this script is recorded as: date, device model + API level, APK sha256 (from `apk-identity.txt`), each section's observed result vs expected. Any mismatch is a defect row in [DEBUG-AUDIT.md](DEBUG-AUDIT.md) with the logcat excerpt attached under `docs/evidence/`.
