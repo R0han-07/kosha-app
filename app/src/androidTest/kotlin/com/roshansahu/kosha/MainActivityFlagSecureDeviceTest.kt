@@ -39,8 +39,10 @@ class MainActivityFlagSecureDeviceTest {
                     var flagNow = false
                     scenario.onActivity { activity ->
                         flagNow =
-                            (activity.window.attributes.flags and
-                                WindowManager.LayoutParams.FLAG_SECURE) != 0
+                            (
+                                activity.window.attributes.flags and
+                                    WindowManager.LayoutParams.FLAG_SECURE
+                            ) != 0
                     }
                     if (flagNow) {
                         flagged = true
