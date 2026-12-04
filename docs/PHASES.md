@@ -119,18 +119,7 @@ Ordered **before** any content feature, because content features must be built o
 | PH-04-10 | Undo system | 04-07 | `TC-DATA-03` |
 | PH-04-11 | Back-behaviour contract `B-01…B-25` | 04-02 | `TC-NAV-01…12` |
 
-### PH-04 execution audit (session 24)
-
-| Task | Status | Code path | Test evidence |
-|---|---|---|---|
-| PH-04-01 | Done (unit-verified) | `FirstRunRouter`, `OnboardingStateStore` (executor-backed, F1-fixed), `OnboardingScreen` + resource entry point, `MainActivityRoutingSource` + suspend seam, `MainActivity` first-run routing, `AutoLockWatcher` (ON_STOP only) | `OnboardingStateStoreTest` + `OnboardingStateStoreThreadTest`, `FirstRunRouterTest`, `MainActivityRoutingTest`, `MainActivityFirstRunTest`, `RoutingThreadTest`, `AutoLockWatcherTest` |
-| PH-04-01b | Done (unit-verified) | `RoomLockerStore` (TBL-11), `LockerManager` Hilt binding, `LockSetupScreen` + entry point, `LockSetupSubmitWiring`, MainActivity hosts LOCK_SETUP + routes on the REAL locker state | `RoomLockerStoreTest`, `LockerManagerBindingTest`, `LockSetupScreenTest`, `LockSetupSubmitWiringTest`, `MainActivityLockSetupHostTest`, `MainActivityFlagSecureTest` |
-| PH-04-02 | Done (unit-verified) | `LibraryStateOrchestrator` — seven canonical states + precedence | `LibraryStateOrchestratorTest` |
-| PH-04-03 | Done (unit-verified) | `RowGestureInterpreter` — GS-01/02 + pointer cancellation | `RowGestureInterpreterTest` (boundary mutation killed) |
-| PH-04-04 | Done (unit-verified) | `SmartCollectionCounts` — drawer live counts (FR-ORG-04) | `SmartCollectionCountsTest` (retention mutation killed) |
-| PH-04-05 | Done (unit-verified) | `FolderTrail` — breadcrumb + move cycle validation | `FolderTrailTest` (descendant mutation killed) |
-
-Full per-row detail: [audit/PH-04-AUDIT.md](audit/PH-04-AUDIT.md).
+**Execution audit:** PH-04-01..05 are done unit-verified — full per-row status, code paths and test evidence in [audit/PH-04-AUDIT.md](audit/PH-04-AUDIT.md).
 
 **Phase gate:** full CRUD + organise + search-lite works offline and with the app lock on.
 
