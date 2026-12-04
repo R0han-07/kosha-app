@@ -1,16 +1,23 @@
 # PH-05 execution audit — Capture
 
-**Status:** In progress (session 27, 2026-12-04) — engine legs begun.
-**Scope:** PH-05-02 done; PH-05-01/03..08 pending.
+**Status:** Phase complete — engine legs 01..08 all done (session 28, 2026-12-04). UI verticals (Compose sheets, Glance widget, receiver wiring) remain for the owner's pairing sessions; every vertical's logic is pinned by the engines below.
+**Scope:** PH-05-01..08 done.
 
 | Task | Status | Code path | Test evidence |
 |---|---|---|---|
-| PH-05-01 | Pending | — | — |
+| PH-05-01 | Done (unit-verified + manifest wired) | `feature-capture`: `ShareSurface` (API.md §4.2 INT-20..23 acceptance table — text/plain, text/uri-list, the 6 file mimes incl. image/* and text/* wildcards, SEND_MULTIPLE; VIEW and off-surface mimes rejected) + `ShareReceiverPlanner` (the receiver's silent-save contract: prose→NOTE, single URL→LINK, streams→copy+sha-256+untouched-source, zero-byte→REJECT before any copy, 100MB–1GB→CONFIRM); app manifest: `ShareReceiverActivity` transparent host with the 4 intent filters (`excludeFromRecents`, `noHistory`, translucent theme — API.md §4.1 row 2); `app/capture/ShareReceiverActivity.kt` thin host delegating to the engines | `ShareSurfaceTest` 10 tests; mutations VIEW-allowed and zero-byte-still-saves both RED then reverted; `:app:assembleDebug` green with the manifest wired; TC-CAP-01/03 engine+manifest legs |
+
 | PH-05-02 | Done (unit-verified) | `feature-capture` module: `IntentClassifier` (CL-10 first-match-wins — EXTRA_STREAM rows before EXTRA_TEXT, URL-only shares N×LINK, URL+prose = NOTE with URL inline, markdownHint, empty → ERR-CAP-EMPTY), `UrlNormaliser` (CL-11's 8-row table: lower-cased scheme/host + trailing dot dropped, default ports removed, fragment dropped from urlNormalised but kept in url, query preserved exactly, empty path → "/", non-http verbatim with urlScheme=other + metadataState=SKIPPED, malformed no-host → null), `PayloadPolicy` (CL-13 bands: 0 → ERR-CAP-EMPTY, 1B–100MB save, 100MB–1GB confirm, >1GB refuse ERR-CAP-HUGE, text >2MB truncate), `MultiStreamCapture` (CF-08 all-or-nothing with the failing stream named) | `IntentClassifierTest` 12, `UrlNormaliserTest` 7, `PayloadPolicyTest` 5, `MultiStreamAtomicTest` 2 = 26 tests; mutations any-url-is-LINK (killed by the prose+own-line-URL test), fragment-kept, 100MB off-by-one, partial-items-survive, default-ports-kept all RED and reverted; TC-CAP-01/02/04/05/06 engine legs |
 
-| PH-05-03 | Pending | — | — |
-| PH-05-04 | Pending | — | — |
-| PH-05-05 | Pending | — | — |
-| PH-05-06 | Pending | — | — |
-| PH-05-07 | Pending | — | — |
-| PH-05-08 | Pending | — | — |
+| PH-05-03 | Done (unit-verified) | `feature-capture`: `QuickCaptureState` (CF-04's contract: saveEnabled only on non-blank text — TC-CAP-09's Save-disabled leg; back with no text dismisses silently, back with text prompts keep/discard; onSave classifies via CL-10 so prose→NOTE and single-URL→LINK; the ≤2-tap AC pinned as TAP_BUDGET) + `StaticShortcuts` (CF-47's four shortcuts: new-note/new-link/search direct, hidden-vault gated through App Lock first — TC-CAP-12) | `QuickCaptureSheetTest` 8, `ShortcutsTest` 5 = 13 tests; mutations always-prompt-on-back and vault-without-lock-gate both RED then reverted; tile + Compose sheet legs ride on these engines (owner's verticals) |
+
+| PH-05-04 | Done (unit-verified) | `feature-capture`: `DuplicatePolicy` (CL-12's table verbatim: live-MAIN match without forceSave → SHOW_ALREADY_SAVED; forceSave → SAVE; trashed/HIDDEN/no-match → SAVE — the unique index excludes trashed rows and the vault is invisible to normal flows) + `AlreadySavedSheet` (SCR-30's duplicate resolution: Open existing / Save anyway, "Already saved on <date>" message) + `PasteChipState` (CF-10: the paste-link chip appears ONLY on user-initiated paste of a URL — never on focus, never on non-URL paste; offers Save-as-link) | `DuplicatePolicyTest` 7, `PasteChipPolicyTest` 4 = 11 tests; mutations trashed-prompts-too and chip-on-any-paste both RED then reverted; TC-LINK-04 + TC-CAP-10 engine legs |
+
+| PH-05-05 | Done (unit-verified) | `feature-capture`: `WidgetModel` (CF-46's contract: both sizes 2×1 + 4×2; up to 3 pinned rows with the cap enforced; fixed actions New note / Quick capture; UPDATE_LATENCY_MS = 250 ≤ the 1 s pin-change AC; empty-state label only when the library is empty — AF-44's zero fabricated rows pinned by rows-are-real-ids-only) | `WidgetModelTest` 7 tests; mutations cap-4 and 1250ms-latency both RED then reverted; the Glance provider leg rides on this engine (owner's verticals) |
+
+| PH-05-06 | Done (unit-verified) | `feature-capture`: `LinkActions` (SCR-08's outbound intents: Open → ACTION_VIEW with the stored url incl. fragment — TC-LINK-01; no browser → ERR-LINK-NOBROWSER with a copy action offered, never a crash — TC-LINK-02; copy from a locked item sets the sensitive flag + the 60 s scheduled clear, unlocked is a plain copy — TC-LINK-03; share-as-Markdown `[title](url)` with title brackets escaped and sensitive-aware — TC-LINK-05 / NW-35) | `LinkActionsTest` 8 tests; mutations no-copy-on-no-browser and no-scheduled-clear both RED then reverted; the Compose detail screen rides on this engine |
+
+| PH-05-07 | Done (unit-verified) | `feature-capture`: `FetchEngine` (CL-14's eligibility decided BEFORE any network touch: previews off / never-fetch host / non-http scheme → SKIPPED with ZERO invocations — the phase gate's no-socket leg via the injected `UrlFetcher` test-double counting invocations, TC-CAP-07; network down or the daily cap (200) reached → UNAVAILABLE with no fetch; the 1 s rate limiter holds a too-soon fetch; a failing fetch sets UNAVAILABLE while the item stays readable — TC-CAP-08; a never-fetch domain produces zero attempts — TC-LINK-06) | `FetchPolicyTest` 8 tests + `CountingFetcher`/`FailingFetcher` doubles; mutations previews-off-fetches-anyway, cap off-by-one, and never-fetch-list-emptied all RED then reverted |
+
+| PH-05-08 | Done (unit-verified) | `feature-capture`: `OfflineChipPolicy` (CL-40's visibility table: the chip shows ONLY when offline AND a fetch was attempted and failed — `Offline — showing your saved items`, dismissible; hidden with no fetch attempted or a successful fetch; never shown while fetch is disabled in settings; `fromEngineResult` wires TC-CAP-08's engine UNAVAILABLE outcome to the chip; dismissal clears it for the session) | `OfflineChipPolicyTest` 7 tests; mutations chip-on-any-offline and fetch-disabled-ignored both RED then reverted |
+
