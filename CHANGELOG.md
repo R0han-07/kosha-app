@@ -9,6 +9,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 ## [Unreleased]
 
 ### Added (Mode 2 — implementation)
+- Session 20: **#51 MERGED** (PH-03-gate hardening; detekt >=threshold semantics fix) · **#52 MERGED** (docs; phantom-id fix) · **#53 OPEN** (AF-03 production biometric gate per D-215: KeystoreBiometricGate + emulator simulated-fingerprint device test + J-2c CI job; three whole-log CI fixes: dexing-safe names, androidTest manifest + ActivityScenario, enrollment pipe drain). PH-03 complete.
 - Session 19 continuation: **#49/#50 MERGED** (PH-03-09 reset-flows rebased clean; PH-03-10 biometric unlock: BiometricGate seam, unlockWithBiometric back-off parity, AF-03 prompt contract, mutation killed) and **#51 OPEN** (hostile-review hardening: TC-SEC-12 real defect fixed — change() invalidates every session; lockAll() seam; TC-SEC-10 pinned; mutation killed). PH-03-01..10 all landed once #51 merges. Details in PROGRESS.md session-19.
 - Session 19: queue emptied and **#41/#46/#47 MERGED** (cost cuts; docs 14–18
   consolidated into #46 with the other five PRs closed by pointer; AF-10 clipboard
