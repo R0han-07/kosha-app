@@ -268,13 +268,17 @@ jobs:
             # 16:40:41 ok, core-security(4) 16:41:01 ok, feature-security
             # 16:41:23 '0/2' with NO test names + 'Failed to start Emulator
             # console' immediately before — runner wedged pre-test).
-            ./gradlew :feature-security:connectedDebugAndroidTest --stacktrace
+            # Wall-clock cap per suite (6 min): a wedged gradle task
+            # (Tests 0/N then silence, run 47246798031) must fail FAST so
+            # the guard reports 'tests executed: 0' instead of the job
+            # timeout eating 24 minutes.
+            timeout 360 ./gradlew :feature-security:connectedDebugAndroidTest --stacktrace || true
             tools/device-test-guard.sh feature-security
             adb -s emulator-5554 emu kill || true
             sleep 5
-            ./gradlew :app:connectedDebugAndroidTest --stacktrace
+            timeout 360 ./gradlew :app:connectedDebugAndroidTest --stacktrace || true
             tools/device-test-guard.sh app
-            ./gradlew :core-security:connectedDebugAndroidTest --stacktrace
+            timeout 360 ./gradlew :core-security:connectedDebugAndroidTest --stacktrace || true
             tools/device-test-guard.sh core-security
 
   # Session-8 directive 3: TC-DB-06/TC-DB-08 (SQLCipher on-disk
