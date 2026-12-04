@@ -9,7 +9,7 @@ package com.roshansahu.kosha.feature.capture
  */
 enum class ClassifiedKind { IMAGE, PDF, EPUB, FILE, LINK, NOTE }
 
-enum class RejectReason { ERR_CAP_EMPTY }
+enum class RejectReason { ERR_CAP_EMPTY, ERR_CAP_HUGE, ERR_CAP_LARGE }
 
 data class ClassifiedItem(
     val kind: ClassifiedKind,
@@ -29,7 +29,7 @@ data class ShareInput(
 )
 
 object IntentClassifier {
-    private val URL_LINE = Regex("""https?://\S+""")
+    private val URL_LINE = Regex("""(?i)https?://\S+""")
 
     fun classify(share: ShareInput): Classification {
         // CL-10 order: the EXTRA_STREAM rows before the EXTRA_TEXT rows.

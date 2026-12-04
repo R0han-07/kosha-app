@@ -1,11 +1,12 @@
 # PH-05 execution audit — Capture
 
 **Status:** In progress (session 27, 2026-12-04) — engine legs begun.
-**Scope:** PH-05-02 done; PH-05-01/03..08 pending.
+**Scope:** PH-05-01/02 done; 03..08 pending.
 
 | Task | Status | Code path | Test evidence |
 |---|---|---|---|
-| PH-05-01 | Pending | — | — |
+| PH-05-01 | Done (unit-verified + manifest wired) | `feature-capture`: `ShareSurface` (API.md §4.2 INT-20..23 acceptance table — text/plain, text/uri-list, the 6 file mimes incl. image/* and text/* wildcards, SEND_MULTIPLE; VIEW and off-surface mimes rejected) + `ShareReceiverPlanner` (the receiver's silent-save contract: prose→NOTE, single URL→LINK, streams→copy+sha-256+untouched-source, zero-byte→REJECT before any copy, 100MB–1GB→CONFIRM); app manifest: `ShareReceiverActivity` transparent host with the 4 intent filters (`excludeFromRecents`, `noHistory`, translucent theme — API.md §4.1 row 2); `app/capture/ShareReceiverActivity.kt` thin host delegating to the engines | `ShareSurfaceTest` 10 tests; mutations VIEW-allowed and zero-byte-still-saves both RED then reverted; `:app:assembleDebug` green with the manifest wired; TC-CAP-01/03 engine+manifest legs |
+
 | PH-05-02 | Done (unit-verified) | `feature-capture` module: `IntentClassifier` (CL-10 first-match-wins — EXTRA_STREAM rows before EXTRA_TEXT, URL-only shares N×LINK, URL+prose = NOTE with URL inline, markdownHint, empty → ERR-CAP-EMPTY), `UrlNormaliser` (CL-11's 8-row table: lower-cased scheme/host + trailing dot dropped, default ports removed, fragment dropped from urlNormalised but kept in url, query preserved exactly, empty path → "/", non-http verbatim with urlScheme=other + metadataState=SKIPPED, malformed no-host → null), `PayloadPolicy` (CL-13 bands: 0 → ERR-CAP-EMPTY, 1B–100MB save, 100MB–1GB confirm, >1GB refuse ERR-CAP-HUGE, text >2MB truncate), `MultiStreamCapture` (CF-08 all-or-nothing with the failing stream named) | `IntentClassifierTest` 12, `UrlNormaliserTest` 7, `PayloadPolicyTest` 5, `MultiStreamAtomicTest` 2 = 26 tests; mutations any-url-is-LINK (killed by the prose+own-line-URL test), fragment-kept, 100MB off-by-one, partial-items-survive, default-ports-kept all RED and reverted; TC-CAP-01/02/04/05/06 engine legs |
 
 | PH-05-03 | Pending | — | — |

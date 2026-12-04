@@ -1,8 +1,8 @@
 package com.roshansahu.kosha.feature.capture
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -22,19 +22,19 @@ class ShareSurfaceTest {
 
     @Test
     fun `the six file mimes are on the surface`() {
-        val mimes = listOf(
-            "application/pdf",
-            "image/png",
-            "text/*",
-            "application/epub+zip",
-            "application/zip",
-            "application/octet-stream",
-        )
-        // text/* is a wildcard family — image/png + text/markdown must
-        // resolve through it:
+        val families =
+            listOf(
+                "application/pdf",
+                "image/*",
+                "text/*",
+                "application/epub+zip",
+                "application/zip",
+                "application/octet-stream",
+            )
+        // Wildcard families — concrete mimes resolve through them:
         assertTrue(ShareSurface.accepts("android.intent.action.SEND", "image/png"))
         assertTrue(ShareSurface.accepts("android.intent.action.SEND", "text/markdown"))
-        for (m in mimes) {
+        for (m in families) {
             assertTrue("missing mime family $m", ShareSurface.declares(m))
         }
     }
@@ -64,7 +64,7 @@ class ShareSurfaceTest {
 
     @Test
     fun `a prose text share resolves to one NOTE saved silently`() {
-        val plan = ShareReceiverPlan.forText("groceries: milk, eggs")
+        val plan = ShareReceiverPlanner.forText("groceries: milk, eggs")
         assertEquals(SaveMode.SILENT, plan.mode)
         assertEquals(1, plan.items.size)
         assertEquals(ClassifiedKind.NOTE, plan.items.single().kind)
@@ -73,7 +73,7 @@ class ShareSurfaceTest {
 
     @Test
     fun `a single-url text share resolves to one LINK with normalised url`() {
-        val plan = ShareReceiverPlan.forText("HTTPS://Example.COM./a?b=1")
+        val plan = ShareReceiverPlanner.forText("HTTPS://Example.COM./a?b=1")
         assertEquals(ClassifiedKind.LINK, plan.items.single().kind)
         assertEquals(SaveMode.SILENT, plan.mode)
     }
@@ -82,7 +82,7 @@ class ShareSurfaceTest {
 
     @Test
     fun `a single stream resolves to copy + digest + untouched source`() {
-        val plan = ShareReceiverPlan.forStream(mime = "image/png", bytes = 42L)
+        val plan = ShareReceiverPlanner.forStream(mime = "image/png", bytes = 42L)
         assertEquals(SaveMode.SILENT, plan.mode)
         assertEquals(ClassifiedKind.IMAGE, plan.items.single().kind)
         assertEquals("copy", plan.fileLeg?.copy)
@@ -92,7 +92,7 @@ class ShareSurfaceTest {
 
     @Test
     fun `a zero-byte stream is rejected before any copy`() {
-        val plan = ShareReceiverPlan.forStream(mime = "image/png", bytes = 0L)
+        val plan = ShareReceiverPlanner.forStream(mime = "image/png", bytes = 0L)
         assertEquals(SaveMode.REJECT, plan.mode)
         assertNull("no file leg on reject", plan.fileLeg)
         assertNotNull("rejection reason present", plan.reject)

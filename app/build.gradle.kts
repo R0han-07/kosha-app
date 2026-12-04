@@ -142,6 +142,7 @@ dependencies {
     implementation(libs.compose.material3)
 
     implementation(project(":feature-library"))
+    implementation(project(":feature-capture"))
     implementation(project(":feature-security"))
     // PH-03-08 (AF-09): MainActivity applies FLAG_SECURE through
     // SecureScreenPolicy/SecureScreenApplier from :core-security.
