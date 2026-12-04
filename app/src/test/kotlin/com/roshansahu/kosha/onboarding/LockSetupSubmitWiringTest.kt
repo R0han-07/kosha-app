@@ -45,7 +45,7 @@ class LockSetupSubmitWiringTest {
             .commit()
         OnboardingStateStore(ctx).acknowledge()
 
-        val wiring = LockSetupSubmitWiring(manager)
+        val wiring = LockSetupSubmitWiring(javax.inject.Provider { manager })
         assertEquals(RoutingTarget.LOCK_SETUP, wiring.routeFor(ctx).first)
 
         val result = wiring.submit("1234".toCharArray())

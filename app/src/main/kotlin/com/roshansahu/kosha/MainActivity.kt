@@ -41,8 +41,13 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
     private val secureScreenPolicy = SecureScreenPolicy()
 
+    // dagger.Lazy (the DatabaseModule's own pattern): Hilt's eager field
+    // injection built the DB — Keystore unwrap + SQLCipher open, real disk
+    // I/O — on MAIN in onCreate (run 47251608602's second crash). The lazy
+    // handle defers the whole graph build to first use, which happens on
+    // Dispatchers.IO through the routing seam.
     @javax.inject.Inject
-    lateinit var lockerManager: com.roshansahu.kosha.core.security.LockerManager
+    lateinit var lockerManagerProvider: javax.inject.Provider<com.roshansahu.kosha.core.security.LockerManager>
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -53,7 +58,7 @@ class MainActivity : ComponentActivity() {
             com.roshansahu.kosha.security.AutoLockWatcher(
                 object : com.roshansahu.kosha.security.AutoLockGate {
                     override fun lockAllNow() {
-                        lockerManager.lockAll()
+                        lockerManagerProvider.get().lockAll()
                     }
                 },
             ),
@@ -61,9 +66,11 @@ class MainActivity : ComponentActivity() {
         val routingSource =
             MainActivityRoutingSource(
                 this,
-                lockerState = { lockerManager.state(com.roshansahu.kosha.core.security.Locker.APP_LOCK) },
+                lockerState = { lockerManagerProvider.get().state(com.roshansahu.kosha.core.security.Locker.APP_LOCK) },
             )
-        val lockSetupSubmit = LockSetupSubmitWiring(lockerManager)
+        // Provider all the way down: nothing touches the DB graph in
+        // onCreate (F1 — run 47251608602).
+        val lockSetupSubmit = LockSetupSubmitWiring(lockerManagerProvider)
         setContent {
             KoshaRoot(
                 routingSource = routingSource,
