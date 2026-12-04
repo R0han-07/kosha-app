@@ -3,12 +3,12 @@ package com.roshansahu.kosha
 import android.view.WindowManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.roshansahu.kosha.core.security.Locker
-import com.roshansahu.kosha.core.security.LockerManager
-import com.roshansahu.kosha.core.security.CryptoEngine
 import com.roshansahu.kosha.core.database.DatabaseFactory
 import com.roshansahu.kosha.core.database.DatabaseKeyProvider
 import com.roshansahu.kosha.core.database.RoomLockerStore
+import com.roshansahu.kosha.core.security.CryptoEngine
+import com.roshansahu.kosha.core.security.Locker
+import com.roshansahu.kosha.core.security.LockerManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
@@ -65,8 +65,10 @@ class MainActivityFlagSecureDeviceTest {
                     var flagNow = false
                     scenario.onActivity { activity ->
                         flagNow =
-                            (activity.window.attributes.flags and
-                                WindowManager.LayoutParams.FLAG_SECURE) != 0
+                            (
+                                activity.window.attributes.flags and
+                                    WindowManager.LayoutParams.FLAG_SECURE
+                            ) != 0
                     }
                     if (flagNow) {
                         flagged = true
