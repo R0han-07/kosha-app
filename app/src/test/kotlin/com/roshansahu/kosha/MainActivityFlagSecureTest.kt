@@ -27,6 +27,13 @@ class MainActivityFlagSecureTest {
 
     @Test
     fun `the gate host activity window carries FLAG_SECURE`() {
+        // PH-04-01: a fresh install routes to onboarding (no flag — public
+        // text); the gate path needs the acknowledgement recorded, which is
+        // exactly the state of an installed app (TC-ONB-01).
+        val app = org.robolectric.RuntimeEnvironment.getApplication() as android.content.Context
+        com.roshansahu.kosha.onboarding
+            .OnboardingStateStore(app)
+            .acknowledge()
         val controller = org.robolectric.Robolectric.buildActivity(MainActivity::class.java)
         val activity = controller.setup().get()
         assertTrue(

@@ -1,6 +1,9 @@
 package com.roshansahu.kosha.core.database
 
 import android.content.Context
+import com.roshansahu.kosha.core.security.CryptoEngine
+import com.roshansahu.kosha.core.security.LockerManager
+import com.roshansahu.kosha.core.security.LockerStore
 import dagger.Lazy
 import dagger.Module
 import dagger.Provides
@@ -46,5 +49,19 @@ object DatabaseModule {
         NoteRepository(
             dao = db.noteDao(),
             clock = { System.currentTimeMillis() },
+        )
+
+    /** PH-04-01b: the production TBL-11 LockerStore (Room-backed). */
+    @Provides
+    @Singleton
+    fun provideLockerStore(db: KoshaDatabase): LockerStore = RoomLockerStore(db.lockerDao())
+
+    /** PH-04-01b: the three-locker manager over the TBL-11 store. */
+    @Provides
+    @Singleton
+    fun provideLockerManager(store: LockerStore): LockerManager =
+        LockerManager(
+            engine = CryptoEngine(),
+            store = store,
         )
 }

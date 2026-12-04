@@ -159,5 +159,8 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.hilt.android.testing)
     kspTest(libs.hilt.compiler)
+    kspTest(libs.hilt.android.testing)
     testImplementation(libs.robolectric)
+    testImplementation(libs.compose.ui.test)
+    testImplementation(libs.compose.ui.test.manifest)
 }

@@ -46,6 +46,8 @@ dependencies {
 
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.hilt.navigation.compose)
+    implementation(libs.androidx.biometric)
+    implementation(libs.androidx.fragment)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
@@ -56,4 +58,12 @@ dependencies {
     testImplementation(libs.androidx.core.testing)
     testImplementation(libs.kotlinx.coroutines.test)
     kspTest(libs.hilt.compiler)
+
+    // AF-03 (D-215): on-device biometric gate tests — the emulator's fake
+    // fingerprint (`adb emu finger touch`) drives the real Keystore +
+    // BiometricPrompt path; nightly J-2 emulator job runs them.
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.rules)
+    androidTestImplementation(libs.androidx.core.ktx)
 }

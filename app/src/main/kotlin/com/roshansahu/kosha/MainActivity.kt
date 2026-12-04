@@ -19,6 +19,9 @@ import com.roshansahu.kosha.feature.library.LibraryScreen
 import com.roshansahu.kosha.feature.library.LibraryScreenLabels
 import com.roshansahu.kosha.feature.security.CredentialGateLabels
 import com.roshansahu.kosha.feature.security.CredentialGateScreen
+import com.roshansahu.kosha.feature.security.OnboardingScreenFromResources
+import com.roshansahu.kosha.onboarding.MainActivityRoutingSource
+import com.roshansahu.kosha.onboarding.RoutingTarget
 import dagger.hilt.android.AndroidEntryPoint
 
 /**
@@ -37,8 +40,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val routingSource = MainActivityRoutingSource(this)
         setContent {
             KoshaRoot(
+                routingSource = routingSource,
                 onGateChanged = { gated ->
                     // AF-09: the window flag follows the hosted surface —
                     // FLAG_SECURE while the credential gate shows, cleared
@@ -53,43 +58,74 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/** The app's root: the SCR-21 gate with the library behind it (AC-SCR21-1). */
+/**
+ * The app's root (PH-04-01): first-run routing per FR-SYS-01.
+ *
+ * A FRESH install composes the SCR-03 onboarding surface (the
+ * data-safety acknowledgement) — not the credential gate. The
+ * acknowledgement is written exactly once; afterwards the root falls
+ * through to the SCR-21 gate with the library behind it (AC-SCR21-1).
+ * The window flag follows the GATED surface only (AF-09/FR-SEC-10):
+ * onboarding text is public and capturable; the gate and the library
+ * keep their existing behavior.
+ */
 @Composable
-private fun KoshaRoot(onGateChanged: (Boolean) -> Unit) {
-    var gated by remember { mutableStateOf(true) }
+private fun KoshaRoot(
+    routingSource: MainActivityRoutingSource,
+    onGateChanged: (Boolean) -> Unit,
+) {
+    var routing by remember { mutableStateOf(routingSource.currentRouting()) }
 
-    LaunchedEffect(gated) { onGateChanged(gated) }
+    LaunchedEffect(Unit) { routing = routingSource.currentRouting() }
 
-    val gateLabels =
-        CredentialGateLabels(
-            header = stringResource(R.string.gate_header),
-            fieldHint = stringResource(R.string.gate_field_hint),
-            unlockLabel = stringResource(R.string.gate_unlock),
-            tooShortLabel = stringResource(R.string.gate_too_short),
-            digitRuleLabel = stringResource(R.string.gate_digit_rule),
-        )
-    val labels =
-        LibraryScreenLabels(
-            createLabel = stringResource(R.string.library_create),
-            titleHint = stringResource(R.string.library_title_hint),
-            bodyHint = stringResource(R.string.library_body_hint),
-            emptyLabel = stringResource(R.string.library_empty),
-            deleteLabel = stringResource(R.string.library_delete),
-            writeFailedLabel = stringResource(R.string.library_write_failed),
-            keyLostLabel = stringResource(R.string.library_key_lost),
-        )
-    CredentialGateScreen(
-        labels = gateLabels,
-        modifier = Modifier,
-        onUnlocked = { gated = false },
-        onContentBehind = {
-            if (!gated) {
-                LibraryScreen(
-                    labels = labels,
-                    isDark = isSystemInDarkTheme(),
-                    modifier = Modifier,
+    when (routing.first) {
+        RoutingTarget.ONBOARDING -> {
+            // Not the gate surface: no FLAG_SECURE for public text.
+            LaunchedEffect(Unit) { onGateChanged(false) }
+            OnboardingScreenFromResources(
+                modifier = Modifier,
+                onAcknowledged = {
+                    routing = routingSource.currentRouting()
+                },
+            )
+        }
+        RoutingTarget.LOCK_SETUP, RoutingTarget.CREDENTIAL_GATE, RoutingTarget.LIBRARY -> {
+            var gated by remember { mutableStateOf(true) }
+
+            LaunchedEffect(gated) { onGateChanged(gated) }
+
+            val gateLabels =
+                CredentialGateLabels(
+                    header = stringResource(R.string.gate_header),
+                    fieldHint = stringResource(R.string.gate_field_hint),
+                    unlockLabel = stringResource(R.string.gate_unlock),
+                    tooShortLabel = stringResource(R.string.gate_too_short),
+                    digitRuleLabel = stringResource(R.string.gate_digit_rule),
                 )
-            }
-        },
-    )
+            val labels =
+                LibraryScreenLabels(
+                    createLabel = stringResource(R.string.library_create),
+                    titleHint = stringResource(R.string.library_title_hint),
+                    bodyHint = stringResource(R.string.library_body_hint),
+                    emptyLabel = stringResource(R.string.library_empty),
+                    deleteLabel = stringResource(R.string.library_delete),
+                    writeFailedLabel = stringResource(R.string.library_write_failed),
+                    keyLostLabel = stringResource(R.string.library_key_lost),
+                )
+            CredentialGateScreen(
+                labels = gateLabels,
+                modifier = Modifier,
+                onUnlocked = { gated = false },
+                onContentBehind = {
+                    if (!gated) {
+                        LibraryScreen(
+                            labels = labels,
+                            isDark = isSystemInDarkTheme(),
+                            modifier = Modifier,
+                        )
+                    }
+                },
+            )
+        }
+    }
 }

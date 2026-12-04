@@ -993,33 +993,3 @@ CONTINUE: next task = PH-03-09 reset-flows rebase + PR
 3. Continue PH-04 in dependency order (PHASES.md §7).
 
 CONTINUE: next task = PH-04-01 onboarding vault creation
-
-## Session 22 (2026-12-03, continuation) — #53 root-caused; PH-04-01b landed on #55
-
-**State at stop: main = 321df7c (green). Open: #53 (AF-03, branch rebuilt CLEAN at a60a75c = 0b4f64f + cherry-picked uiAutomation fix, CI was starting at cutoff), #54 (docs), #55 (PH-04-01/01b stack e2db4c4 — needs rebase onto main after #53), #23 (Dependabot setup-gradle, verified). Dependabot #24/#25 closed with reasons.**
-
-1. **#53 (AF-03) — ROOT CAUSE FOUND after 7 whole-log cycles.** THE KEY DISCOVERY: the path-filtered J-2c job ("biometric security, path-filtered") SKIPS when the event's changed files don't touch feature-security — **every "green" J-2c I relied on in session 21 was a SKIP, not a pass**. The biometric device suite has NEVER passed on CI. The nightly J-2 hang signature: 'Starting 2 tests' with NO per-test line ever printed, then a 25-minute hang to the job timeout — the instrumentation wedged at CLASS INITIALIZATION. Cause: `InstrumentationRegistry.getInstrumentation().uiAutomation` was a FIELD initializer in BiometricUnlockDeviceTest — taking uiAutomation before the automation service connects blocks the runner thread forever. Fix (a60a75c): uiAutomation is now a lazy property taken inside the test methods. Earlier cycles' fixes that remain correct and are part of the stack: prompt on main + scenario held open + cancelAuthentication on timeout + bounded hostActivity + serialized/reordered nightly suites (feature-security first).
-2. **PH-04-01b on #55 (all RED→GREEN, pushed):** RoomLockerStore (production TBL-11 LockerStore over the Room DAO; VerifierRow made public — column contract, recorded) · LockerManager Hilt-bound over it (DatabaseModule providers + TestInstallIn binding test with in-memory Room replacing only the DB construction) · **a real docs-vs-code contradiction fixed**: VALIDATION.md VAL-01 defines PINs as `^[0-9]{4,12}$` but requireValidCredential rejected every PIN under 8 chars — the validator now accepts VAL-01 PINs (named constants), and the old "1234 is weak" test pin was updated to the docs' rule · LockSetupHostTest proves the routing wiring (unconfigured → LOCK_SETUP, configured → CREDENTIAL_GATE) through the REAL RoomLockerStore + LockerManager. LockSetupScreen (SCR-21 Setup mode) landed earlier this session with its own RED→GREEN + mutation kill.
-3. **Branch hygiene, second incident, fixed:** a stash slip pushed a RED-only commit (b0c7108) onto af-03 and the uiAutomation fix (d802df2) onto ph-04. Both branches rebuilt cleanly: af-03 = 0b4f64f + cherry-picked fix (a60a75c, force-with-lease pushed); ph-04 keeps its stack ending e2db4c4.
-
-**Traps added:** (p) J-2c's path filter means its "success" can be a SKIP — never read a path-filtered green as evidence the suite ran (check the job log for 'SKIPPED:'); (q) an instrumentation that prints 'Starting N tests' but no per-test line hangs at class-init — check FIELD initializers for blocking platform calls (uiAutomation!); (r) `git stash` before switching branches during RED phases leaks half-committed work onto the wrong branch — commit per branch instead; (s) TestInstallIn lives in `dagger.hilt.testing` (NOT `dagger.hilt.android.testing`) and `replaces` is an ARRAY; (t) dependency-verification fails on new test artifacts — regenerate with the repo's own `buildEnvironment --write-verification-metadata sha256`.
-
-**Next 5 tasks:**
-1. Poll #53 at a60a75c; if the nightly J-2 finally reports per-test lines and passes → merge-if-green.sh; whole-log fix if red. Then #54, #23 the same way.
-2. Rebase #55 (e2db4c4) onto the new main (`git rebase --onto main a60a75c wip/ph-04-onboarding`), re-run local gates, push --force-with-lease, update the PR body.
-3. Host LockSetupScreen in MainActivity at LOCK_SETUP (submit → LockerManager.configure → gate → library) + wire AutoLockWatcher into MainActivity's lifecycle (production lockAll) — the last PH-04-01b legs.
-4. PH-04-01/01b audit rows in docs/audit/PH-04-AUDIT.md (status/code path/test id/evidence per the run contract §3), hostile review over the phase's real diff (HR-nnn), MANUAL-TEST-SCRIPT update.
-5. PH-04-02 (Library SCR-05 seven states) next vertical slice, same loop; then PH-04-03..11.
-
-CONTINUE: next task = poll #53 at a60a75c → merge; rebase #55 onto main; host LockSetupScreen + watcher wiring; audit rows; PH-04-02
-
-## Session 23 (2026-12-04) — the last AF-03 attempt + honesty guards
-
-**State at writing: main = 321df7c. #53 head 8dceb7e (CI in flight). #54 rebuilt docs-only-clean (b7cc382 on top of main). #55 = e2db4c4 waiting for rebase. #23 Dependabot open.**
-
-1. **#54 rebuilt clean:** the old branch mixed CI-fix commits with docs (957-line diff). Now: cherry-picked the session-20 CHANGELOG line + session-22 handoff onto main → 2-commit docs-only PR branch. Its stale red checks (J-2 hang era) no longer apply.
-2. **Device honesty guards (directive 2):** tools/device-test-guard.sh — after EVERY connectedDebugAndroidTest invocation (all 5 in ci.yml), parse the XML results, print `tests executed: N`, FAIL the job on N=0. A wedged instrumentation ('Tests 0/2 completed' then 26-minute silence) can never read green again. J-2c's path filter (which silently skipped this PR — its 'success' was never a run) removed: the biometric job runs unconditionally while AF-03 is open.
-3. **The last AF-03 test-side fixes (8dceb7e):** capability probe is now the FIRST statement of each test on the application context (no hostActivity before the assume); the host-activity wait became a bounded hard failure (fail > hang); uiAutomation stays lazy. AF-03 time-box: if this attempt still cannot execute the suite on the CI emulator, AF-03 records 'unit-verified, device-pending' + manual verification steps.
-4. **Sandbox quirk recorded:** the ~/.kosha-bin askpass helper vanished after the recycle; recreated from the token. Branch hygiene from now on: one worktree per branch (wt-ph04 active), `git log --oneline main..HEAD` before every push, no stash across branches.
-
-CONTINUE: next task = poll #53 at 8dceb7e → merge-if-green (guard requires tests executed > 0) or record AF-03 device-pending; merge #54; review-merge #23; rebase #55 onto main; LockSetupScreen + AutoLockWatcher hosting; PH-04 audit rows + hostile review; PH-04-02
