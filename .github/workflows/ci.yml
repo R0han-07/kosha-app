@@ -273,13 +273,13 @@ jobs:
             # the guard reports 'tests executed: 0' instead of the job
             # timeout eating 24 minutes.
             timeout 360 ./gradlew :feature-security:connectedDebugAndroidTest --stacktrace || true
-            tools/device-test-guard.sh feature-security
+            bash tools/device-test-guard.sh feature-security
             adb -s emulator-5554 emu kill || true
             sleep 5
             timeout 360 ./gradlew :app:connectedDebugAndroidTest --stacktrace || true
-            tools/device-test-guard.sh app
+            bash tools/device-test-guard.sh app
             timeout 360 ./gradlew :core-security:connectedDebugAndroidTest --stacktrace || true
-            tools/device-test-guard.sh core-security
+            bash tools/device-test-guard.sh core-security
 
   # Session-8 directive 3: TC-DB-06/TC-DB-08 (SQLCipher on-disk
   # encryption + Keystore wrap) need the emulator's native lib and real
@@ -334,7 +334,7 @@ jobs:
           disable-animations: true
           script: |
             ./gradlew :core-database:connectedDebugAndroidTest --stacktrace
-            tools/device-test-guard.sh core-database
+            bash tools/device-test-guard.sh core-database
       - name: "Report skips honestly"
         if: steps.changed.outputs.count == '0'
         run: |
@@ -418,4 +418,4 @@ jobs:
           disable-animations: true
           script: |
             ./gradlew :feature-security:connectedDebugAndroidTest --stacktrace
-            tools/device-test-guard.sh feature-security
+            bash tools/device-test-guard.sh feature-security
