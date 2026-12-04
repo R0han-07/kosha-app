@@ -15,8 +15,8 @@ import org.junit.runner.RunWith
  * into the field, Continue — ends with the credential gate hosting and the
  * window FLAG_SECURE. The real Keystore + SQLCipher live behind the
  * lock-setup submit; that is the point of the device leg. Every step waits
- * for its screen to appear (a11y tree), and on failure the window
- * hierarchy is dumped into the log so the failing step is visible in CI.
+ * for its screen, and the failure message carries the last screen the
+ * drive saw (its visible texts), so CI shows where the drive stopped.
  */
 @RunWith(AndroidJUnit4::class)
 class MainActivityFlagSecureDeviceTest {
@@ -40,7 +40,7 @@ class MainActivityFlagSecureDeviceTest {
                 //    then Continue.
                 awaitText("I understand", 10_000)
                 clickDescription("I understand")
-                awaitText("Set your lock", 10_000) // route advanced past ack
+                awaitText("Set your lock", 10_000)
                 clickDescription("Continue")
 
                 // 2) Lock setup: tap the field (focus), type a VAL-01 PIN,
@@ -48,6 +48,9 @@ class MainActivityFlagSecureDeviceTest {
                 awaitDescription("PIN", 10_000)
                 clickDescription("PIN")
                 typePin("1234")
+                // The Continue button enables at 4 digits; wait for it to be
+                // clickable, then click it by description.
+                awaitDescription("Continue", 5_000)
                 clickDescription("Continue")
 
                 // 3) The gate hosts once configure() wrote the real vault.
@@ -68,9 +71,9 @@ class MainActivityFlagSecureDeviceTest {
                     }
                     Thread.sleep(200)
                 }
-                if (!flagged) dumpForDiagnosis()
                 assertTrue(
-                    "MainActivity must be FLAG_SECURE while hosting the credential gate (AF-09/TC-SEC-20)",
+                    "MainActivity must be FLAG_SECURE while hosting the credential gate " +
+                        "(AF-09/TC-SEC-20); drive stopped on screen: " + visibleTexts(),
                     flagged,
                 )
             }
@@ -79,8 +82,24 @@ class MainActivityFlagSecureDeviceTest {
     private fun typePin(pin: String) {
         for (c in pin) {
             device.pressKeyCode(android.view.KeyEvent.KEYCODE_1 + (c - '1'))
+            Thread.sleep(50)
         }
     }
+
+    /** The screen the device currently shows, as its visible texts joined. */
+    private fun visibleTexts(): String =
+        try {
+            device
+                .findObjects(
+                    androidx.test.uiautomator.By
+                        .clickable(true),
+                ).mapNotNull { it.text ?: it.contentDescription }
+                .take(8)
+                .joinToString(" | ")
+                .ifEmpty { "(nothing clickable)" }
+        } catch (_: Exception) {
+            "(dump failed)"
+        }
 
     private fun awaitText(
         text: String,
@@ -92,7 +111,6 @@ class MainActivityFlagSecureDeviceTest {
             Thread.sleep(200)
             remaining -= 200
         }
-        if (remaining <= 0) dumpForDiagnosis()
     }
 
     private fun awaitDescription(
@@ -105,23 +123,11 @@ class MainActivityFlagSecureDeviceTest {
             Thread.sleep(200)
             remaining -= 200
         }
-        if (remaining <= 0) dumpForDiagnosis()
     }
 
     private fun clickDescription(description: String) {
         device
             .findObject(UiSelector().descriptionContains(description))
             ?.let { if (it.exists() && it.isEnabled) it.click() }
-    }
-
-    private fun dumpForDiagnosis() {
-        try {
-            // Log the compressed hierarchy + a screenshot path into logcat,
-            // which the CI job log carries — the failing step becomes visible.
-            val out = java.io.File("/sdcard/flag_secure_hierarchy.xml")
-            device.dumpWindowHierarchy(out)
-            android.util.Log.w("FlagSecureDeviceTest", "hierarchy at " + out.absolutePath)
-        } catch (_: Exception) {
-        }
     }
 }
