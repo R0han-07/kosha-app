@@ -68,6 +68,7 @@
 | LIB-30 | OWASP dependency-check | Apache-2.0 | Compatible (CI) |
 | LIB-31 | gitleaks | MIT | Compatible (CI) |
 | LIB-32 | Roborazzi 1.80.0 (+ compose/junit-rule modules) | Apache-2.0 | Compatible (test-only; licence verified from github.com/takahirom/roborazzi LICENSE, release 1.80.0 of 2026-11-30) |
+| LIB-33 | androidx.test.uiautomator 2.3.0 | Apache-2.0 | Compatible (test-only, androidTest source set; drives the REAL app UI in the device suite — the androidx.test lineage already in LIB-29..32's orbit; sha256 pins added to gradle/verification-metadata.xml, a pure addition) |
 
 ## 4a. Ledger — dependencies actually in the build (added through 2026-11-30)
 
