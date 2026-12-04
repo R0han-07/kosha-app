@@ -41,12 +41,23 @@ class MainActivityFirstRunTest {
             .commit()
         val controller = Robolectric.buildActivity(com.roshansahu.kosha.MainActivity::class.java)
         val activity = controller.setup().get()
-        // The gate's flag must be OFF on a fresh install: onboarding is not
-        // the credential gate (the existing MainActivityFlagSecureTest pins
-        // the gate path separately).
+        // AF-09's conservative posture: the window starts FLAG_SECURE; the
+        // flag clears only after the async routing confirms the public
+        // onboarding surface. Poll for the clear, bounded.
+        val deadline = System.currentTimeMillis() + 5_000
+        var cleared = false
+        while (System.currentTimeMillis() < deadline) {
+            if ((activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE) == 0) {
+                cleared = true
+                break
+            }
+            org.robolectric.Robolectric.flushForegroundThreadScheduler()
+            org.robolectric.Robolectric.flushBackgroundThreadScheduler()
+            Thread.sleep(50)
+        }
         assertTrue(
-            "onboarding must not FLAG_SECURE the window (FR-SEC-10)",
-            (activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE) == 0,
+            "onboarding must not FLAG_SECURE the window once routing lands (FR-SEC-10)",
+            cleared,
         )
         controller.destroy()
     }

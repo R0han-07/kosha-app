@@ -51,9 +51,21 @@ class MainActivityFlagSecureTest {
             ).getOrThrow()
         val controller = org.robolectric.Robolectric.buildActivity(MainActivity::class.java)
         val activity = controller.setup().get()
+        // The first routing lands synchronously (runBlocking-IO in onCreate)
+        // but the FLAG follows the Compose recomposition — await it, bounded.
+        val deadline = System.currentTimeMillis() + 5_000
+        var flagged = false
+        while (System.currentTimeMillis() < deadline) {
+            if ((activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE) != 0) {
+                flagged = true
+                break
+            }
+            org.robolectric.Robolectric.flushBackgroundThreadScheduler()
+            Thread.sleep(50)
+        }
         assertTrue(
             "MainActivity must be FLAG_SECURE while hosting the credential gate (AF-09)",
-            (activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE) != 0,
+            flagged,
         )
     }
 }

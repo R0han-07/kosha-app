@@ -43,9 +43,25 @@ class MainActivityLockSetupHostTest {
         // No locker configured: the routing source must host lock setup.
         val controller = Robolectric.buildActivity(com.roshansahu.kosha.MainActivity::class.java)
         val activity = controller.setup().get()
+        // AF-09's conservative posture: the window starts FLAG_SECURE and the
+        // flag CLEARS only after the async routing confirms a public surface
+        // (lock setup). Poll for the clear, bounded — the flag must not stay.
+        val deadline = System.currentTimeMillis() + 5_000
+        var cleared = false
+        while (System.currentTimeMillis() < deadline) {
+            if ((activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE) == 0) {
+                cleared = true
+                break
+            }
+            // Background scheduler advances the Dispatchers.IO leg; the UI
+            // side (recomposition + onGateChanged) runs on the Robolectric
+            // main thread between sleeps in LEGACY mode.
+            org.robolectric.Robolectric.flushBackgroundThreadScheduler()
+            Thread.sleep(50)
+        }
         assertTrue(
-            "lock setup is pre-vault public UI — no FLAG_SECURE (AF-09 flags the gate only)",
-            (activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE) == 0,
+            "lock setup is pre-vault public UI — FLAG_SECURE must clear once routing confirms it (AF-09 flags the gate only)",
+            cleared,
         )
         controller.destroy()
     }

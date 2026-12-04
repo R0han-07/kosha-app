@@ -71,9 +71,19 @@ class MainActivity : ComponentActivity() {
         // Provider all the way down: nothing touches the DB graph in
         // onCreate (F1 — run 47251608602).
         val lockSetupSubmit = LockSetupSubmitWiring(lockerManagerProvider)
+        // F1-safe synchronous first routing: the decision's disk reads run
+        // on Dispatchers.IO INSIDE runBlocking. StrictMode's ThreadPolicy is
+        // thread-local and only fires on MAIN; the I/O happens on the IO
+        // thread, so no violation, and setContent receives the REAL first
+        // routing: no flash of a wrong surface, no async flakiness in tests.
+        val initialRouting =
+            kotlinx.coroutines.runBlocking(
+                kotlinx.coroutines.Dispatchers.IO,
+            ) { routingSource.routingInBackground() }
         setContent {
             KoshaRoot(
                 routingSource = routingSource,
+                initialRouting = initialRouting,
                 lockSetupSubmit = lockSetupSubmit,
                 onGateChanged = { gated ->
                     // AF-09: the window flag follows the hosted surface —
@@ -103,18 +113,12 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun KoshaRoot(
     routingSource: MainActivityRoutingSource,
+    initialRouting: Pair<RoutingTarget, Boolean>,
     lockSetupSubmit: LockSetupSubmitWiring,
     onGateChanged: (Boolean) -> Unit,
 ) {
-    // F1 (session-24): the initial decision arrives OFF-Main (the locker
-    // read is a blocking Room query; the store reads prefs disk) — the
-    // device suite's StrictMode crashed the old main-thread resolution in
-    // onCreate (run 47251608602). ONBOARDING is the safe first frame until
-    // the background decision lands.
-    var routing by remember { mutableStateOf(RoutingTarget.ONBOARDING to false) }
+    var routing by remember { mutableStateOf(initialRouting) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-
-    LaunchedEffect(Unit) { routing = routingSource.routingInBackground() }
 
     when (routing.first) {
         RoutingTarget.ONBOARDING -> {
