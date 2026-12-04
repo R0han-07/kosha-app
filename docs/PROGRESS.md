@@ -1093,3 +1093,29 @@ CONTINUE: next task = PH-05 brief (read PHASES.md PH-05 row, write audit/PH-05-B
 5. #53 remains the owner's physical-device pass.
 
 CONTINUE: next task = PH-05-01 (manifest share targets + ShareReceiverActivity; TC-CAP-01/03)
+
+## Session 28 close-out (2026-12-04) — PH-05 complete
+
+**State at stop: PR #62 open with all 8 PH-05 engine legs (90 unit tests, 15 mutations killed). If not yet merged, run from /home/z/my-project/wt-ph05: `bash tools/merge-if-green.sh 62 8`. Open: #53 (D-216 device-pending, unchanged).**
+
+1. **PH-05-01..08 ALL DONE in one session** (engine legs, same pattern as PH-04): the `feature-capture` module now carries 13 engines/objects and 13 test classes:
+   - 01: `ShareSurface` (API.md §4.2 INT-20..23 acceptance table) + `ShareReceiverPlanner` (silent-save contract) + the manifest's `ShareReceiverActivity` with 4 intent filters — `:app:assembleDebug` green.
+   - 02: `IntentClassifier` (CL-10), `UrlNormaliser` (CL-11), `PayloadPolicy` (CL-13), `MultiStreamCapture` (CF-08).
+   - 03: `QuickCaptureState` (CF-04: save-disabled-on-blank, silent dismiss, keep/discard only-with-text, 2-tap AC) + `StaticShortcuts` (CF-47: vault gated through App Lock first).
+   - 04: `DuplicatePolicy` (CL-12 verbatim), `AlreadySavedSheet`, `PasteChipState` (CF-10: chip only on user paste of a URL).
+   - 05: `WidgetModel` (CF-46: 2 sizes, 3-pin cap, 250 ms updates, empty label, zero fabricated rows).
+   - 06: `LinkActions` (open → ACTION_VIEW; ERR-LINK-NOBROWSER + copy; sensitive 60 s copy; markdown bracket escaping).
+   - 07: `FetchEngine` (CL-14: the phase gate's no-socket leg — previews-off counts ZERO invocations of the injected fetcher; never-fetch hosts; 200/day cap; 1 s rate limiter; failure → UNAVAILABLE + item readable).
+   - 08: `OfflineChipPolicy` (CL-40: offline+failed-fetch only, dismissible, never when fetch disabled; `fromEngineResult` wires the engine's UNAVAILABLE to the chip).
+2. **Mutation tally this session: 15** (2+2+2+2+2+3+2), each run RED then reverted. Notable: the any-url-is-LINK mutant needed a new test leg (prose + own-line URL) — the (ee) rule again.
+3. **Phase gate (PHASES.md §8):** "sharing from 6 real apps yields correct items; with previews off, no socket is opened." The engine legs pin both clauses: the classifier/normaliser/multi-stream path yields correct items per CL-10/11/13 + CF-08; the no-socket clause is TC-CAP-07's zero-invocation proof on the injected fetcher. The 6-real-apps leg is a device test — it rides the owner's pass alongside #53 (D-216); the engines make its outcomes deterministic.
+4. **Traps this session (hh):** detekt's ReturnCount vs ktlintFormat's collapse-to-single-line kept fighting — the durable fix was folding guards into `when` expressions or extracted private gateOutcome() helpers, never wrapping returns. And (gg) recurred once more: python-written Kotlin with `\\\\[` escapes lands wrong — the file-level Edit tool is the safe path for such lines.
+5. **Not done, honestly:** the Compose sheets (SCR-30/31), Glance widget provider, and the receiver's Room persistence wiring are owner-pairing verticals — their LOGIC is pinned by the engines here, but no UI code exists yet. The 6-real-apps device pass is also pending.
+
+**Next tasks (PH-06 planning):**
+1. Read PHASES.md §9 (PH-06 Editors & readers) + write the PH-06 brief.
+2. Then engine legs in table order.
+3. #53 (D-216) stays the owner's physical-device pass.
+4. Watch the feature-security biometric-probe runner hang (fourth consecutive green run with executed 0 on that optional leg if it repeats on #62).
+
+CONTINUE: PH-05 engine legs complete (pending #62 merge); next = PH-06 brief (PHASES.md §9) + first engine leg
