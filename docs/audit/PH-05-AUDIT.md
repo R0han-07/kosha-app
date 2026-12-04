@@ -1,7 +1,7 @@
 # PH-05 execution audit — Capture
 
 **Status:** In progress (session 27, 2026-12-04) — engine legs begun.
-**Scope:** PH-05-01..04 done; 05..08 pending.
+**Scope:** PH-05-01..05 done; 06..08 pending.
 
 | Task | Status | Code path | Test evidence |
 |---|---|---|---|
@@ -13,7 +13,8 @@
 
 | PH-05-04 | Done (unit-verified) | `feature-capture`: `DuplicatePolicy` (CL-12's table verbatim: live-MAIN match without forceSave → SHOW_ALREADY_SAVED; forceSave → SAVE; trashed/HIDDEN/no-match → SAVE — the unique index excludes trashed rows and the vault is invisible to normal flows) + `AlreadySavedSheet` (SCR-30's duplicate resolution: Open existing / Save anyway, "Already saved on <date>" message) + `PasteChipState` (CF-10: the paste-link chip appears ONLY on user-initiated paste of a URL — never on focus, never on non-URL paste; offers Save-as-link) | `DuplicatePolicyTest` 7, `PasteChipPolicyTest` 4 = 11 tests; mutations trashed-prompts-too and chip-on-any-paste both RED then reverted; TC-LINK-04 + TC-CAP-10 engine legs |
 
-| PH-05-05 | Pending | — | — |
+| PH-05-05 | Done (unit-verified) | `feature-capture`: `WidgetModel` (CF-46's contract: both sizes 2×1 + 4×2; up to 3 pinned rows with the cap enforced; fixed actions New note / Quick capture; UPDATE_LATENCY_MS = 250 ≤ the 1 s pin-change AC; empty-state label only when the library is empty — AF-44's zero fabricated rows pinned by rows-are-real-ids-only) | `WidgetModelTest` 7 tests; mutations cap-4 and 1250ms-latency both RED then reverted; the Glance provider leg rides on this engine (owner's verticals) |
+
 | PH-05-06 | Pending | — | — |
 | PH-05-07 | Pending | — | — |
 | PH-05-08 | Pending | — | — |
