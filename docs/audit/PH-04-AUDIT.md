@@ -1,0 +1,33 @@
+# PH-04 phase audit — Library and organisation
+
+> **Status:** In progress (session 24, 2026-12-04) · **Scope:** PH-04-01..05 complete, PH-04-06..11 pending · **Owner:** Roshan Sahu
+>
+> Every row states what EXISTS IN CODE, the exact code path, the test ids that pin it, and the evidence runs. A row is only "Done" when its acceptance tests execute and pass; "unit-verified" means Robolectric/JVM legs green with the device leg pending on the CI emulator or a physical pass.
+
+## Completed rows
+
+| Task | Status | Code path | Test evidence |
+|---|---|---|---|
+| PH-04-01 | Done (unit-verified) | `FirstRunRouter`, `OnboardingStateStore` (executor-backed, F1-fixed), `OnboardingScreen` + resource entry point, `MainActivityRoutingSource` (+ `routingInBackground` suspend seam), `MainActivity` first-run routing, `AutoLockWatcher` (ON_STOP only) | `OnboardingStateStoreTest`, `OnboardingStateStoreThreadTest` (StrictMode death-penalty, mutation-checked), `FirstRunRouterTest`, `MainActivityRoutingTest`, `MainActivityFirstRunTest`, `RoutingThreadTest`, `AutoLockWatcherTest` (TC-ONB-01..03, TC-SEC-04) |
+| PH-04-01b | Done (unit-verified) | `RoomLockerStore` (TBL-11 over Room DAO), `LockerManager` Hilt binding (`DatabaseModule`), `LockSetupScreen` + resource entry point, `LockSetupSubmitWiring`, MainActivity hosts setup at LOCK_SETUP + routes on the REAL locker state, watcher wired to `lockAll` | `RoomLockerStoreTest`, `LockerManagerBindingTest`, `LockSetupScreenTest`, `LockSetupSubmitWiringTest`, `MainActivityLockSetupHostTest`, `MainActivityFlagSecureTest` (AF-09) |
+| PH-04-02 | Done (unit-verified) | `LibraryStateOrchestrator` — the seven canonical states (Default/Loading/Empty/Error/Offline/Locked/PermissionDenied), precedence PermissionDenied > Locked > Offline/Error > Loading > Empty/Default | `LibraryStateOrchestratorTest` (7 states; precedence pinned; U-01/TC-ERR state leg) |
+| PH-04-03 | Done (unit-verified) | `RowGestureInterpreter` — GS-01 tap / GS-02 long-press, pointer cancellation (A11y 2.5.2), boundary at threshold | `RowGestureInterpreterTest` (incl. exact-threshold boundary test that kills the >=→> mutation; TC-GS-01..03) |
+| PH-04-04 | Done (unit-verified) | `SmartCollectionCounts` — drawer live counts: All, Recent (7-day window), Favourites, Pinned, Uncategorised, Locked, Trash (excludes expired retention) | `SmartCollectionCountsTest` (per-predicate assertions; trash-retention mutation killed; FR-ORG-04/TC-ORG-03) |
+| PH-04-05 | Done (unit-verified) | `FolderTrail` — breadcrumb segments, push/pop navigation primitives, move validation (self/descendant refused) | `FolderTrailTest` (depth-20 round trip; descendant-move mutation killed; TC-ORG-01 navigation leg) |
+
+## Open rows
+
+| Task | Status | Notes |
+|---|---|---|
+| PH-04-06 | Proposed | Tags SCR-16: merge, normalisation (TC-ORG-02) |
+| PH-04-07 | Proposed | Multi-select + batch ops (TC-ORG-05) — enters from GS-02's long-press seam |
+| PH-04-08 | Proposed | Collections SCR-35, sort SCR-37, filter SCR-36 (TC-ORG-06, TC-SRCH-11/12) |
+| PH-04-09..11 | Proposed | Remaining library verticals per docs/PHASES.md §7 |
+
+## Hostile review log
+
+- **HR-005 (session 23, over the PH-04-01/01b diff):** F1 = runBlocking/main-thread disk reads on the routing path — **fixed in session 24, test-first** (the device suite's StrictMode had crashed on it; both legs now off-main). F2–F5 verified correct (fresh-credential reset semantics, ON_STOP-only locking, submit-once routing, the routing-source locker-state fix).
+
+## Device legs
+
+The emulator-verified legs of this phase's screens are covered by the J-2 device suite; AF-03's biometric suite is tracked separately (D-216: unit-verified, device-pending; MANUAL-TEST-SCRIPT.md §9 + UA-4).
