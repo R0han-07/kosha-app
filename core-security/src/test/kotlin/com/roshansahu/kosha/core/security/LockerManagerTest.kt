@@ -35,10 +35,16 @@ class LockerManagerTest {
 
     @Test
     fun `weak credentials are rejected by configure`() {
-        for (weak in listOf("", "1234", "short")) {
+        for (weak in listOf("", "123", "short")) {
             val result = manager.configure(Locker.APP_LOCK, weak.toCharArray())
             assertTrue(weak, result.isFailure)
         }
+        // VAL-01 (fixed docs-vs-code contradiction, PH-04-01b): a 4-12
+        // digit PIN is a VALID credential — the gate and the docs say so;
+        // the old "1234 is weak" pin encoded the wrong rule.
+        assertTrue(
+            "1234".toCharArray().let { manager.configure(Locker.APP_LOCK, it).isSuccess },
+        )
         // password-shaped: 8 chars with a space, a digit and mixed case passes
         assertTrue(
             manager.configure(Locker.APP_LOCK, "Ab1 efgH".toCharArray()).isSuccess,

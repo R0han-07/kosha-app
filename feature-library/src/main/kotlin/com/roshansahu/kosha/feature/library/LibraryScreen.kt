@@ -178,3 +178,32 @@ data class LibraryScreenLabels(
     val writeFailedLabel: String,
     val keyLostLabel: String,
 )
+
+/** PH-04-02: state text per U-01 (labels stay parameters, I-001). */
+data class LibraryStateLabels(
+    val loading: String,
+    val empty: String,
+    val error: String,
+    val offline: String,
+    val locked: String,
+    val permissionDenied: String,
+)
+
+/** The row for every non-default state (U-01: no fabricated content). */
+@Composable
+internal fun LibraryStateMessage(
+    state: LibraryUiState,
+    labels: LibraryStateLabels,
+) {
+    val text =
+        when (state) {
+            LibraryUiState.Loading -> labels.loading
+            LibraryUiState.Empty -> labels.empty
+            LibraryUiState.Error -> labels.error
+            LibraryUiState.Offline -> labels.offline
+            LibraryUiState.Locked -> labels.locked
+            LibraryUiState.PermissionDenied -> labels.permissionDenied
+            LibraryUiState.Default -> return
+        }
+    Text(text = text, modifier = Modifier.padding(16.dp))
+}

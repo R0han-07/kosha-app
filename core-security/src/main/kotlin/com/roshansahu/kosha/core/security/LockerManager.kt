@@ -94,8 +94,12 @@ interface LockerStore {
     }
 }
 
-/** Internal TBL-11 payload for the store contract. */
-internal interface VerifierRow : LockerRow {
+/**
+ * The TBL-11 payload for the store contract (D-2xx: public since PH-04-01b —
+ * the Room-backed production store in core-database implements it with
+ * LockerEntity; the row is a column contract, not a secret).
+ */
+interface VerifierRow : LockerRow {
     val verifier: ByteArray
     val verifierSalt: ByteArray
     val kdfParams: String
@@ -467,13 +471,19 @@ class LockerManager(
     }
 }
 
-/** Minimum credential length (VAL-01/VAL-04). */
+/** VAL-01: PIN floor/ceiling (digits-only credential). */
+internal const val PIN_MIN_DIGITS = 4
+
+internal const val PIN_MAX_DIGITS = 12
+
+/** Minimum credential length for non-PIN credentials (VAL-01/VAL-04). */
 internal const val MIN_CREDENTIAL_CHARS = 8
 
-/** Credential shape rules (VAL-01/04 minimums; SCR-21 setup validates the same). */
+/** Credential shape rules (VAL-01: a PIN is `^[0-9]{4,12}`$ — digits only, no spaces). */
 internal fun requireValidCredential(credential: CharArray) {
-    require(credential.size >= MIN_CREDENTIAL_CHARS) {
-        "credential too short (min $MIN_CREDENTIAL_CHARS characters)"
+    val asPin = credential.size in PIN_MIN_DIGITS..PIN_MAX_DIGITS && credential.all { it.isDigit() }
+    require(asPin || credential.size >= MIN_CREDENTIAL_CHARS) {
+        "credential too short (min $MIN_CREDENTIAL_CHARS characters, or a 4-12 digit PIN per VAL-01)"
     }
     require(credential.any { it.isDigit() } || credential.any { !it.isLetterOrDigit() }) {
         "credential must mix letters with digits or symbols"

@@ -9,4 +9,7 @@ import dagger.hilt.components.SingletonComponent
 @InstallIn(SingletonComponent::class)
 interface AppGraphEntryPoint {
     fun appMetadata(): AppMetadata
+
+    /** PH-04-01b: the real LockerManager (over the fake test database). */
+    fun lockerManager(): com.roshansahu.kosha.core.security.LockerManager
 }

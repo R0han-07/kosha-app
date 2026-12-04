@@ -19,7 +19,13 @@ import com.roshansahu.kosha.feature.library.LibraryScreen
 import com.roshansahu.kosha.feature.library.LibraryScreenLabels
 import com.roshansahu.kosha.feature.security.CredentialGateLabels
 import com.roshansahu.kosha.feature.security.CredentialGateScreen
+import com.roshansahu.kosha.feature.security.LockSetupScreenFromResources
+import com.roshansahu.kosha.feature.security.OnboardingScreenFromResources
+import com.roshansahu.kosha.onboarding.LockSetupSubmitWiring
+import com.roshansahu.kosha.onboarding.MainActivityRoutingSource
+import com.roshansahu.kosha.onboarding.RoutingTarget
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
 
 /**
  * Composition root activity. PH-03-04 (F-019) put the library behind the
@@ -35,10 +41,50 @@ import dagger.hilt.android.AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private val secureScreenPolicy = SecureScreenPolicy()
 
+    // dagger.Lazy (the DatabaseModule's own pattern): Hilt's eager field
+    // injection built the DB — Keystore unwrap + SQLCipher open, real disk
+    // I/O — on MAIN in onCreate (run 47251608602's second crash). The lazy
+    // handle defers the whole graph build to first use, which happens on
+    // Dispatchers.IO through the routing seam.
+    @javax.inject.Inject
+    lateinit var lockerManagerProvider: javax.inject.Provider<com.roshansahu.kosha.core.security.LockerManager>
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // TC-SEC-04 / AF-04.b: lock every configured locker at ON_STOP — and
+        // only there (ON_PAUSE fires for dialogs/shade; locking there would
+        // re-lock the vault in normal use, the defect the test exists for).
+        lifecycle.addObserver(
+            com.roshansahu.kosha.security.AutoLockWatcher(
+                object : com.roshansahu.kosha.security.AutoLockGate {
+                    override fun lockAllNow() {
+                        lockerManagerProvider.get().lockAll()
+                    }
+                },
+            ),
+        )
+        val routingSource =
+            MainActivityRoutingSource(
+                this,
+                lockerState = { lockerManagerProvider.get().state(com.roshansahu.kosha.core.security.Locker.APP_LOCK) },
+            )
+        // Provider all the way down: nothing touches the DB graph in
+        // onCreate (F1 — run 47251608602).
+        val lockSetupSubmit = LockSetupSubmitWiring(lockerManagerProvider)
+        // F1-safe synchronous first routing: the decision's disk reads run
+        // on Dispatchers.IO INSIDE runBlocking. StrictMode's ThreadPolicy is
+        // thread-local and only fires on MAIN; the I/O happens on the IO
+        // thread, so no violation, and setContent receives the REAL first
+        // routing: no flash of a wrong surface, no async flakiness in tests.
+        val initialRouting =
+            kotlinx.coroutines.runBlocking(
+                kotlinx.coroutines.Dispatchers.IO,
+            ) { routingSource.routingInBackground() }
         setContent {
             KoshaRoot(
+                routingSource = routingSource,
+                initialRouting = initialRouting,
+                lockSetupSubmit = lockSetupSubmit,
                 onGateChanged = { gated ->
                     // AF-09: the window flag follows the hosted surface —
                     // FLAG_SECURE while the credential gate shows, cleared
@@ -53,9 +99,61 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/** The app's root: the SCR-21 gate with the library behind it (AC-SCR21-1). */
+/**
+ * The app's root (PH-04-01): first-run routing per FR-SYS-01.
+ *
+ * A FRESH install composes the SCR-03 onboarding surface (the
+ * data-safety acknowledgement) — not the credential gate. The
+ * acknowledgement is written exactly once; afterwards the root falls
+ * through to the SCR-21 gate with the library behind it (AC-SCR21-1).
+ * The window flag follows the GATED surface only (AF-09/FR-SEC-10):
+ * onboarding text is public and capturable; the gate and the library
+ * keep their existing behavior.
+ */
 @Composable
-private fun KoshaRoot(onGateChanged: (Boolean) -> Unit) {
+private fun KoshaRoot(
+    routingSource: MainActivityRoutingSource,
+    initialRouting: Pair<RoutingTarget, Boolean>,
+    lockSetupSubmit: LockSetupSubmitWiring,
+    onGateChanged: (Boolean) -> Unit,
+) {
+    var routing by remember { mutableStateOf(initialRouting) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+
+    when (routing.first) {
+        RoutingTarget.ONBOARDING -> {
+            // Not the gate surface: no FLAG_SECURE for public text.
+            LaunchedEffect(Unit) { onGateChanged(false) }
+            OnboardingScreenFromResources(
+                modifier = Modifier,
+                onAcknowledged = {
+                    scope.launch { routing = routingSource.routingInBackground() }
+                },
+            )
+        }
+        RoutingTarget.LOCK_SETUP -> {
+            // Pre-vault public UI: no FLAG_SECURE (the vault does not exist
+            // yet; AF-09 flags the credential gate only). Submit configures
+            // APP_LOCK through the wiring seam; skip routes forward without
+            // a locker (FR-SEC-01's "or later in Settings" leg).
+            LaunchedEffect(Unit) { onGateChanged(false) }
+            LockSetupScreenFromResources(
+                onSubmit = { pin -> lockSetupSubmit.submit(pin.toCharArray()) },
+                onConfigured = {
+                    scope.launch { routing = routingSource.routingInBackground() }
+                },
+                modifier = Modifier,
+            )
+        }
+        RoutingTarget.CREDENTIAL_GATE, RoutingTarget.LIBRARY -> {
+            GateAndLibrary(onGateChanged = onGateChanged)
+        }
+    }
+}
+
+/** The SCR-21 gate with the library behind it (extracted: detekt LongMethod). */
+@Composable
+private fun GateAndLibrary(onGateChanged: (Boolean) -> Unit) {
     var gated by remember { mutableStateOf(true) }
 
     LaunchedEffect(gated) { onGateChanged(gated) }

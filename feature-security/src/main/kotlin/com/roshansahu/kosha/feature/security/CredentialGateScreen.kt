@@ -44,6 +44,9 @@ enum class GateMode {
 /** PIN rule (VAL-01): 4–12 digits. */
 internal const val PIN_MIN_DIGITS = 4
 
+/** PIN rule (VAL-01): at most 12 digits. */
+internal const val PIN_MAX_DIGITS = 12
+
 /** Displayed attempts before the first back-off tier (D-144 row 1). */
 internal const val INITIAL_ATTEMPTS = 5
 
