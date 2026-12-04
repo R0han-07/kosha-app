@@ -1,0 +1,16 @@
+# PH-05 execution audit — Capture
+
+**Status:** In progress (session 27, 2026-12-04) — engine legs begun.
+**Scope:** PH-05-02 done; PH-05-01/03..08 pending.
+
+| Task | Status | Code path | Test evidence |
+|---|---|---|---|
+| PH-05-01 | Pending | — | — |
+| PH-05-02 | Done (unit-verified) | `feature-capture` module: `IntentClassifier` (CL-10 first-match-wins — EXTRA_STREAM rows before EXTRA_TEXT, URL-only shares N×LINK, URL+prose = NOTE with URL inline, markdownHint, empty → ERR-CAP-EMPTY), `UrlNormaliser` (CL-11's 8-row table: lower-cased scheme/host + trailing dot dropped, default ports removed, fragment dropped from urlNormalised but kept in url, query preserved exactly, empty path → "/", non-http verbatim with urlScheme=other + metadataState=SKIPPED, malformed no-host → null), `PayloadPolicy` (CL-13 bands: 0 → ERR-CAP-EMPTY, 1B–100MB save, 100MB–1GB confirm, >1GB refuse ERR-CAP-HUGE, text >2MB truncate), `MultiStreamCapture` (CF-08 all-or-nothing with the failing stream named) | `IntentClassifierTest` 12, `UrlNormaliserTest` 7, `PayloadPolicyTest` 5, `MultiStreamAtomicTest` 2 = 26 tests; mutations any-url-is-LINK (killed by the prose+own-line-URL test), fragment-kept, 100MB off-by-one, partial-items-survive, default-ports-kept all RED and reverted; TC-CAP-01/02/04/05/06 engine legs |
+
+| PH-05-03 | Pending | — | — |
+| PH-05-04 | Pending | — | — |
+| PH-05-05 | Pending | — | — |
+| PH-05-06 | Pending | — | — |
+| PH-05-07 | Pending | — | — |
+| PH-05-08 | Pending | — | — |
