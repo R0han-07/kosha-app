@@ -3,6 +3,14 @@ package com.roshansahu.kosha
 import android.view.WindowManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.roshansahu.kosha.core.security.Locker
+import com.roshansahu.kosha.core.security.LockerManager
+import com.roshansahu.kosha.core.security.CryptoEngine
+import com.roshansahu.kosha.core.database.DatabaseFactory
+import com.roshansahu.kosha.core.database.DatabaseKeyProvider
+import com.roshansahu.kosha.core.database.RoomLockerStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -11,48 +19,42 @@ import org.junit.runner.RunWith
  * PH-03-08 (AF-09 / TC-SEC-20), ON DEVICE: the REAL MainActivity's window
  * carries FLAG_SECURE while it hosts the SCR-21 credential gate.
  *
- * Setup mirrors the Robolectric gate test exactly, executed on the real
- * device: record the onboarding acknowledgement through the app's own
- * [OnboardingStateStore], then configure APP_LOCK through the app graph's
- * entry point — the REAL Keystore + SQLCipher live behind that call, which
- * is the point of the device leg (a blind uiautomator UI drive was tried
- * first and its diagnostic run showed the drive never advanced past
- * onboarding; the entry-point seam is the deterministic, honest way to
- * reach the gated state). The flag then follows the first Compose
- * recomposition — awaited, bounded.
+ * The gated state is reached through the app's REAL construction chain,
+ * assembled in the test exactly as DatabaseModule assembles it (the
+ * device-test pattern this repo already uses — the entry-point route
+ * casts the production component to a test-side interface it does not
+ * implement): DatabaseFactory.create with the real Keystore-wrapped
+ * passphrase, the production RoomLockerStore over the real SQLCipher
+ * database, the real LockerManager over CryptoEngine. The Keystore +
+ * SQLCipher work runs on Dispatchers.IO (the device suite's StrictMode
+ * would crash a main-thread open).
  */
 @RunWith(AndroidJUnit4::class)
 class MainActivityFlagSecureDeviceTest {
     @Test
     fun the_launched_MainActivity_window_carries_FLAG_SECURE_while_gated() {
-        // fromApplication REQUIRES the Application object itself; the
-        // target context is a plain Context wrapper (the ClassCastException
-        // from run 06:11:33 was exactly this).
-        val app =
-            InstrumentationRegistry.getInstrumentation().targetContext.applicationContext
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
         // Fresh-install state: nothing acknowledged, nothing configured.
-        app
+        context
             .getSharedPreferences("kosha_onboarding", android.content.Context.MODE_PRIVATE)
             .edit()
             .clear()
             .commit()
         com.roshansahu.kosha.onboarding
-            .OnboardingStateStore(app)
+            .OnboardingStateStore(context)
             .acknowledge()
 
-        // The real graph: the REAL LockerManager over the real Room +
-        // Keystore + SQLCipher (the device leg's substance).
-        val entryPoint =
-            dagger.hilt.android.EntryPointAccessors.fromApplication(
-                app,
-                com.roshansahu.kosha.injection.AppGraphEntryPoint::class.java,
-            )
-        entryPoint
-            .lockerManager()
-            .configure(
-                com.roshansahu.kosha.core.security.Locker.APP_LOCK,
-                "1234".toCharArray(),
-            ).getOrThrow()
+        // The real chain, on IO (StrictMode's ThreadPolicy only fires on
+        // MAIN; the real open + configure are real disk + Keystore work).
+        runBlocking(Dispatchers.IO) {
+            val database =
+                DatabaseFactory.create(
+                    context = context,
+                    passphrase = DatabaseKeyProvider(context).passphrase(),
+                )
+            val manager = LockerManager(engine = CryptoEngine(), store = RoomLockerStore(database.lockerDao()))
+            manager.configure(Locker.APP_LOCK, "1234".toCharArray()).getOrThrow()
+        }
 
         androidx.test.core.app.ActivityScenario
             .launch(MainActivity::class.java)
@@ -63,10 +65,8 @@ class MainActivityFlagSecureDeviceTest {
                     var flagNow = false
                     scenario.onActivity { activity ->
                         flagNow =
-                            (
-                                activity.window.attributes.flags and
-                                    WindowManager.LayoutParams.FLAG_SECURE
-                            ) != 0
+                            (activity.window.attributes.flags and
+                                WindowManager.LayoutParams.FLAG_SECURE) != 0
                     }
                     if (flagNow) {
                         flagged = true
