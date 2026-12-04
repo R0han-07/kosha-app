@@ -1074,3 +1074,22 @@ CONTINUE: next task = PH-04-08 (collections + sort + filter)
 5. Update docs/PHASES.md PH-04 row → engine legs complete.
 
 CONTINUE: next task = PH-05 brief (read PHASES.md PH-05 row, write audit/PH-05-BRIEF.md)
+
+## Session 27 close-out (2026-12-04)
+
+**State at stop: main = 6789823 (#60 merged — PH-05 brief + the 05-02 engine). Open: #53 (D-216 device-pending, unchanged). PH-05 engine legs begun: 02 done, 01/03..08 pending.**
+
+1. **PH-05 brief written** (docs/audit/PH-05-BRIEF.md): the 8-task inventory with the PH-04-validated engine-leg-first order — 05-01/02 as the load-bearing seams (CL-10 classifier, CL-11's L1 8-row normalisation table, CL-13 bands, CF-08 atomicity), 05-07's FetchPolicy named as the phase-gate's no-socket leg. The stale "PH-04-01..05 done" line in PHASES.md corrected to 01..11.
+2. **PH-05-02 DONE + PR #60 MERGED (6789823):** the `feature-capture` module — `IntentClassifier` (CL-10 first-match-wins: stream rows before text; URL-only share = N links; URL+prose = NOTE with URL inline; empty → ERR-CAP-EMPTY), `UrlNormaliser` (CL-11 verbatim: fragment dropped from urlNormalised/preserved in url; default ports removed; query exact; empty path → "/"; non-http verbatim/other/SKIPPED; no-host = text), `PayloadPolicy` (CL-13 bands with exact 100MB/1GB/2MB edges), `MultiStreamCapture` (CF-08 all-or-nothing, failure named). 26 tests; 5 mutations killed — the any-url-is-LINK mutant SURVIVED the first round and needed the prose+own-line-URL test to die (the (ee) rule again: a surviving mutation means a missing test leg, not fine code).
+3. **Device guard on #60:** app 2, core-security 4 executed (>0); feature-security's optional leg reported executed 0 (the known runner-side biometric-probe hang, unchanged from #58; guard design = reported-not-failing). One transient ServerBusy on the job-log fetch — retried and got the counts.
+4. **New trap (gg):** python-written generators with Kotlin string templates — `"""` inside a Kotlin `Regex("""…""")` terminates the PYTHON triple-quote early; and `\S`/`\n` escapes pass through python as literal invalid Kotlin. Write such snippets via the Edit tool on the generated file, not by regenerating.
+5. **Recurring trap (dd) confirmed twice more:** ktlintFormat collapses wrapped single-expression functions that fit its own 140-col rule while detekt still flags >120 — the durable fix is a BLOCK body (`fun x() { return … }`) or a shorter signature, never a wrap it will undo.
+
+**Next 5 tasks:**
+1. PH-05-01: the manifest share targets + `ShareReceiverActivity` contract test (TC-CAP-01/03's intent-surface leg).
+2. PH-05-07's `FetchPolicy` engine next if the owner prefers the no-socket risk retired early (the phase gate's second clause).
+3. Then 05-03..06/08 in table order.
+4. Watch the feature-security biometric-probe hang (third consecutive green run with executed 0 on that optional leg — if it repeats on #61, add the bootstrap timeout).
+5. #53 remains the owner's physical-device pass.
+
+CONTINUE: next task = PH-05-01 (manifest share targets + ShareReceiverActivity; TC-CAP-01/03)
