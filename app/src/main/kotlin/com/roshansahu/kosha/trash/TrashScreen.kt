@@ -47,7 +47,7 @@ fun TrashScreen(trashRepository: TrashRepository) {
         if (liveRows.isEmpty()) {
             Text(text = "No notes yet")
         } else {
-            LazyColumn {
+            LazyColumn(modifier = Modifier.weight(1f)) {
                 items(liveRows) { note ->
                     Row(modifier = Modifier.fillMaxWidth()) {
                         Text(
@@ -69,6 +69,7 @@ fun TrashScreen(trashRepository: TrashRepository) {
         TrashSection(
             trashedRows = trashedRows,
             onRestore = { id -> scope.launch { trashRepository.restore(id) } },
+            modifier = Modifier.weight(1f).fillMaxWidth(),
         )
     }
 }
@@ -77,30 +78,33 @@ fun TrashScreen(trashRepository: TrashRepository) {
 private fun TrashSection(
     trashedRows: List<com.roshansahu.kosha.core.database.NoteEntity>,
     onRestore: (Long) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Text(text = "Trash", modifier = Modifier.padding(top = 16.dp))
-    if (trashedRows.isEmpty()) {
-        Text(
-            text = "Trash is empty",
-            modifier =
-                Modifier.semantics { contentDescription = "trash_empty" },
-        )
-    } else {
-        LazyColumn {
-            items(trashedRows) { note ->
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = note.body.ifBlank { note.title },
-                        modifier =
-                            Modifier
-                                .weight(1f)
-                                .padding(vertical = 4.dp),
-                    )
-                    Button(
-                        onClick = { onRestore(note.id) },
-                        modifier =
-                            Modifier.semantics { contentDescription = "restore_${note.id}" },
-                    ) { Text("Restore") }
+    androidx.compose.foundation.layout.Column(modifier = modifier) {
+        Text(text = "Trash", modifier = Modifier.padding(top = 16.dp))
+        if (trashedRows.isEmpty()) {
+            Text(
+                text = "Trash is empty",
+                modifier =
+                    Modifier.semantics { contentDescription = "trash_empty" },
+            )
+        } else {
+            LazyColumn {
+                items(trashedRows) { note ->
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = note.body.ifBlank { note.title },
+                            modifier =
+                                Modifier
+                                    .weight(1f)
+                                    .padding(vertical = 4.dp),
+                        )
+                        Button(
+                            onClick = { onRestore(note.id) },
+                            modifier =
+                                Modifier.semantics { contentDescription = "restore_${note.id}" },
+                        ) { Text("Restore") }
+                    }
                 }
             }
         }
