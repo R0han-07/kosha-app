@@ -4,9 +4,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -230,14 +233,24 @@ private fun SortMenu(
         expanded = expanded,
         onDismissRequest = { expanded = false },
     ) {
-        labels.fields.forEach { (field, display) ->
-            DropdownMenuItem(
-                text = { Text(display) },
-                onClick = {
-                    expanded = false
-                    onChoose(field, ascending)
-                },
-            )
+        // Scrollable so all seven fields are reachable on small screens
+        // (and UI-test scrollable): without it the popup clips and the
+        // last fields are neither visible nor selectable.
+        Column(
+            modifier =
+                Modifier
+                    .verticalScroll(rememberScrollState())
+                    .heightIn(max = 320.dp),
+        ) {
+            labels.fields.forEach { (field, display) ->
+                DropdownMenuItem(
+                    text = { Text(display) },
+                    onClick = {
+                        expanded = false
+                        onChoose(field, ascending)
+                    },
+                )
+            }
         }
     }
 }
