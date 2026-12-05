@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -81,10 +82,16 @@ class LibrarySortTest {
                 }
             }
 
-            // The menu offers all seven fields (TC-ORG-06):
+            // The menu offers all seven fields (TC-ORG-06). The dropdown
+            // is a scrolling popup: later items exist only once scrolled
+            // into view (on CI's small screen 'Last opened' sits past the
+            // fold — assertExists on an unscrolled menu is the flake).
             compose.onNodeWithContentDescription("sort_menu").performClick()
             for (field in listOf("Title", "Last opened", "Size", "Modified", "Created", "Type", "Pinned")) {
-                compose.onNodeWithText(field).assertExists()
+                compose
+                    .onNodeWithText(field)
+                    .performScrollTo()
+                    .assertExists()
             }
 
             // Title ascending: Alpha moves to the top:
