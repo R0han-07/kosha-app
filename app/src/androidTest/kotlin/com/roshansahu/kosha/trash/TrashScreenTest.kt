@@ -11,8 +11,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.roshansahu.kosha.core.database.KoshaDatabase
 import com.roshansahu.kosha.core.database.NoteRepository
 import com.roshansahu.kosha.core.database.TrashRepository
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -45,7 +45,7 @@ class TrashScreenTest {
             val trash = TrashRepository(dao = database.noteDao())
             val id = notes.create(title = "t", body = "b")
             compose.setContent {
-                TrashScreen(repository = notes, trashRepository = trash)
+                TrashScreen(trashRepository = trash)
             }
             compose.onNodeWithText("b").assertIsDisplayed()
             compose.onNodeWithContentDescription("delete_$id").performClick()
@@ -67,7 +67,6 @@ class TrashScreenTest {
             val database = db()
             compose.setContent {
                 TrashScreen(
-                    repository = NoteRepository(dao = database.noteDao()),
                     trashRepository = TrashRepository(dao = database.noteDao()),
                 )
             }

@@ -28,6 +28,9 @@ data class NoteEntity(
      * canonical form, the column is pure storage.
      */
     val tags: String = "",
+
+    /** Session-30 V4 (CF-18): trash timestamp; NULL = live (DATABASE.md item.deletedAt). */
+    val deletedAt: Long? = null,
 )
 
 /** Queries for [NoteEntity]; pinned by [NoteRepositoryTest]. */
@@ -50,4 +53,23 @@ interface NoteDao {
         id: Long,
         tags: String,
     )
+
+    /** Session-30 V4 (CF-18): trash = set deletedAt; live rows have NULL. */
+    @Query("UPDATE notes SET deletedAt = :trashedAt WHERE id = :id")
+    suspend fun trash(
+        id: Long,
+        trashedAt: Long,
+    )
+
+    /** Restore = clear deletedAt; the row returns to the live list. */
+    @Query("UPDATE notes SET deletedAt = NULL WHERE id = :id")
+    suspend fun restore(id: Long)
+
+    /** Live rows, newest first (the library list). */
+    @Query("SELECT * FROM notes WHERE deletedAt IS NULL ORDER BY createdAt DESC")
+    fun observeLive(): Flow<List<NoteEntity>>
+
+    /** Trashed rows, newest-trashed first (SCR-15's list). */
+    @Query("SELECT * FROM notes WHERE deletedAt IS NOT NULL ORDER BY deletedAt DESC")
+    fun observeTrashed(): Flow<List<NoteEntity>>
 }

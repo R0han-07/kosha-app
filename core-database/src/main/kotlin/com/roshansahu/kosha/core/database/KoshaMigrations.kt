@@ -35,6 +35,7 @@ object KoshaMigrations {
     private const val SCHEMA_V3 = 3
     private const val SCHEMA_V4 = 4
     private const val SCHEMA_V5 = 5
+    private const val SCHEMA_V6 = 6
 
     /** v1 → v2: create `locker` (TBL-11) exactly as schema 2.json. */
     val FROM_1_TO_2 =
@@ -120,5 +121,19 @@ object KoshaMigrations {
             }
         }
 
-    val ALL: Array<Migration> = arrayOf(FROM_1_TO_2, FROM_2_TO_3, FROM_3_TO_4, FROM_4_TO_5)
+    /**
+     * v5 -> v6 (session 30, CF-18): adds `notes.deletedAt` (DATABASE.md
+     * item.deletedAt — trash). NULL = live; the timestamp drives retention
+     * expiry and sort-by-trashed-date. Downgrade note: additive column
+     * with NULL default; a v5 reader does not see trash state, no data
+     * is lost.
+     */
+    val FROM_5_TO_6 =
+        object : Migration(SCHEMA_V5, SCHEMA_V6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE notes ADD COLUMN deletedAt INTEGER")
+            }
+        }
+
+    val ALL: Array<Migration> = arrayOf(FROM_1_TO_2, FROM_2_TO_3, FROM_3_TO_4, FROM_4_TO_5, FROM_5_TO_6)
 }
