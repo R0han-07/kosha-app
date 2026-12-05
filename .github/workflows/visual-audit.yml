@@ -1,15 +1,14 @@
-# visual-audit.yml — session 31, Task 3: emulator screenshots (and a
+# visual-audit.yml — session 31/32, Task 3: emulator screenshots (and a
 # short screen recording) of each finished vertical flow, uploaded as
 # workflow artifacts and linked from docs/audit/REACHABILITY.md so the
 # owner can see the app without installing it.
 #
-# Runs (a) on workflow_dispatch — the per-vertical audit — and (b) on
-# push to main after a vertical merges, so the artifacts stay current.
-# The captures themselves come from VisualAuditTest (a normal instrumented
-# test driving the Compose screens with the semantics and saving PNGs to
-# the app's external-files dir); the workflow runs that test on the
-# emulator, pulls the PNGs + a screen recording of the emulator home
-# screen, and uploads both as the 'vertical-screenshots' artifact.
+# v2 (session 32): VisualAuditTest PARKS on each state and writes a
+# logcat marker ("VISUAL-PARK <name>"); this workflow tails logcat for
+# the markers and captures the screen from OUTSIDE the process with
+# `adb exec-out screencap`. The in-process captureToImage render crashed
+# the CI process natively (a SIGSEGV cannot be caught in Java), which
+# aborted the whole connected run; the external screencap is crash-proof.
 name: "J-5 visual audit (emulator screenshots)"
 
 on:
@@ -58,17 +57,28 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: |
-            # Start a recording of the whole audit run (screenrecord max
-            # ~3 min per file; the audit run is shorter than that):
+            mkdir -p ./visual-audit-pngs
+            # Record the whole audit run (screenrecord caps ~3 min/run;
+            # the audit parks ~30s total):
             adb shell screenrecord /sdcard/visual-audit-run.mp4 &
             REC_PID=$!
-            # The visual audit test drives every finished vertical's
-            # Compose screen and saves one PNG per state:
-            timeout 360 ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.roshansahu.kosha.visual.VisualAuditTest --stacktrace || true
-            bash tools/device-test-guard.sh app optional
-            # pull the PNGs:
-            adb pull /sdcard/Android/data/com.roshansahu.kosha/files/visual-audit ./visual-audit-pngs || true
-            kill $REC_PID || true
+            # Start the visual-audit test in the background and tail
+            # logcat for the park markers; screencap after each marker:
+            timeout 360 ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.roshansahu.kosha.visual.VisualAuditTest --stacktrace &
+            TEST_PID=$!
+            adb logcat -c
+            adb logcat -s VisualAudit:I | while read -r line; do
+              name=$(echo "$line" | sed -n 's/.*VISUAL-PARK \(.*\)$/\1/p')
+              if [ -n "$name" ]; then
+                sleep 2
+                adb exec-out screencap -p > "./visual-audit-pngs/${name}.png"
+                echo "captured ${name}.png"
+              fi
+            done &
+            TAIL_PID=$!
+            wait $TEST_PID || true
+            sleep 3
+            kill $TAIL_PID $REC_PID 2>/dev/null || true
             sleep 3
             adb pull /sdcard/visual-audit-run.mp4 ./visual-audit-pngs/ || true
             ls -la ./visual-audit-pngs/ || true

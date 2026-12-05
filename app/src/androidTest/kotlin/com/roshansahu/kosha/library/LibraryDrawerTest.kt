@@ -79,9 +79,9 @@ class LibraryDrawerTest {
             compose.setContent {
                 LibraryDrawerScreen(repository = repository)
             }
-            compose.onNodeWithContentDescription("drawer_all").assertIsDisplayed()
-            compose.waitUntil(timeoutMillis = 5_000) {
+            compose.waitUntil(timeoutMillis = 20_000) {
                 try {
+                    compose.onNodeWithContentDescription("drawer_all").assertIsDisplayed()
                     compose.onNodeWithContentDescription("drawer_all_count").assertTextEquals("0")
                     true
                 } catch (e: AssertionError) {

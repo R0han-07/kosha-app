@@ -1,7 +1,5 @@
 package com.roshansahu.kosha.visual
 
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -19,17 +17,18 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
 
 /**
- * Session-31 visual audit (Task 3): drives each finished vertical's
- * screen with real repositories over a seeded in-memory Room database
- * and captures a PNG per screen into the app's external files dir —
- * .github/workflows/visual-audit.yml pulls those files off the emulator
- * and uploads them as the 'vertical-screenshots' artifact linked from
- * docs/audit/REACHABILITY.md. The owner sees the app without installing
- * it. captureToImage() renders the actual Compose tree — no goldens, no
- * coordinate scraping.
+ * Session-31/32 visual audit (Task 3): drives each finished vertical's
+ * Compose screen with real repositories over a seeded in-memory Room
+ * database and PARKS on each state so the workflow's
+ * `adb exec-out screencap` can capture the screen from OUTSIDE the
+ * process (v2 after captureToImage's native render crashed the CI
+ * process — a native SIGSEGV cannot be caught in Java).
+ *
+ * The workflow (visual-audit.yml) screenscrapes between the markers:
+ * each park writes a logcat marker line "VISUAL-PARK <name>" that the
+ * workflow waits for, then screencaps. No in-process rendering.
  */
 @RunWith(AndroidJUnit4::class)
 class VisualAuditTest {
@@ -44,30 +43,12 @@ class VisualAuditTest {
             ).allowMainThreadQueries()
             .build()
 
-    private fun capture(
-        name: String,
-        anchorText: String,
-    ) {
-        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
-        val dir = File(ctx.getExternalFilesDir(null), "visual-audit").apply { mkdirs() }
-        compose.runOnIdle {
-            // Best-effort: a native capture failure on a headless emulator
-            // must fail the TEST, not the process — the guard converts it
-            // into a normal assertion failure naming the capture.
-            try {
-                val bmp =
-                    compose
-                        .onNodeWithText(anchorText)
-                        .captureToImage()
-                        .asAndroidBitmap()
-                java.io.FileOutputStream(File(dir, "$name.png")).use { out ->
-                    bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
-                }
-                org.junit.Assert.assertTrue("$name.png written", File(dir, "$name.png").length() > 0)
-            } catch (t: Throwable) {
-                org.junit.Assert.fail("capture $name failed: ${t.message}")
-            }
-        }
+    private fun park(name: String) {
+        android.util.Log.i("VisualAudit", "VISUAL-PARK $name")
+        // Park long enough for the workflow's screencap; the emulator's
+        // clock keeps ticking so the screens stay live.
+        compose.waitForIdle()
+        Thread.sleep(PARK_MS)
     }
 
     @Test
@@ -85,18 +66,22 @@ class VisualAuditTest {
             tags.assign(2, "home")
 
             compose.setContent { TagsScreen(repository = tags, notesRepository = notes) }
-            compose.waitForIdle()
-            capture("v3-tags", "Tags")
+            compose.onNodeWithText("Tags").assertExists()
+            park("v3-tags")
             compose.onNodeWithText("home").performClick()
-            compose.waitForIdle()
-            capture("v3-tags-filtered", "Tags")
+            park("v3-tags-filtered")
 
             compose.setContent { TrashScreen(trashRepository = trash) }
-            compose.waitForIdle()
-            capture("v4-trash", "Trash")
+            compose.onNodeWithText("Trash").assertExists()
+            park("v4-trash")
 
             compose.setContent { LibraryDrawerScreen(repository = notes) }
-            compose.waitForIdle()
-            capture("v2-drawer", "Recent")
+            compose.onNodeWithText("Recent").assertExists()
+            park("v2-drawer")
         }
+
+    private companion object {
+        /** Park duration per state — the workflow screencaps within it. */
+        const val PARK_MS = 6_000L
+    }
 }
