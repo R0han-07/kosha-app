@@ -13,6 +13,14 @@ android {
         minSdk = 26
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+
+    // Session-33: BuildConfig.DEBUG gates the pre-baseline destructive
+    // fallback in DatabaseFactory (release builds must never destroy user
+    // data on a schema mismatch; the grep-gate test enforces the call
+    // stays inside the DEBUG check).
+    buildFeatures {
+        buildConfig = true
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

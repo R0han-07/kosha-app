@@ -6,7 +6,7 @@ import androidx.room.RoomDatabase
 /** The app's Room database; the SQLCipher open helper is [DatabaseFactory]'s job. */
 @Database(
     entities = [NoteEntity::class, LockerEntity::class, TagEntity::class, NoteTagEntity::class],
-    version = 6,
+    version = 7,
     exportSchema = true,
 )
 abstract class KoshaDatabase : RoomDatabase() {

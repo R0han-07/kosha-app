@@ -3,7 +3,6 @@ package com.roshansahu.kosha.library
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -29,6 +28,18 @@ import org.junit.runner.RunWith
 class LibraryDrawerTest {
     @get:Rule
     val compose = createComposeRule()
+    private val dbs = mutableListOf<com.roshansahu.kosha.core.database.KoshaDatabase>()
+
+    @org.junit.After
+    fun closeDatabases() {
+        // StrictMode's VmPolicy (debug builds: detectLeakedClosableObjects
+        // + penaltyDeath) kills the PROCESS when the CloseGuard finalizer
+        // of a never-closed in-memory Room DB reports the leak during a
+        // LATER test's GC — the rotating 'Process crashed' + empty XML
+        // <failure> on J-2. Close everything this test opened.
+        dbs.forEach { it.close() }
+        dbs.clear()
+    }
 
     private fun repo(): NoteRepository {
         val db =
@@ -38,6 +49,7 @@ class LibraryDrawerTest {
                     KoshaDatabase::class.java,
                 ).allowMainThreadQueries()
                 .build()
+        dbs.add(db)
         return NoteRepository(dao = db.noteDao())
     }
 
@@ -54,10 +66,14 @@ class LibraryDrawerTest {
             compose.onNodeWithContentDescription("drawer_all").assertIsDisplayed()
             compose.onNodeWithText("All").assertIsDisplayed()
             compose.waitUntil(timeoutMillis = 5_000) {
-                compose
-                    .onAllNodesWithContentDescription("drawer_all_count")
-                    .fetchSemanticsNodes()
-                    .size > 0
+                try {
+                    compose
+                        .onNodeWithContentDescription("drawer_all_count")
+                        .assertTextEquals("2")
+                    true
+                } catch (e: AssertionError) {
+                    false
+                }
             }
             compose.onNodeWithContentDescription("drawer_all_count").assertIsDisplayed()
             compose.onNodeWithContentDescription("drawer_all_count").assertTextEquals("2")
@@ -76,14 +92,15 @@ class LibraryDrawerTest {
             compose.setContent {
                 LibraryDrawerScreen(repository = repository)
             }
-            compose.onNodeWithContentDescription("drawer_all").assertIsDisplayed()
-            compose.waitUntil(timeoutMillis = 5_000) {
-                compose
-                    .onAllNodesWithContentDescription("drawer_all_count")
-                    .fetchSemanticsNodes()
-                    .size > 0
+            compose.waitUntil(timeoutMillis = 20_000) {
+                try {
+                    compose.onNodeWithContentDescription("drawer_all").assertIsDisplayed()
+                    compose.onNodeWithContentDescription("drawer_all_count").assertTextEquals("0")
+                    true
+                } catch (e: AssertionError) {
+                    false
+                }
             }
-            compose.onNodeWithContentDescription("drawer_all_count").assertTextEquals("0")
         }
 
     @Test
@@ -105,7 +122,14 @@ class LibraryDrawerTest {
             compose.setContent {
                 LibraryDrawerScreen(repository = repository)
             }
-            compose.onNodeWithContentDescription("drawer_all_count").assertTextEquals("1")
+            compose.waitUntil(timeoutMillis = 20_000) {
+                try {
+                    compose.onNodeWithContentDescription("drawer_all_count").assertTextEquals("1")
+                    true
+                } catch (e: AssertionError) {
+                    false
+                }
+            }
             compose.waitForIdle()
             // A second real write changes the live count to 2 — the count
             // is computed, never stored:

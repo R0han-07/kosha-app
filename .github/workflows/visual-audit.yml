@@ -1,0 +1,93 @@
+# visual-audit.yml — session 31/32, Task 3: emulator screenshots (and a
+# short screen recording) of each finished vertical flow, uploaded as
+# workflow artifacts and linked from docs/audit/REACHABILITY.md so the
+# owner can see the app without installing it.
+#
+# v2 (session 32): VisualAuditTest PARKS on each state and writes a
+# logcat marker ("VISUAL-PARK <name>"); this workflow tails logcat for
+# the markers and captures the screen from OUTSIDE the process with
+# `adb exec-out screencap`. The in-process captureToImage render crashed
+# the CI process natively (a SIGSEGV cannot be caught in Java), which
+# aborted the whole connected run; the external screencap is crash-proof.
+name: "J-5 visual audit (emulator screenshots)"
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  visual-audit:
+    name: "J-5 visual audit (emulator screenshots)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: "Checkout"
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: "Set up JDK"
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: "temurin"
+          java-version: "17"
+      - name: "Enable KVM for the emulator (per emulator-runner README)"
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS="static_node=kvm"'             | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: "AVD cache"
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-34-default
+      - name: "Capture vertical screenshots + recording on the emulator"
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          target: "default"
+          arch: x86_64
+          profile: Nexus 6
+          cores: 2
+          ram-size: 4096
+          heap-size: 512
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: |
+            mkdir -p ./visual-audit-pngs
+            # Record the whole audit run (screenrecord caps ~3 min/run;
+            # the audit parks ~30s total):
+            adb shell screenrecord /sdcard/visual-audit-run.mp4 &
+            REC_PID=$!
+            # Start the visual-audit test in the background and tail
+            # logcat for the park markers; screencap after each marker:
+            timeout 360 ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.roshansahu.kosha.visual.VisualAuditTest -Pandroid.testInstrumentationRunnerArguments.visualAudit=true --stacktrace &
+            TEST_PID=$!
+            adb logcat -c
+            adb logcat -s VisualAudit:I | while read -r line; do
+              name=$(echo "$line" | sed -n 's/.*VISUAL-PARK \(.*\)$/\1/p')
+              if [ -n "$name" ]; then
+                sleep 2
+                adb exec-out screencap -p > "./visual-audit-pngs/${name}.png"
+                echo "captured ${name}.png"
+              fi
+            done &
+            TAIL_PID=$!
+            wait $TEST_PID || true
+            sleep 3
+            kill $TAIL_PID $REC_PID 2>/dev/null || true
+            sleep 3
+            adb pull /sdcard/visual-audit-run.mp4 ./visual-audit-pngs/ || true
+            ls -la ./visual-audit-pngs/ || true
+      - name: "Upload vertical screenshots + recording as artifact"
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.0
+        with:
+          name: vertical-screenshots
+          path: |
+            visual-audit-pngs/*
+          if-no-files-found: warn
+          retention-days: 30

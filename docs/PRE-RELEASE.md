@@ -29,6 +29,7 @@
 | G-12 | Device matrix run on at least API 26, 33, latest + one real device | Recorded devices and results | Yes | Dev |
 | G-13 | Upgrade test: previous release → this release with a populated library | `TC-DB-05` plus a manual upgrade run | Yes | Dev |
 | G-14 | Backup/restore round trip on two physical devices | MS-09 | Yes | Dev |
+| G-15 | No destructive migration in release builds: the pre-baseline fallback is `BuildConfig.DEBUG`-gated and removed before first public release | `ReleaseNoDestructiveFallbackTest` (core-database, J-1) + the removal checklist item below | Yes | Dev |
 | G-15 | Privacy policy live at a public URL and matching Data Safety | URL + text comparison | Yes | Owner |
 | G-16 | Play declarations completed and factually correct | Screenshot of each declaration | Yes | Owner |
 | G-17 | Target API requirement current | Dated check recorded in §5 | Yes | Owner |
@@ -138,6 +139,7 @@ Signed: Roshan Sahu    Date: YYYY-MM-DD
 - [ ] G-11 manual scripts complete
 - [ ] G-13 upgrade test passes
 - [ ] G-14 backup/restore across devices
+- [ ] G-15 remove the pre-baseline destructive fallback (delete the `BuildConfig.DEBUG` branch in `DatabaseFactory` and the `fallbackToDestructiveMigrationFrom` call; keep the gate test green), then verify the migration path: a pre-release database at schema 7 upgrades to the release schema with a populated library (TC-DB-05)
 - [ ] Onboarding → first note → export → restore, end to end, on a clean install
 
 **Security and privacy**

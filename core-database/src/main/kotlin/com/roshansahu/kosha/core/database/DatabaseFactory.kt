@@ -16,6 +16,7 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
  * load is idempotent (System.loadLibrary no-ops after the first call
  * per classloader); proven on-device by OnDeviceDatabaseOpenTest.
  */
+
 object DatabaseFactory {
     @Volatile
     private var nativeLoaded = false
@@ -40,12 +41,29 @@ object DatabaseFactory {
                 KoshaDatabase::class.java,
                 KoshaDatabase.NAME,
             ).openHelperFactory(SupportOpenHelperFactory(passphrase))
-            .addMigrations(
-                KoshaMigrations.FROM_1_TO_2,
-                KoshaMigrations.FROM_2_TO_3,
-                KoshaMigrations.FROM_3_TO_4,
-                KoshaMigrations.FROM_4_TO_5,
-                KoshaMigrations.FROM_5_TO_6,
-            ).build()
+            // Session-31 baseline, made debug-only in session 33: the
+            // destructive fallback exists ONLY while the app is a
+            // greenfield with no public users — pre-release installs
+            // (CI emulators) recreate from the version-7 baseline. A
+            // RELEASE build must never destroy user data on a schema
+            // mismatch: the ReleaseNoDestructiveFallbackTest grep-gate
+            // (J-1) enforces that this call stays inside
+            // BuildConfig.DEBUG. Post-baseline migrations append to ALL
+            // builds normally.
+            .let { builder ->
+                if (com.roshansahu.kosha.core.database.BuildConfig.DEBUG) {
+                    // Pre-baseline versions (1..6) recreate, not migrate.
+                    for (v in BASELINE_VERSION - PRE_BASELINE_RANGE_LENGTH until BASELINE_VERSION) {
+                        builder.fallbackToDestructiveMigrationFrom(v)
+                    }
+                }
+                builder
+            }.build()
     }
+
+    /** The version-7 baseline (SCHEMA-CONVERGENCE.md). */
+    private const val BASELINE_VERSION = 7
+
+    /** How many pre-baseline schema versions exist (1..6): all recreate. */
+    private const val PRE_BASELINE_RANGE_LENGTH = 6
 }

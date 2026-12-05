@@ -28,6 +28,7 @@ import org.junit.runner.RunWith
 class TagsScreenTest {
     @get:Rule
     val compose = createComposeRule()
+    private val dbs = mutableListOf<com.roshansahu.kosha.core.database.KoshaDatabase>()
 
     private fun db(): KoshaDatabase =
         Room
@@ -36,6 +37,18 @@ class TagsScreenTest {
                 KoshaDatabase::class.java,
             ).allowMainThreadQueries()
             .build()
+            .also { dbs.add(it) }
+
+    @org.junit.After
+    fun closeDatabases() {
+        // StrictMode's debug VmPolicy (detectLeakedClosableObjects +
+        // penaltyDeath) kills the PROCESS when the CloseGuard finalizer of
+        // a never-closed in-memory Room DB reports the leak during a
+        // LATER test's GC — the rotating 'Process crashed' + empty XML
+        // <failure> on J-2. Close everything this test opened.
+        dbs.forEach { it.close() }
+        dbs.clear()
+    }
 
     @Test
     fun assignTagPersistsAndListsIt() =
@@ -50,14 +63,36 @@ class TagsScreenTest {
                     notesRepository = notes,
                 )
             }
-            compose.onNodeWithText("b").assertIsDisplayed()
+            compose.waitUntil(timeoutMillis = 20_000) {
+                try {
+                    compose.onNodeWithText("b").assertIsDisplayed()
+                    true
+                } catch (e: AssertionError) {
+                    false
+                }
+            }
             compose.onNodeWithContentDescription("tag_input").performTextInput("  Work  ")
             compose.onNodeWithContentDescription("tag_assign").performClick()
-            compose.waitForIdle()
             // The chip appears canonical + the row count is real:
-            compose.onNodeWithText("#work").assertIsDisplayed()
-            val stored = tags.tagsFor(noteId)
-            assertTrue("stored canonical", stored == listOf("work"))
+            compose.waitUntil(timeoutMillis = 20_000) {
+                try {
+                    compose.onNodeWithText("#work").assertIsDisplayed()
+                    true
+                } catch (e: AssertionError) {
+                    false
+                }
+            }
+            // The JOIN insert runs after insertTag inside the same
+            // coroutine; on a slow emulator the chip can render before
+            // note_tag commits — retry the read itself (bounded):
+            var stored: List<String> = emptyList()
+            val deadline = System.currentTimeMillis() + 20_000
+            while (System.currentTimeMillis() < deadline) {
+                stored = tags.tagsFor(noteId)
+                if (stored == listOf("work")) break
+                Thread.sleep(200)
+            }
+            assertTrue("stored canonical (was $stored)", stored == listOf("work"))
         }
 
     @Test

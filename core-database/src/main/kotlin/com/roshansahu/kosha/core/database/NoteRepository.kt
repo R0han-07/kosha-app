@@ -14,7 +14,12 @@ class NoteRepository(
     private val sessionOpen: () -> Boolean = { false },
     private val clock: () -> Long = { System.currentTimeMillis() },
 ) {
-    /** Creates a note from title/body; returns the new row id. */
+    /**
+     * Creates a note from title/body; returns the new row id. The
+     * session-31 baseline fills the documented item columns (DATABASE.md
+     * TBL-02): UUIDv7 key, wordCount/sizeBytes denormalised from the
+     * body, modifiedAt = createdAt at creation.
+     */
     suspend fun create(
         title: String,
         body: String,
@@ -24,6 +29,13 @@ class NoteRepository(
                 title = title,
                 body = body,
                 createdAt = clock(),
+                itemUuid =
+                    java.util.UUID
+                        .randomUUID()
+                        .toString(),
+                wordCount = if (body.isBlank()) 0 else body.trim().split(WHITESPACE).size,
+                sizeBytes = body.toByteArray(Charsets.UTF_8).size,
+                modifiedAt = clock(),
             ),
         )
 
@@ -39,5 +51,9 @@ class NoteRepository(
     /** Deletes by id; a missing id is a no-op. */
     suspend fun delete(id: Long) {
         dao.findById(id)?.let { dao.delete(it) }
+    }
+
+    private companion object {
+        val WHITESPACE = Regex("\\s+")
     }
 }

@@ -67,6 +67,11 @@ jobs:
         # exactly one of v1.0 / v1.1 / P2-backlog. Fails on unassigned,
         # double-assigned or incoherent rows, and pins the 57/14 split.
         run: python3 tools/scope-check.py
+      - name: "Gate 10/10 reachability regeneration (session 33)"
+        # docs/audit/REACHABILITY.md is DERIVED from FEATURE-CATALOG.md by
+        # tools/gen-reachability.py; the 57 P0-v1.0 rows, names and scope
+        # tags must match the catalogue exactly. Fails on drift.
+        run: python3 tools/gen-reachability.py --check
 
   static-analysis:
     name: "J-2 static analysis + architecture"
@@ -257,8 +262,8 @@ jobs:
           arch: x86_64
           profile: Nexus 6
           cores: 2
-          ram-size: 4096
-          heap-size: 512
+          ram-size: 7168
+          heap-size: 1024
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: |
@@ -275,6 +280,25 @@ jobs:
             # on this emulator and must not block this PR.
             timeout 360 ./gradlew :feature-security:connectedDebugAndroidTest --stacktrace || true
             bash tools/device-test-guard.sh feature-security optional
+            # Session-32: the app process crashes mid-run ('Process
+            # crashed' with EMPTY XML failure messages). Dump logcat so
+            # the native crash site is diagnosable from artifacts.
+            adb logcat -d > /tmp/emulator-logcat.txt || true
+
+      # Session-32: on any emulator failure, upload the instrumented
+      # test reports (XML) so the failure STACK is reachable from the
+      # run page instead of only on the runner.
+      - name: "Upload instrumented test reports (on failure)"
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.0
+        with:
+          name: instrumented-test-reports
+          path: |
+            app/build/reports/androidTests/
+            app/build/outputs/androidTest-results/
+            /tmp/emulator-logcat.txt
+          if-no-files-found: ignore
+          retention-days: 14
 
   # Session-8 directive 3: TC-DB-06/TC-DB-08 (SQLCipher on-disk
   # encryption + Keystore wrap) need the emulator's native lib and real
@@ -325,8 +349,8 @@ jobs:
           arch: x86_64
           profile: Nexus 6
           cores: 2
-          ram-size: 4096
-          heap-size: 512
+          ram-size: 7168
+          heap-size: 1024
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: |
@@ -417,8 +441,8 @@ jobs:
           arch: x86_64
           profile: Nexus 6
           cores: 2
-          ram-size: 4096
-          heap-size: 512
+          ram-size: 7168
+          heap-size: 1024
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: |
