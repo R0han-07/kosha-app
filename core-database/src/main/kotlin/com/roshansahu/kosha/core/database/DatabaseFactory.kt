@@ -41,13 +41,21 @@ object DatabaseFactory {
                 KoshaDatabase::class.java,
                 KoshaDatabase.NAME,
             ).openHelperFactory(SupportOpenHelperFactory(passphrase))
-            // Session-31 baseline: pre-release installs (CI emulators
-            // only — no public users) recreate from the version-7
-            // baseline; post-release migrations append to ALL normally.
+            // Session-31 baseline, made debug-only in session 33: the
+            // destructive fallback exists ONLY while the app is a
+            // greenfield with no public users — pre-release installs
+            // (CI emulators) recreate from the version-7 baseline. A
+            // RELEASE build must never destroy user data on a schema
+            // mismatch: the ReleaseNoDestructiveFallbackTest grep-gate
+            // (J-1) enforces that this call stays inside
+            // BuildConfig.DEBUG. Post-baseline migrations append to ALL
+            // builds normally.
             .let { builder ->
-                // Pre-baseline versions (1..6) recreate, not migrate.
-                for (v in BASELINE_VERSION - PRE_BASELINE_RANGE_LENGTH until BASELINE_VERSION) {
-                    builder.fallbackToDestructiveMigrationFrom(v)
+                if (com.roshansahu.kosha.core.database.BuildConfig.DEBUG) {
+                    // Pre-baseline versions (1..6) recreate, not migrate.
+                    for (v in BASELINE_VERSION - PRE_BASELINE_RANGE_LENGTH until BASELINE_VERSION) {
+                        builder.fallbackToDestructiveMigrationFrom(v)
+                    }
                 }
                 builder
             }.build()
