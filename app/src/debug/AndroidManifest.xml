@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The Compose UI tests' host activity lives in the APP process so
+         ActivityScenario's launcher intent resolves in-process (the
+         cross-process resolution crash on the merged test manifest). -->
+    <application>
+        <activity
+            android:name="androidx.activity.ComponentActivity"
+            android:exported="false" />
+    </application>
+</manifest>
