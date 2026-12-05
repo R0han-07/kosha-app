@@ -42,7 +42,6 @@ fun TrashScreen(trashRepository: TrashRepository) {
     ) {
         Row(modifier = Modifier.fillMaxWidth()) {
             Text(text = "Notes", modifier = Modifier.weight(1f))
-            Text(text = "Trash", modifier = Modifier.padding(start = 16.dp))
         }
         if (liveRows.isEmpty()) {
             Text(text = "No notes yet")
