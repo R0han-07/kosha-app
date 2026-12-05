@@ -22,14 +22,21 @@ data class NoteEntity(
     val createdAt: Long,
     /** TBL-05 `isLocked`: Item Lock on this row (FR-SEC-05; PH-03-06). */
     val isLocked: Boolean = false,
-    /**
-     * Session-29 V3 (CF-12/13 / FR-ORG-02): canonical tag CSV —
-     * trimmed, lowercased, comma-separated; TagNormaliser owns the
-     * canonical form, the column is pure storage.
-     */
-    val tags: String = "",
     /** Session-30 V4 (CF-18): trash timestamp; NULL = live (DATABASE.md item.deletedAt). */
     val deletedAt: Long? = null,
+    /**
+     * Session-31 baseline (DATABASE.md item): the UUIDv7 key — the
+     * documented item PK shape. The INTEGER auto id stays the local row
+     * id; the typed deviation is recorded in
+     * docs/audit/SCHEMA-CONVERGENCE.md.
+     */
+    val itemUuid: String = "",
+    /** DATABASE.md item.wordCount — denormalised for sort (FR-ORG-07). */
+    val wordCount: Int = 0,
+    /** DATABASE.md item.sizeBytes — body UTF-8 length. */
+    val sizeBytes: Int = 0,
+    /** DATABASE.md item.modifiedAt — drives default sort. */
+    val modifiedAt: Long = 0L,
 )
 
 /** Queries for [NoteEntity]; pinned by [NoteRepositoryTest]. */
@@ -46,12 +53,6 @@ interface NoteDao {
 
     @Delete
     suspend fun delete(note: NoteEntity)
-
-    @Query("UPDATE notes SET tags = :tags WHERE id = :id")
-    suspend fun updateTags(
-        id: Long,
-        tags: String,
-    )
 
     /** Session-30 V4 (CF-18): trash = set deletedAt; live rows have NULL. */
     @Query("UPDATE notes SET deletedAt = :trashedAt WHERE id = :id")
