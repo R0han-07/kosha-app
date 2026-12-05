@@ -28,6 +28,18 @@ import org.junit.runner.RunWith
 class LibraryDrawerTest {
     @get:Rule
     val compose = createComposeRule()
+    private val dbs = mutableListOf<com.roshansahu.kosha.core.database.KoshaDatabase>()
+
+    @org.junit.After
+    fun closeDatabases() {
+        // StrictMode's VmPolicy (debug builds: detectLeakedClosableObjects
+        // + penaltyDeath) kills the PROCESS when the CloseGuard finalizer
+        // of a never-closed in-memory Room DB reports the leak during a
+        // LATER test's GC — the rotating 'Process crashed' + empty XML
+        // <failure> on J-2. Close everything this test opened.
+        dbs.forEach { it.close() }
+        dbs.clear()
+    }
 
     private fun repo(): NoteRepository {
         val db =
@@ -37,6 +49,7 @@ class LibraryDrawerTest {
                     KoshaDatabase::class.java,
                 ).allowMainThreadQueries()
                 .build()
+        dbs.add(db)
         return NoteRepository(dao = db.noteDao())
     }
 
