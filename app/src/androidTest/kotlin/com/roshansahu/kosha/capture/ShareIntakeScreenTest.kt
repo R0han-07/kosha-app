@@ -46,7 +46,7 @@ class ShareIntakeScreenTest {
     }
 
     @Test
-    fun `a prose share resolves to one note and Save writes it to Room`() =
+    fun proseShareSavesNoteToRoom() =
         runBlocking(Dispatchers.IO) {
             val repository = repo()
             compose.setContent {
@@ -66,7 +66,7 @@ class ShareIntakeScreenTest {
         }
 
     @Test
-    fun `a url share normalises through the real UrlNormaliser before save`() =
+    fun urlShareNormalisesBeforeSave() =
         runBlocking(Dispatchers.IO) {
             val repository = repo()
             compose.setContent {
@@ -89,7 +89,7 @@ class ShareIntakeScreenTest {
         }
 
     @Test
-    fun `cancel leaves Room untouched`() =
+    fun cancelLeavesRoomUntouched() =
         runBlocking(Dispatchers.IO) {
             val repository = repo()
             compose.setContent {
