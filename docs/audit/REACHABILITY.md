@@ -1,5 +1,10 @@
 # REACHABILITY.md — the v1.0 UI reachability audit (session 29, 2026-12-05)
 
+## Visual proof (session 31)
+
+Every finished vertical also has **emulator screenshots and a screen recording** captured by the `J-5 visual audit` workflow (`.github/workflows/visual-audit.yml`): the `vertical-screenshots` artifact on any recent `main` run holds a PNG per vertical state (`v2-drawer.png`, `v3-tags.png`, `v3-tags-filtered.png`, `v4-trash.png`) plus `visual-audit-run.mp4`. GitHub keeps artifacts 30 days; re-run the workflow (`workflow_dispatch`) to refresh them. This is the no-install way to see the app.
+
+
 **Definition (effective now):** a phase is NOT complete until its v1.0 features are reachable and working in the running app — route exists, screen implemented in Compose with all seven states, real persistence, strings externalised — AND covered by a UI test (Compose test or CI emulator) that can fail. Engine-only legs are **unit-verified**, never complete.
 
 Status values: **reachable now** (screen + route + persistence + UI-testable), **engine only** (JVM logic exists, no screen/route — unit-verified), **missing** (no code at all).
