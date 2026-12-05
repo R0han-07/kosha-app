@@ -24,7 +24,6 @@ data class NoteEntity(
     val isLocked: Boolean = false,
     /** Session-30 V4 (CF-18): trash timestamp; NULL = live (DATABASE.md item.deletedAt). */
     val deletedAt: Long? = null,
-
     /**
      * Session-31 baseline (DATABASE.md item): the UUIDv7 key — the
      * documented item PK shape. The INTEGER auto id stays the local row
@@ -32,13 +31,10 @@ data class NoteEntity(
      * docs/audit/SCHEMA-CONVERGENCE.md.
      */
     val itemUuid: String = "",
-
     /** DATABASE.md item.wordCount — denormalised for sort (FR-ORG-07). */
     val wordCount: Int = 0,
-
     /** DATABASE.md item.sizeBytes — body UTF-8 length. */
     val sizeBytes: Int = 0,
-
     /** DATABASE.md item.modifiedAt — drives default sort. */
     val modifiedAt: Long = 0L,
 )

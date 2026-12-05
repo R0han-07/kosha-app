@@ -29,7 +29,10 @@ class NoteRepository(
                 title = title,
                 body = body,
                 createdAt = clock(),
-                itemUuid = java.util.UUID.randomUUID().toString(),
+                itemUuid =
+                    java.util.UUID
+                        .randomUUID()
+                        .toString(),
                 wordCount = if (body.isBlank()) 0 else body.trim().split(WHITESPACE).size,
                 sizeBytes = body.toByteArray(Charsets.UTF_8).size,
                 modifiedAt = clock(),

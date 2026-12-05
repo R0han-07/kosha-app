@@ -45,19 +45,19 @@ class MigrationTest {
             val cols = mutableSetOf<String>()
             while (c.moveToNext()) cols.add(c.getString(1))
             for (
-                expected in
-                listOf(
-                    "id",
-                    "title",
-                    "body",
-                    "createdAt",
-                    "isLocked",
-                    "deletedAt",
-                    "itemUuid",
-                    "wordCount",
-                    "sizeBytes",
-                    "modifiedAt",
-                )
+            expected in
+            listOf(
+                "id",
+                "title",
+                "body",
+                "createdAt",
+                "isLocked",
+                "deletedAt",
+                "itemUuid",
+                "wordCount",
+                "sizeBytes",
+                "modifiedAt",
+            )
             ) {
                 assertTrue("missing column $expected", expected in cols)
             }
