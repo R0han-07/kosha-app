@@ -1164,3 +1164,13 @@ CONTINUE: PH-05 engine legs complete (pending #62 merge); next = PH-06 brief (PH
 - **Also on #66**: visual-audit.yml v2 — external screencap (adb exec-out screencap) driven by logcat VISUAL-PARK markers instead of in-process captureToImage (its native render SIGSEGV'd the process uncatchably).
 
 **CONTINUE: next task = poll #66 CI on the RAM-bumped head (expect J-2 green now); if green, merge via tools/merge-if-green.sh 66 9; J-5 visual-audit fires on main post-merge producing the vertical-screenshots artifact; then open the V5 PR from wip/ui-v5 (branch is ready, rebase on main first, rerun :app:check) and continue V6 breadcrumb/move.**
+
+## Session 33 (2026-12-05) — the StrictMode root cause; #66/#68/#69 merged; V5 = PR #67 in CI
+
+- **Every J-2 'Process crashed' on PR #66 root-caused to StrictMode**, not memory (the RAM bump changed nothing; logcat had no LMK line). The debug VmPolicy (detectLeakedClosableObjects + penaltyDeath) killed the process when framework-owned CloseGuard objects finalized on a later test's GC — rotating victims, empty XML `<failure>`. Fix in #66: per-test DB closing + **KoshaTestRunner** leak-penalty-LOG seam (runner onCreate runs before the Application class; production debug keeps full penalty). After the fix, J-2 went green and #66 MERGED (bb179a3).
+- Follow-on CI fixes merged: #68 (J-5 gradle foreground — the runner killed the emulator mid-build), #69 (sh syntax: background the logcat tail as a subshell; script validated with `sh -n`).
+- Destructive fallback is now BuildConfig.DEBUG-only with a mutation-killed grep-gate (ReleaseNoDestructiveFallbackTest) + PRE-RELEASE G-15 (remove pre-release, verify TC-DB-05 migration).
+- REACHABILITY.md is DERIVED: tools/gen-reachability.py regenerates the 57 P0-v1.0 rows from FEATURE-CATALOG.md (IDs/names/scope = the catalogue's own; the hand state is the script's STATUS block); CI gate 10/10 fails on drift.
+- V5 (CF-25 sort) is PR #67: SortMenu + engine re-sort + SharedPreferences persistence + 4 unit tests + 2 killed mutants + Compose UI test. Two real CI bugs fixed en route (dropdown items past the fold; @After DB-close hitting live Compose flows — now class-scoped @AfterClass).
+
+**CONTINUE: next task = poll PR #67; merge via `timeout 560 bash tools/merge-if-green.sh 67 9` when green (read the instrumented-test-reports artifact if J-2 fails); then verify the J-5 vertical-screenshots artifact on main and link it in gen-reachability.py's HEADER; then start V6 (breadcrumb/move, CF-17/CF-13) on a fresh branch off main — one PR per vertical, Compose test + mutation + seven states + real persistence.**
