@@ -18,7 +18,7 @@ Status values: **reachable now** (screen + route + persistence + UI-testable), *
 | CF-14 Folder create/rename | SCR-12 | MISSING | MISSING | FoldersRepository(Room) | `folder_create` | engine only |
 | CF-16 Move to folder | SCR-05 long-press | MISSING | MISSING | FoldersRepository | `move_to_folder` | engine only |
 | CF-17 Folder breadcrumb | SCR-12 | MISSING | MISSING | FolderTrail(engine) | `folder_breadcrumb` | engine only |
-| CF-18 Trash + restore | SCR-15 | MISSING | MISSING | TrashOperations(engine) | `trash_restore` | engine only |
+| CF-18 Trash + restore | TrashScreen (SCR-15) | TrashScreen host | screen drives engines | NoteDao trash/restore (Room v6) | `trash_empty` | reachable now (session 30, CI pending) |
 | CF-19 Sort | SCR-05 menu | MISSING | MISSING | SortFilterEngine | `sort_menu` | engine only |
 | CF-20 Smart collections | SCR-04 drawer (LibraryDrawerScreen) | RoutingTarget.LIBRARY host | screen drives engines directly | NoteRepository (Room) | `drawer_all` | reachable now (PR #65, CI green pending) |
 | CF-25 Batch select | SCR-05 | MISSING | MISSING | MultiSelectState | `batch_select` | engine only |

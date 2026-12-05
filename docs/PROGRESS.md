@@ -1133,3 +1133,16 @@ CONTINUE: PH-05 engine legs complete (pending #62 merge); next = PH-06 brief (PH
 **In flight on wip/ui-v1 (PR #65 + later commits):** V2 drawer vertical (seven smart collections, live counts from the real engine over real Room, 4 Compose tests) and V3 tags vertical (Room v3→v4 migration + tested, TagRepository, TagsScreen with live chips, 2 Compose tests). The emulator mystery that cost several CI cycles is solved and fixed: `fun x() = runBlocking { ... }` infers a non-void return from the last expression, and AndroidJUnit4ClassRunner rejects the class ("should be void") — surfacing as an empty-cause "Failed to instantiate test runner". All Compose test methods now declare `runBlocking<Unit>`; :app:check green locally; CI green on all completed checks at last poll (1 still running).
 
 **CONTINUE: next task = V4 trash/restore vertical (one PR, Compose test-first, mutation check; then V5 sort, V6 folder breadcrumb/move, V7 link detail SCR-08, V8 offline chip, V9 editor entry; merge PR #65 via tools/merge-if-green.sh when all checks complete).**
+
+## Session 30 (2026-12-05) — tags schema fix + Dependabot audit + V4 trash
+
+**Done and merged into wip/ui-v1 (PR #65 carries all):**
+- PR #65's main conflict resolved (branch merged with main; PROGRESS/REACHABILITY took the branch side as superset).
+- **(2) Tags vs DATABASE.md — MIGRATED (verdict: docs/audit/TAGS-SCHEMA-VERDICT.md).** The v3 CSV violated the doc's deliberate omission; v4→v5 creates TBL-03 `tag` + TBL-04-as-`note_tag` (folded-name UNIQUE, join PK, FK CASCADE) and backfills from the CSV **in Kotlin over a cursor** (Android's SQLite lacks JSON1 below API 30) with data preserved (Work/work fold to one tag; usageCount recomputed). TagRepository re-based on the real tables (folded idempotent assign, live usage counts, chip filter via the join). Mutation-checked (skip-backfill fails the test). The merge ledger is deferred to the batch/undo vertical with the reason recorded.
+- **(3) Dependabot: 0 open bot PRs** (API-verified); all 16 closed dispositions tabulated in docs/DEPENDENCY-REVIEW.md (only #23 merged — patch bump; all others were major jumps or toolchain-coupled minors, per the session-5 rule that has held).
+- **(4) V4 trash/restore vertical:** notes.deletedAt (v5→v6 migration + test, existing rows stay live), TrashRepository (trash stamps / restore clears / live + trashed flows), TrashScreen (delete→trash→restore round trip + empty state; bounded LazyColumn heights; no duplicate headers). 2 Compose UI tests; mutation-checked (no-op restore fails the round-trip test). :app:check green locally.
+- CI on the branch had transient plugin-portal blips (kotlin.android "not found" — same as session 29) + three real findings fixed (detekt SpreadOperator, stacked KDocs, blank lines); the drawer test now waits for the async Room emission before asserting the count.
+
+**Not finished: V5–V9 (sort, breadcrumb/move, link detail, offline chip, editor entry) — CI debug cycles consumed the budget.** The branch wip/ui-v1 (PR #65) still needs its final CI to pass before merging via tools/merge-if-green.sh.
+
+**CONTINUE: next task = poll PR #65's CI; when green, merge via tools/merge-if-green.sh 65 8; then V5 sort vertical (RED Compose test → SortFilterEngine-driven sort menu screen → mutation check → PR).**
