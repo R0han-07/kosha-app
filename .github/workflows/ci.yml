@@ -67,6 +67,11 @@ jobs:
         # exactly one of v1.0 / v1.1 / P2-backlog. Fails on unassigned,
         # double-assigned or incoherent rows, and pins the 57/14 split.
         run: python3 tools/scope-check.py
+      - name: "Gate 10/10 reachability regeneration (session 33)"
+        # docs/audit/REACHABILITY.md is DERIVED from FEATURE-CATALOG.md by
+        # tools/gen-reachability.py; the 57 P0-v1.0 rows, names and scope
+        # tags must match the catalogue exactly. Fails on drift.
+        run: python3 tools/gen-reachability.py --check
 
   static-analysis:
     name: "J-2 static analysis + architecture"
