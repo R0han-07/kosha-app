@@ -56,7 +56,9 @@ class VisualAuditTest {
                     .onNodeWithText(anchorText)
                     .captureToImage()
                     .asAndroidBitmap()
-            java.io.FileOutputStream(File(dir, "$name.png")).use { out -> bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out) }
+            java.io.FileOutputStream(File(dir, "$name.png")).use { out ->
+                bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
+            }
         }
     }
 
