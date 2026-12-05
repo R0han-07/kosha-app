@@ -71,3 +71,5 @@ Status values: **reachable now** (screen + route + persistence + UI-testable), *
 | ED-51 Editor sessions | SCR-10 | MISSING | MISSING | MISSING | `editor_sessions` | missing |
 
 **Counts (57 v1.0 features):** 7 reachable now (gate/onboarding/notes CRUD window flag/first-run/routing model — 6 fully + the PIN-path lock-setup), 33 engine-only, 16 missing, 1 device-pending (AF-03 biometric, #53). 0 of 57 have a Compose UI test that can fail — that gap is what this phase closes.
+
+**Counts (session 31, after PR #65 + #66):** reachable now **15** · engine-only **27** · missing **16** (of the 58 audited rows; 4 deferred-v1.1 rows excluded by design).
