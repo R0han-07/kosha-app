@@ -42,7 +42,7 @@ class TagsScreenTest {
         runBlocking<Unit> {
             val database = db()
             val notes = NoteRepository(dao = database.noteDao())
-            val tags = TagRepository(dao = database.noteDao())
+            val tags = TagRepository(dao = database.tagDao())
             val noteId = notes.create(title = "t", body = "b")
             compose.setContent {
                 TagsScreen(
@@ -65,7 +65,7 @@ class TagsScreenTest {
         runBlocking<Unit> {
             val database = db()
             val notes = NoteRepository(dao = database.noteDao())
-            val tags = TagRepository(dao = database.noteDao())
+            val tags = TagRepository(dao = database.tagDao())
             val first = notes.create(title = "a", body = "alpha")
             notes.create(title = "b", body = "beta")
             tags.assign(first, "work")

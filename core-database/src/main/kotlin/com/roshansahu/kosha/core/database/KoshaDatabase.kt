@@ -5,12 +5,13 @@ import androidx.room.RoomDatabase
 
 /** The app's Room database; the SQLCipher open helper is [DatabaseFactory]'s job. */
 @Database(
-    entities = [NoteEntity::class, LockerEntity::class],
-    version = 4,
+    entities = [NoteEntity::class, LockerEntity::class, TagEntity::class, NoteTagEntity::class],
+    version = 5,
     exportSchema = true,
 )
 abstract class KoshaDatabase : RoomDatabase() {
     abstract fun noteDao(): NoteDao
+    abstract fun tagDao(): TagDao
 
     abstract fun lockerDao(): LockerDao
 

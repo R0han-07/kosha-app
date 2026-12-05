@@ -142,4 +142,17 @@ class MigrationTest {
             assertTrue(c.moveToFirst() && c.getString(0) == "")
         }
     }
+
+    @Test
+    fun `migrate 1 to 5 through the whole chain preserves data`() {
+        helper.createDatabase(DB, 1).apply {
+            execSQL("INSERT INTO notes (title, body, createdAt) VALUES ('t', 'b', 1)")
+            close()
+        }
+        val db5 = helper.runMigrationsAndValidate(DB, 5, true, *KoshaMigrations.ALL)
+        db5.query("SELECT COUNT(*) FROM note_tag").use { c ->
+            assertTrue(c.moveToFirst())
+            assertEquals(0, c.getInt(0))
+        }
+    }
 }

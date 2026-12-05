@@ -43,6 +43,9 @@ fun TagsScreen(
     var selectedTag by rememberSaveable { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val counts by repository.observeTagCounts().collectAsState(initial = emptyMap())
+    val taggedIds by
+        (selectedTag?.let { tag -> repository.observeTaggedIds(tag) } ?: kotlinx.coroutines.flow.flowOf(emptyList()))
+            .collectAsState(initial = emptyList())
     val rows by
         remember(notesRepository) {
             notesRepository.notes()
@@ -52,7 +55,9 @@ fun TagsScreen(
             (it as? InterceptionResult.Passthrough)?.entity
         }
     val filtered =
-        selectedTag?.let { tag -> notes.filter { note -> note.tags.split(',').contains(tag) } } ?: notes
+        selectedTag
+            ?.let { tag -> taggedIds.toSet().let { ids -> notes.filter { note -> note.id in ids } } }
+            ?: notes
 
     Column(
         modifier =
