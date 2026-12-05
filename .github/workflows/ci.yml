@@ -275,6 +275,10 @@ jobs:
             # on this emulator and must not block this PR.
             timeout 360 ./gradlew :feature-security:connectedDebugAndroidTest --stacktrace || true
             bash tools/device-test-guard.sh feature-security optional
+            # Session-32: the app process crashes mid-run ('Process
+            # crashed' with EMPTY XML failure messages). Dump logcat so
+            # the native crash site is diagnosable from artifacts.
+            adb logcat -d > /tmp/emulator-logcat.txt || true
 
       # Session-32: on any emulator failure, upload the instrumented
       # test reports (XML) so the failure STACK is reachable from the
@@ -287,6 +291,7 @@ jobs:
           path: |
             app/build/reports/androidTests/
             app/build/outputs/androidTest-results/
+            /tmp/emulator-logcat.txt
           if-no-files-found: ignore
           retention-days: 14
 
