@@ -69,8 +69,17 @@ class TagsScreenTest {
                     false
                 }
             }
-            val stored = tags.tagsFor(noteId)
-            assertTrue("stored canonical", stored == listOf("work"))
+            // The JOIN insert runs after insertTag inside the same
+            // coroutine; on a slow emulator the chip can render before
+            // note_tag commits — retry the read itself (bounded):
+            var stored: List<String> = emptyList()
+            val deadline = System.currentTimeMillis() + 20_000
+            while (System.currentTimeMillis() < deadline) {
+                stored = tags.tagsFor(noteId)
+                if (stored == listOf("work")) break
+                Thread.sleep(200)
+            }
+            assertTrue("stored canonical (was $stored)", stored == listOf("work"))
         }
 
     @Test

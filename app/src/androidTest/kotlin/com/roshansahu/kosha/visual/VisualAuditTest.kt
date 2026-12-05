@@ -82,6 +82,6 @@ class VisualAuditTest {
 
     private companion object {
         /** Park duration per state — the workflow screencaps within it. */
-        const val PARK_MS = 6_000L
+        const val PARK_MS = 4_000L
     }
 }
