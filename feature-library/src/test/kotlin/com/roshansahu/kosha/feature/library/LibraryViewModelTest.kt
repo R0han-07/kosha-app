@@ -155,6 +155,17 @@ class LibraryViewModelTest {
             flow.value = _rows.toList()
         }
 
+        override suspend fun updateTags(
+            id: Long,
+            tags: String,
+        ) {
+            val i = _rows.indexOfFirst { it.id == id }
+            if (i >= 0) {
+                _rows[i] = _rows[i].copy(tags = tags)
+                flow.value = _rows.toList()
+            }
+        }
+
         fun add(note: NoteEntity) {
             _rows += note
             flow.value = _rows.toList()
