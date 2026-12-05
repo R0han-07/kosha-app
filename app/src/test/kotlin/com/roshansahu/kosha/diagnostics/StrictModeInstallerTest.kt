@@ -39,6 +39,19 @@ class StrictModeInstallerTest {
     }
 
     @Test
+    fun `instrumented-test policy logs leaks instead of killing`() {
+        val policy = StrictModeInstaller.instrumentedTestPolicy()
+        assertTrue("death on disk/network stays the spec", policy.deathOnDiskAndNetwork)
+        assertTrue("leak detection stays on", policy.detectClosableLeaks)
+        assertTrue("closable-leak penalty becomes a log", policy.leakPenaltyLog)
+    }
+
+    @Test
+    fun `debug policy keeps the leak death penalty`() {
+        assertFalse("production debug builds kill on leaks", StrictModeInstaller.debugPolicy().leakPenaltyLog)
+    }
+
+    @Test
     fun `installer is a no-op policy holder in release`() {
         // Release builds never install the strict policy (the debug-only
         // gate is enforced by the build type, asserted here as a flag).

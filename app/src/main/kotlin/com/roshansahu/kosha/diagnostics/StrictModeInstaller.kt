@@ -26,6 +26,8 @@ object StrictModeInstaller {
         val detectClosableLeaks: Boolean,
         val detectActivityLeaks: Boolean,
         val detectNetworkOnMain: Boolean,
+        /** When true, leaked-closable findings LOG (tests) instead of killing. */
+        val leakPenaltyLog: Boolean = false,
     )
 
     fun debugPolicy(): DebugPolicy =
@@ -37,11 +39,34 @@ object StrictModeInstaller {
         )
 
     /**
+     * The instrumented-test policy (session 33): SAME detections, but a
+     * leaked-closable finding LOGS instead of killing the process.
+     *
+     * Why: the app process under AndroidJUnitRunner hosts Compose rules,
+     * ActivityScenario and Room's internal statement machinery — CloseGuard'd
+     * objects the TEST does not own still finalize un-closed on a later
+     * test's GC clock (logcat: 'Cleared Reference was only reachable from
+     * finalizer' then 'StrictMode VmPolicy violation with POLICY_DEATH'),
+     * killing the run at a random victim. Test-owned DBs ARE closed in
+     * @After; the residual leaks are framework machinery. Production debug
+     * builds keep the full death penalty; the instrumented process reads
+     * this policy through the `leakPenaltyLog` test runner argument.
+     */
+    fun instrumentedTestPolicy(): DebugPolicy =
+        DebugPolicy(
+            deathOnDiskAndNetwork = true,
+            detectClosableLeaks = true,
+            detectActivityLeaks = true,
+            detectNetworkOnMain = true,
+            leakPenaltyLog = true,
+        )
+
+    /**
      * Installs the debug policy onto the platform [StrictMode].
      * Throws [IllegalStateException] on a second call: a double install
      * would silently replace the real policy and hide violations.
      */
-    fun install(applyPolicy: () -> Unit = ::applyToPlatform) {
+    fun install(applyPolicy: () -> Unit = { applyToPlatform { debugPolicy() } }) {
         if (installed) {
             error("StrictMode policy already installed")
         }
@@ -52,7 +77,26 @@ object StrictModeInstaller {
     @Volatile
     private var installed: Boolean = false
 
-    private fun applyToPlatform() {
+    /**
+     * Set by [KoshaTestRunner] (androidTest) in its onCreate — which runs
+     * before the application class is instantiated — to swap the
+     * leaked-closable death penalty for a log under instrumentation.
+     */
+    @Volatile
+    var testPolicyRequested: Boolean = false
+        private set
+
+    /** Test-runner hook: request the instrumented-test policy shape. */
+    fun requestTestPolicy() {
+        testPolicyRequested = true
+    }
+
+    /** Applies the given policy's leak-penalty shape to the platform. */
+    fun applyFromPolicy(policy: DebugPolicy) {
+        applyToPlatform { policy }
+    }
+
+    private fun applyToPlatform(policyProvider: () -> DebugPolicy) {
         StrictMode.setThreadPolicy(
             StrictMode.ThreadPolicy
                 .Builder()
@@ -68,11 +112,15 @@ object StrictModeInstaller {
         if (Build.VERSION.SDK_INT >= REGISTRATION_DETECT_MIN_SDK) {
             vmBuilder.detectLeakedRegistrationObjects()
         }
+        if (policyProvider().leakPenaltyLog) {
+            vmBuilder.penaltyLog()
+        } else {
+            vmBuilder.penaltyDeath()
+        }
         StrictMode.setVmPolicy(
             vmBuilder
                 .detectLeakedClosableObjects()
                 .detectLeakedSqlLiteObjects()
-                .penaltyDeath()
                 .build(),
         )
     }
