@@ -36,10 +36,12 @@ class ShareIntakeScreenTest {
 
     private fun repo(): NoteRepository {
         val db =
-            Room.inMemoryDatabaseBuilder(
-                InstrumentationRegistry.getInstrumentation().targetContext,
-                KoshaDatabase::class.java,
-            ).allowMainThreadQueries().build()
+            Room
+                .inMemoryDatabaseBuilder(
+                    InstrumentationRegistry.getInstrumentation().targetContext,
+                    KoshaDatabase::class.java,
+                ).allowMainThreadQueries()
+                .build()
         return NoteRepository(dao = db.noteDao())
     }
 
@@ -51,7 +53,6 @@ class ShareIntakeScreenTest {
                 ShareIntakeScreen(
                     sharedText = "groceries: milk, eggs",
                     repository = repository,
-                    clock = { 1_700_000_000_000L },
                 )
             }
             // The sheet shows the classified item awaiting confirmation:
@@ -60,7 +61,7 @@ class ShareIntakeScreenTest {
             compose.onNodeWithContentDescription("share_save").performClick()
             compose.waitForIdle()
             // Saved: one note row now exists in Room through the real repo:
-            val saved = first(repository.notes())
+            val saved = repository.notes().first()
             assertTrue("save must persist a row", saved.isNotEmpty())
         }
 
@@ -72,7 +73,6 @@ class ShareIntakeScreenTest {
                 ShareIntakeScreen(
                     sharedText = "HTTPS://Example.COM./a?b=1",
                     repository = repository,
-                    clock = { 1_700_000_000_000L },
                 )
             }
             // The sheet renders the LINK kind + the NORMALISED url (CL-11):
@@ -80,10 +80,11 @@ class ShareIntakeScreenTest {
             compose.onNodeWithText("https://example.com/a?b=1").assertIsDisplayed()
             compose.onNodeWithContentDescription("share_save").performClick()
             compose.waitForIdle()
-            val saved = first(repository.notes())
+            val saved = repository.notes().first()
             assertTrue(
                 "the saved row must carry the normalised url",
-                saved.isNotEmpty() && (saved.first() as InterceptionResult.Open).note.body.contains("https://example.com/a?b=1"),
+                saved.isNotEmpty() &&
+                    (saved.first() as InterceptionResult.Passthrough).entity.body.contains("https://example.com/a?b=1"),
             )
         }
 
@@ -95,12 +96,11 @@ class ShareIntakeScreenTest {
                 ShareIntakeScreen(
                     sharedText = "groceries: milk, eggs",
                     repository = repository,
-                    clock = { 1_700_000_000_000L },
                 )
             }
             compose.onNodeWithContentDescription("share_cancel").performClick()
             compose.waitForIdle()
-            val saved = first(repository.notes())
+            val saved = repository.notes().first()
             assertTrue("cancel must write nothing", saved.isEmpty())
         }
 }

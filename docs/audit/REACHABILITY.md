@@ -9,8 +9,8 @@ Status values: **reachable now** (screen + route + persistence + UI-testable), *
 | CF-01 Note create/edit | SCR-10 editor | MISSING | MISSING | NotesRepository (Room) | `editor_save` | missing |
 | CF-02 Note list/read | SCR-05 library | RoutingTarget.LIBRARY | LibraryViewModel | NotesRepository | `library_note_row` | reachable now |
 | CF-03 Note delete | SCR-05 library | RoutingTarget.LIBRARY | LibraryViewModel | NotesRepository | `library_delete` | reachable now |
-| CF-05 Link capture | SCR-30 share sheet | MISSING | MISSING | MISSING | `share_resolution` | engine only |
-| CF-06 Share-in item no UI | ShareReceiverActivity | SEND intent filters | MISSING (activity calls planner, writes nothing) | MISSING | `share_receiver_host` | engine only |
+| CF-05 Link capture | SCR-30 share sheet | ShareReceiverActivity (SEND filters) | ShareIntakeScreen | NoteRepository (Room) | `share_save` | reachable now |
+| CF-06 Share-in item no UI | ShareReceiverActivity hosts SCR-30 sheet | SEND intent filters | ShareIntakeScreen (no VM — screen drives engines) | NoteRepository (Room) | `share_save` | reachable now |
 | CF-07 Paste-link chip | SCR-05 | RoutingTarget.LIBRARY | MISSING | MISSING | `paste_chip` | engine only |
 | CF-11 Search basic | SCR-06 | MISSING | MISSING | SearchRepository(engine) | `search_field` | engine only |
 | CF-12 Tag assign | SCR-10 | MISSING | MISSING | TagOperations(engine) | `tag_assign` | engine only |
