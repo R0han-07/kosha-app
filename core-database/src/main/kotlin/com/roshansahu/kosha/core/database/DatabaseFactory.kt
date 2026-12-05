@@ -40,7 +40,7 @@ object DatabaseFactory {
                 KoshaDatabase::class.java,
                 KoshaDatabase.NAME,
             ).openHelperFactory(SupportOpenHelperFactory(passphrase))
-            .addMigrations(KoshaMigrations.FROM_1_TO_2, KoshaMigrations.FROM_2_TO_3)
+            .addMigrations(KoshaMigrations.FROM_1_TO_2, KoshaMigrations.FROM_2_TO_3, KoshaMigrations.FROM_3_TO_4)
             .build()
     }
 }

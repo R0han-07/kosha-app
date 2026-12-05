@@ -130,4 +130,16 @@ class MigrationTest {
     private companion object {
         const val DB = "migration-test.db"
     }
+
+    @Test
+    fun `migrate 3 to 4 adds tags defaulting existing rows to empty`() {
+        helper.createDatabase(DB, 3).apply {
+            execSQL("INSERT INTO notes (title, body, createdAt, isLocked) VALUES ('t', 'b', 1, 0)")
+            close()
+        }
+        val db4 = helper.runMigrationsAndValidate(DB, 4, true, *KoshaMigrations.ALL)
+        db4.query("SELECT tags FROM notes").use { c ->
+            assertTrue(c.moveToFirst() && c.getString(0) == "")
+        }
+    }
 }

@@ -18,9 +18,22 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * not see lock state; no data is lost (the column is additive).
  */
 object KoshaMigrations {
+    /**
+     * v3 -> v4 (session 29, CF-12/13): adds `notes.tags` (canonical
+     * CSV, FR-ORG-02). Downgrade note: the column is additive with a
+     * default; a v3 reader does not see tags, no data is lost.
+     */
+    val FROM_3_TO_4 =
+        object : Migration(SCHEMA_V3, SCHEMA_V4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE notes ADD COLUMN tags TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
     private const val SCHEMA_V1 = 1
     private const val SCHEMA_V2 = 2
     private const val SCHEMA_V3 = 3
+    private const val SCHEMA_V4 = 4
 
     /** v1 → v2: create `locker` (TBL-11) exactly as schema 2.json. */
     val FROM_1_TO_2 =
@@ -45,5 +58,5 @@ object KoshaMigrations {
         }
 
     /** The full chain, in order (register with `addMigrations(*ALL)`). */
-    val ALL: Array<Migration> = arrayOf(FROM_1_TO_2, FROM_2_TO_3)
+    val ALL: Array<Migration> = arrayOf(FROM_1_TO_2, FROM_2_TO_3, FROM_3_TO_4)
 }

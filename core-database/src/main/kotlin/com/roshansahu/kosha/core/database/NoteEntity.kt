@@ -22,6 +22,12 @@ data class NoteEntity(
     val createdAt: Long,
     /** TBL-05 `isLocked`: Item Lock on this row (FR-SEC-05; PH-03-06). */
     val isLocked: Boolean = false,
+    /**
+     * Session-29 V3 (CF-12/13 / FR-ORG-02): canonical tag CSV —
+     * trimmed, lowercased, comma-separated; TagNormaliser owns the
+     * canonical form, the column is pure storage.
+     */
+    val tags: String = "",
 )
 
 /** Queries for [NoteEntity]; pinned by [NoteRepositoryTest]. */
@@ -38,4 +44,10 @@ interface NoteDao {
 
     @Delete
     suspend fun delete(note: NoteEntity)
+
+    @Query("UPDATE notes SET tags = :tags WHERE id = :id")
+    suspend fun updateTags(
+        id: Long,
+        tags: String,
+    )
 }

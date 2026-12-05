@@ -119,5 +119,14 @@ class LockerInterceptorReflectiveTest {
         override suspend fun delete(note: NoteEntity) {
             rows.remove(note)
         }
+
+        override suspend fun updateTags(
+            id: Long,
+            tags: String,
+        ) {
+            rows.indexOfFirst { it.id == id }.takeIf { it >= 0 }?.let { i ->
+                rows[i] = rows[i].copy(tags = tags)
+            }
+        }
     }
 }
