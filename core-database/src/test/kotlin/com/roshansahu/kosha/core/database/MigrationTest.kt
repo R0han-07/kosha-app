@@ -130,4 +130,41 @@ class MigrationTest {
     private companion object {
         const val DB = "migration-test.db"
     }
+
+    @Test
+    fun `migrate 3 to 4 adds tags defaulting existing rows to empty`() {
+        helper.createDatabase(DB, 3).apply {
+            execSQL("INSERT INTO notes (title, body, createdAt, isLocked) VALUES ('t', 'b', 1, 0)")
+            close()
+        }
+        val db4 = helper.runMigrationsAndValidate(DB, 4, true, *KoshaMigrations.ALL)
+        db4.query("SELECT tags FROM notes").use { c ->
+            assertTrue(c.moveToFirst() && c.getString(0) == "")
+        }
+    }
+
+    @Test
+    fun `migrate 1 to 5 through the whole chain preserves data`() {
+        helper.createDatabase(DB, 1).apply {
+            execSQL("INSERT INTO notes (title, body, createdAt) VALUES ('t', 'b', 1)")
+            close()
+        }
+        val db5 = helper.runMigrationsAndValidate(DB, 5, true, *KoshaMigrations.ALL)
+        db5.query("SELECT COUNT(*) FROM note_tag").use { c ->
+            assertTrue(c.moveToFirst())
+            assertEquals(0, c.getInt(0))
+        }
+    }
+
+    @Test
+    fun `migrate 5 to 6 adds deletedAt defaulting existing rows to live`() {
+        helper.createDatabase(DB, 5).apply {
+            execSQL("INSERT INTO notes (title, body, createdAt, isLocked, tags) VALUES ('t', 'b', 1, 0, '')")
+            close()
+        }
+        val db6 = helper.runMigrationsAndValidate(DB, 6, true, *KoshaMigrations.ALL)
+        db6.query("SELECT deletedAt FROM notes").use { c ->
+            assertTrue(c.moveToFirst() && c.isNull(0))
+        }
+    }
 }

@@ -13,14 +13,14 @@ Status values: **reachable now** (screen + route + persistence + UI-testable), *
 | CF-06 Share-in item no UI | ShareReceiverActivity hosts SCR-30 sheet | SEND intent filters | ShareIntakeScreen (no VM — screen drives engines) | NoteRepository (Room) | `share_save` | reachable now |
 | CF-07 Paste-link chip | SCR-05 | RoutingTarget.LIBRARY | MISSING | MISSING | `paste_chip` | engine only |
 | CF-11 Search basic | SCR-06 | MISSING | MISSING | SearchRepository(engine) | `search_field` | engine only |
-| CF-12 Tag assign | SCR-10 | MISSING | MISSING | TagOperations(engine) | `tag_assign` | engine only |
-| CF-13 Tag filter chips | SCR-05 | MISSING | MISSING | TagOperations(engine) | `tag_filter` | engine only |
+| CF-12 Tag assign | TagsScreen (SCR-05 chips) | TagsScreen host | TagRepository | NoteDao.updateTags (Room v4) | `tag_assign` | reachable now (PR #65, CI green pending) |
+| CF-13 Tag filter chips | TagsScreen (SCR-05 chips) | TagsScreen host | TagRepository | NoteDao.updateTags (Room v4) | `tag_input` | reachable now (PR #65, CI green pending) |
 | CF-14 Folder create/rename | SCR-12 | MISSING | MISSING | FoldersRepository(Room) | `folder_create` | engine only |
 | CF-16 Move to folder | SCR-05 long-press | MISSING | MISSING | FoldersRepository | `move_to_folder` | engine only |
 | CF-17 Folder breadcrumb | SCR-12 | MISSING | MISSING | FolderTrail(engine) | `folder_breadcrumb` | engine only |
-| CF-18 Trash + restore | SCR-15 | MISSING | MISSING | TrashOperations(engine) | `trash_restore` | engine only |
+| CF-18 Trash + restore | TrashScreen (SCR-15) | TrashScreen host | screen drives engines | NoteDao trash/restore (Room v6) | `trash_empty` | reachable now (session 30, CI pending) |
 | CF-19 Sort | SCR-05 menu | MISSING | MISSING | SortFilterEngine | `sort_menu` | engine only |
-| CF-20 Smart collections | SCR-05 drawer | MISSING | MISSING | SmartCollectionCounts | `drawer_collections` | engine only |
+| CF-20 Smart collections | SCR-04 drawer (LibraryDrawerScreen) | RoutingTarget.LIBRARY host | screen drives engines directly | NoteRepository (Room) | `drawer_all` | reachable now (PR #65, CI green pending) |
 | CF-25 Batch select | SCR-05 | MISSING | MISSING | MultiSelectState | `batch_select` | engine only |
 | CF-27 Undo snackbar | SCR-05 | RoutingTarget.LIBRARY | LibraryViewModel | UndoRepository | `undo_snackbar` | engine only |
 | CF-32 Reader notes | SCR-11 | MISSING | MISSING | MISSING | `note_reader` | missing |
@@ -43,7 +43,7 @@ Status values: **reachable now** (screen + route + persistence + UI-testable), *
 | AF-10 Clipboard hygiene | background | n/a | MISSING | ClipboardHygiene(engine) | `n/a background` | engine only |
 | AF-13 Encrypted database | background | n/a | n/a | SqlCipher open (device-verified) | `n/a background` | reachable now |
 | AF-14 Encrypted vault files | background | n/a | n/a | VaultFileCrypto(engine) | `n/a background` | engine only |
-| AF-18 Smart collections (auto) | drawer | MISSING | MISSING | SmartCollectionCounts | `drawer_collections` | engine only |
+| AF-18 Smart collections (auto) | SCR-04 drawer | RoutingTarget.LIBRARY host | screen drives engines directly | NoteRepository (Room) | `drawer_all` | reachable now (PR #65, CI green pending) |
 | AF-25 Autosave + crash recovery | SCR-10 | MISSING | MISSING | AutosaveEngine? | `autosave` | missing |
 | AF-26 Rate limit fetch | background | n/a | MISSING | FetchEngine | `n/a background` | engine only |
 | AF-27 Never-fetch list | background | n/a | MISSING | FetchEngine | `n/a background` | engine only |

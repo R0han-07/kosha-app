@@ -28,12 +28,13 @@ class NoteRepository(
         )
 
     /**
-     * Every note, newest first — intercepted per row (PH-03-06): a
-     * locked note with a closed session never leaves this boundary with
-     * its body (TC-SEC-22; ARCHITECTURE.md §6.3).
+     * Every LIVE note (Session-30 V4: trashed rows excluded, CF-18),
+     * newest first — intercepted per row (PH-03-06): a locked note with
+     * a closed session never leaves this boundary with its body
+     * (TC-SEC-22; ARCHITECTURE.md §6.3).
      */
     fun notes(): Flow<List<InterceptionResult>> =
-        dao.observeAll().map { rows -> rows.map { row -> interceptor.intercept(row, sessionOpen()) } }
+        dao.observeLive().map { rows -> rows.map { row -> interceptor.intercept(row, sessionOpen()) } }
 
     /** Deletes by id; a missing id is a no-op. */
     suspend fun delete(id: Long) {

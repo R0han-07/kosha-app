@@ -155,6 +155,40 @@ class LibraryViewModelTest {
             flow.value = _rows.toList()
         }
 
+        override suspend fun updateTags(
+            id: Long,
+            tags: String,
+        ) {
+            val i = _rows.indexOfFirst { it.id == id }
+            if (i >= 0) {
+                _rows[i] = _rows[i].copy(tags = tags)
+                flow.value = _rows.toList()
+            }
+        }
+
+        override suspend fun trash(
+            id: Long,
+            trashedAt: Long,
+        ) {
+            val i = _rows.indexOfFirst { it.id == id }
+            if (i >= 0) {
+                _rows[i] = _rows[i].copy(deletedAt = trashedAt)
+                flow.value = _rows.toList()
+            }
+        }
+
+        override suspend fun restore(id: Long) {
+            val i = _rows.indexOfFirst { it.id == id }
+            if (i >= 0) {
+                _rows[i] = _rows[i].copy(deletedAt = null)
+                flow.value = _rows.toList()
+            }
+        }
+
+        override fun observeLive(): Flow<List<NoteEntity>> = flow.asStateFlow()
+
+        override fun observeTrashed(): Flow<List<NoteEntity>> = MutableStateFlow(_rows.filter { it.deletedAt != null })
+
         fun add(note: NoteEntity) {
             _rows += note
             flow.value = _rows.toList()

@@ -119,5 +119,34 @@ class LockerInterceptorReflectiveTest {
         override suspend fun delete(note: NoteEntity) {
             rows.remove(note)
         }
+
+        override suspend fun updateTags(
+            id: Long,
+            tags: String,
+        ) {
+            rows.indexOfFirst { it.id == id }.takeIf { it >= 0 }?.let { i ->
+                rows[i] = rows[i].copy(tags = tags)
+            }
+        }
+
+        override suspend fun trash(
+            id: Long,
+            trashedAt: Long,
+        ) {
+            rows.indexOfFirst { it.id == id }.takeIf { it >= 0 }?.let { i ->
+                rows[i] = rows[i].copy(deletedAt = trashedAt)
+            }
+        }
+
+        override suspend fun restore(id: Long) {
+            rows.indexOfFirst { it.id == id }.takeIf { it >= 0 }?.let { i ->
+                rows[i] = rows[i].copy(deletedAt = null)
+            }
+        }
+
+        override fun observeLive(): Flow<List<NoteEntity>> = observeAll()
+
+        override fun observeTrashed(): Flow<List<NoteEntity>> =
+            kotlinx.coroutines.flow.MutableStateFlow(rows.filter { it.deletedAt != null })
     }
 }
