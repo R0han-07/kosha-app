@@ -32,21 +32,26 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class ShareIntakeScreenTest {
-    private val dbs = mutableListOf<com.roshansahu.kosha.core.database.KoshaDatabase>()
+    private companion object {
+        /** Class-scoped DB registry; closed once, after the whole class. */
+        private val dbs = mutableListOf<com.roshansahu.kosha.core.database.KoshaDatabase>()
+
+        @org.junit.AfterClass
+        @JvmStatic
+        fun closeDatabases() {
+            // StrictMode's debug VmPolicy (detectLeakedClosableObjects +
+            // penaltyDeath) kills the PROCESS when the CloseGuard finalizer of
+            // a never-closed in-memory Room DB reports the leak during a
+            // LATER test's GC. An @After close hit still-collecting Compose
+            // flows with 'connection is closed' (error 21) and degraded the
+            // whole run — the registry closes at CLASS end instead.
+            dbs.forEach { runCatching { it.close() } }
+            dbs.clear()
+        }
+    }
 
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
-
-    @org.junit.After
-    fun closeDatabases() {
-        // StrictMode's debug VmPolicy (detectLeakedClosableObjects +
-        // penaltyDeath) kills the PROCESS when the CloseGuard finalizer of
-        // a never-closed in-memory Room DB reports the leak during a
-        // LATER test's GC — the rotating 'Process crashed' + empty XML
-        // <failure> on J-2. Close everything this test opened.
-        dbs.forEach { it.close() }
-        dbs.clear()
-    }
 
     private fun repo(): NoteRepository {
         val db =
