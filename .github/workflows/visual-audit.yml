@@ -52,8 +52,8 @@ jobs:
           arch: x86_64
           profile: Nexus 6
           cores: 2
-          ram-size: 4096
-          heap-size: 512
+          ram-size: 7168
+          heap-size: 1024
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: |
@@ -66,14 +66,14 @@ jobs:
             adb logcat -c || true
             adb shell screenrecord /sdcard/visual-audit-run.mp4 || true &
             REC_PID=$!
-            adb logcat -s VisualAudit:I | while read -r line; do
+            ( adb logcat -s VisualAudit:I | while read -r line; do
               name=$(echo "$line" | sed -n 's/.*VISUAL-PARK \(.*\)$/\1/p')
               if [ -n "$name" ]; then
                 sleep 2
                 adb exec-out screencap -p > "./visual-audit-pngs/${name}.png" || true
                 echo "captured ${name}.png"
               fi
-            done || true &
+            done ) &
             TAIL_PID=$!
             timeout 400 ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.roshansahu.kosha.visual.VisualAuditTest -Pandroid.testInstrumentationRunnerArguments.visualAudit=true --stacktrace || true
             sleep 3
