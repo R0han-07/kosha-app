@@ -257,8 +257,8 @@ jobs:
           arch: x86_64
           profile: Nexus 6
           cores: 2
-          ram-size: 4096
-          heap-size: 512
+          ram-size: 7168
+          heap-size: 1024
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: |
@@ -344,8 +344,8 @@ jobs:
           arch: x86_64
           profile: Nexus 6
           cores: 2
-          ram-size: 4096
-          heap-size: 512
+          ram-size: 7168
+          heap-size: 1024
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: |
@@ -436,8 +436,8 @@ jobs:
           arch: x86_64
           profile: Nexus 6
           cores: 2
-          ram-size: 4096
-          heap-size: 512
+          ram-size: 7168
+          heap-size: 1024
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: |
