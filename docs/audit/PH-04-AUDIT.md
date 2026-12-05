@@ -35,3 +35,8 @@
 ## Device legs
 
 The emulator-verified legs of this phase's screens are covered by the J-2 device suite; AF-03's biometric suite is tracked separately (D-216: unit-verified, device-pending; MANUAL-TEST-SCRIPT.md §9 + UA-4).
+
+
+## REOPENED (session 29, 2026-12-05) — reachability definition change
+
+**PH-04 status changed: the phase's engine legs are unit-verified, NOT complete.** The new definition (effective now): a phase is not complete until its v1.0 features are reachable and working in the running app — route, Compose screen with all seven states, real persistence, externalised strings — and covered by a UI test that can fail. The table above documents correct, mutation-tested JVM logic (kept, still valuable), but every row marked Done must be read as **unit-verified** until the corresponding vertical in REACHABILITY.md flips to reachable-now. UI verticals are being built directly now (no owner-pairing exception). See docs/audit/REACHABILITY.md for the per-feature gap list.
