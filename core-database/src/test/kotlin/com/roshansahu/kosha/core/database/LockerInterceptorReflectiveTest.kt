@@ -120,15 +120,6 @@ class LockerInterceptorReflectiveTest {
             rows.remove(note)
         }
 
-        override suspend fun updateTags(
-            id: Long,
-            tags: String,
-        ) {
-            rows.indexOfFirst { it.id == id }.takeIf { it >= 0 }?.let { i ->
-                rows[i] = rows[i].copy(tags = tags)
-            }
-        }
-
         override suspend fun trash(
             id: Long,
             trashedAt: Long,

@@ -40,12 +40,10 @@ object DatabaseFactory {
                 KoshaDatabase::class.java,
                 KoshaDatabase.NAME,
             ).openHelperFactory(SupportOpenHelperFactory(passphrase))
-            .addMigrations(
-                KoshaMigrations.FROM_1_TO_2,
-                KoshaMigrations.FROM_2_TO_3,
-                KoshaMigrations.FROM_3_TO_4,
-                KoshaMigrations.FROM_4_TO_5,
-                KoshaMigrations.FROM_5_TO_6,
-            ).build()
+            // Session-31 baseline: pre-release installs (CI emulators
+            // only — no public users) recreate from the version-7
+            // baseline; post-release migrations append to ALL normally.
+            .fallbackToDestructiveMigrationFrom(1, 2, 3, 4, 5, 6)
+            .build()
     }
 }
