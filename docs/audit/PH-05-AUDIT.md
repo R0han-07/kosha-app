@@ -21,3 +21,8 @@
 
 | PH-05-08 | Done (unit-verified) | `feature-capture`: `OfflineChipPolicy` (CL-40's visibility table: the chip shows ONLY when offline AND a fetch was attempted and failed — `Offline — showing your saved items`, dismissible; hidden with no fetch attempted or a successful fetch; never shown while fetch is disabled in settings; `fromEngineResult` wires TC-CAP-08's engine UNAVAILABLE outcome to the chip; dismissal clears it for the session) | `OfflineChipPolicyTest` 7 tests; mutations chip-on-any-offline and fetch-disabled-ignored both RED then reverted |
 
+
+
+## REOPENED (session 29, 2026-12-05) — reachability definition change
+
+**PH-05 status changed: the phase's engine legs are unit-verified, NOT complete.** The new definition (effective now): a phase is not complete until its v1.0 features are reachable and working in the running app — route, Compose screen with all seven states, real persistence, externalised strings — and covered by a UI test that can fail. The table above documents correct, mutation-tested JVM logic (kept, still valuable), but every row marked Done must be read as **unit-verified** until the corresponding vertical in REACHABILITY.md flips to reachable-now. UI verticals are being built directly now (no owner-pairing exception). See docs/audit/REACHABILITY.md for the per-feature gap list.
