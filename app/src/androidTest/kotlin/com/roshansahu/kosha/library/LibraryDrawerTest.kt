@@ -3,7 +3,6 @@ package com.roshansahu.kosha.library
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -82,12 +81,13 @@ class LibraryDrawerTest {
             }
             compose.onNodeWithContentDescription("drawer_all").assertIsDisplayed()
             compose.waitUntil(timeoutMillis = 5_000) {
-                compose
-                    .onAllNodesWithContentDescription("drawer_all_count")
-                    .fetchSemanticsNodes()
-                    .size > 0
+                try {
+                    compose.onNodeWithContentDescription("drawer_all_count").assertTextEquals("0")
+                    true
+                } catch (e: AssertionError) {
+                    false
+                }
             }
-            compose.onNodeWithContentDescription("drawer_all_count").assertTextEquals("0")
         }
 
     @Test

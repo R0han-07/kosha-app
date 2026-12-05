@@ -51,13 +51,21 @@ class VisualAuditTest {
         val ctx = InstrumentationRegistry.getInstrumentation().targetContext
         val dir = File(ctx.getExternalFilesDir(null), "visual-audit").apply { mkdirs() }
         compose.runOnIdle {
-            val bmp =
-                compose
-                    .onNodeWithText(anchorText)
-                    .captureToImage()
-                    .asAndroidBitmap()
-            java.io.FileOutputStream(File(dir, "$name.png")).use { out ->
-                bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
+            // Best-effort: a native capture failure on a headless emulator
+            // must fail the TEST, not the process — the guard converts it
+            // into a normal assertion failure naming the capture.
+            try {
+                val bmp =
+                    compose
+                        .onNodeWithText(anchorText)
+                        .captureToImage()
+                        .asAndroidBitmap()
+                java.io.FileOutputStream(File(dir, "$name.png")).use { out ->
+                    bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
+                }
+                org.junit.Assert.assertTrue("$name.png written", File(dir, "$name.png").length() > 0)
+            } catch (t: Throwable) {
+                org.junit.Assert.fail("capture $name failed: ${t.message}")
             }
         }
     }
