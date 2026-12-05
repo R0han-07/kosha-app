@@ -190,7 +190,6 @@ class LibraryViewModelTest {
         override fun observeTrashed(): Flow<List<NoteEntity>> =
             MutableStateFlow(_rows.filter { it.deletedAt != null })
 
-
         fun add(note: NoteEntity) {
             _rows += note
             flow.value = _rows.toList()
