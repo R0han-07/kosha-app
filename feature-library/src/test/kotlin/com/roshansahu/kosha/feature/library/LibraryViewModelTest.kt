@@ -187,8 +187,7 @@ class LibraryViewModelTest {
 
         override fun observeLive(): Flow<List<NoteEntity>> = flow.asStateFlow()
 
-        override fun observeTrashed(): Flow<List<NoteEntity>> =
-            MutableStateFlow(_rows.filter { it.deletedAt != null })
+        override fun observeTrashed(): Flow<List<NoteEntity>> = MutableStateFlow(_rows.filter { it.deletedAt != null })
 
         fun add(note: NoteEntity) {
             _rows += note
