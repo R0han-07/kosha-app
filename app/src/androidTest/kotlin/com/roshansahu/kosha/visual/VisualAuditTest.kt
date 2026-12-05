@@ -54,6 +54,10 @@ class VisualAuditTest {
     @Test
     fun visualAuditForV1ThroughV4() =
         runBlocking<Unit> {
+            // Runs ONLY under the J-5 visual-audit workflow (it passes
+            // visualAudit=true). In the J-2 suite this test parks 16s
+            // with no consumer — excluded via assumption instead.
+            org.junit.Assume.assumeTrue("visualAudit arg not set", VISUAL_AUDIT)
             val database = db()
             val notes = NoteRepository(dao = database.noteDao())
             val tags = TagRepository(dao = database.tagDao())
@@ -83,5 +87,12 @@ class VisualAuditTest {
     private companion object {
         /** Park duration per state — the workflow screencaps within it. */
         const val PARK_MS = 4_000L
+
+        /** The visual-audit gate: J-5 passes visualAudit=true. */
+        val VISUAL_AUDIT =
+            androidx.test.platform.app.InstrumentationRegistry
+                .getArguments()
+                .getString("visualAudit")
+                ?.toBoolean() ?: false
     }
 }
