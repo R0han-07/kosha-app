@@ -30,10 +30,12 @@ class LibraryDrawerTest {
 
     private fun repo(): NoteRepository {
         val db =
-            Room.inMemoryDatabaseBuilder(
-                InstrumentationRegistry.getInstrumentation().targetContext,
-                KoshaDatabase::class.java,
-            ).allowMainThreadQueries().build()
+            Room
+                .inMemoryDatabaseBuilder(
+                    InstrumentationRegistry.getInstrumentation().targetContext,
+                    KoshaDatabase::class.java,
+                ).allowMainThreadQueries()
+                .build()
         return NoteRepository(dao = db.noteDao())
     }
 
