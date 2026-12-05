@@ -77,6 +77,12 @@ class LibraryDrawerTest {
                 LibraryDrawerScreen(repository = repository)
             }
             compose.onNodeWithContentDescription("drawer_all").assertIsDisplayed()
+            compose.waitUntil(timeoutMillis = 5_000) {
+                compose
+                    .onAllNodesWithContentDescription("drawer_all_count")
+                    .fetchSemanticsNodes()
+                    .size > 0
+            }
             compose.onNodeWithContentDescription("drawer_all_count").assertTextEquals("0")
         }
 
