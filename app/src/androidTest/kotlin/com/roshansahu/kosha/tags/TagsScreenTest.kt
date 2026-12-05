@@ -12,7 +12,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.roshansahu.kosha.core.database.KoshaDatabase
 import com.roshansahu.kosha.core.database.NoteRepository
 import com.roshansahu.kosha.core.database.TagRepository
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -40,7 +39,7 @@ class TagsScreenTest {
 
     @Test
     fun assignTagPersistsAndListsIt() =
-        runBlocking(Dispatchers.IO) {
+        runBlocking<Unit> {
             val database = db()
             val notes = NoteRepository(dao = database.noteDao())
             val tags = TagRepository(dao = database.noteDao())
@@ -63,7 +62,7 @@ class TagsScreenTest {
 
     @Test
     fun chipFilterShowsOnlyTaggedNotes() =
-        runBlocking(Dispatchers.IO) {
+        runBlocking<Unit> {
             val database = db()
             val notes = NoteRepository(dao = database.noteDao())
             val tags = TagRepository(dao = database.noteDao())

@@ -96,7 +96,10 @@ fun LibraryDrawerScreen(
             )
             Text(
                 text = row.count.toString(),
-                modifier = Modifier.padding(start = 12.dp, bottom = 4.dp),
+                modifier =
+                    Modifier
+                        .padding(start = 12.dp, bottom = 4.dp)
+                        .semantics { contentDescription = row.tag + "_count" },
             )
         }
     }

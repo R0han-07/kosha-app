@@ -1,6 +1,7 @@
 package com.roshansahu.kosha.library
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -10,7 +11,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.roshansahu.kosha.core.database.KoshaDatabase
 import com.roshansahu.kosha.core.database.NoteRepository
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -42,7 +42,7 @@ class LibraryDrawerTest {
 
     @Test
     fun drawerShowsSevenCollectionsWithLiveCounts() =
-        runBlocking(Dispatchers.IO) {
+        runBlocking<Unit> {
             val repository = repo()
             // Two real notes in Room; the drawer's All count must be 2.
             repository.create(title = "t1", body = "b1")
@@ -52,7 +52,8 @@ class LibraryDrawerTest {
             }
             compose.onNodeWithContentDescription("drawer_all").assertIsDisplayed()
             compose.onNodeWithText("All").assertIsDisplayed()
-            compose.onNodeWithText("2").assertIsDisplayed()
+            compose.onNodeWithContentDescription("drawer_all_count").assertIsDisplayed()
+            compose.onNodeWithContentDescription("drawer_all_count").assertTextEquals("2")
             compose.onNodeWithText("Recent").assertIsDisplayed()
             compose.onNodeWithText("Favourites").assertIsDisplayed()
             compose.onNodeWithText("Pinned").assertIsDisplayed()
@@ -63,18 +64,18 @@ class LibraryDrawerTest {
 
     @Test
     fun emptyInstallShowsZeroCounts() =
-        runBlocking(Dispatchers.IO) {
+        runBlocking<Unit> {
             val repository = repo()
             compose.setContent {
                 LibraryDrawerScreen(repository = repository)
             }
             compose.onNodeWithContentDescription("drawer_all").assertIsDisplayed()
-            compose.onNodeWithText("0").assertIsDisplayed()
+            compose.onNodeWithContentDescription("drawer_all_count").assertTextEquals("0")
         }
 
     @Test
     fun drawerOpensFromLibrary() =
-        runBlocking(Dispatchers.IO) {
+        runBlocking<Unit> {
             val repository = repo()
             compose.setContent {
                 LibraryDrawerScreen(repository = repository, startClosed = true)
@@ -85,13 +86,13 @@ class LibraryDrawerTest {
 
     @Test
     fun liveCountsFollowRealData() =
-        runBlocking(Dispatchers.IO) {
+        runBlocking<Unit> {
             val repository = repo()
             repository.create(title = "only", body = "one")
             compose.setContent {
                 LibraryDrawerScreen(repository = repository)
             }
-            compose.onNodeWithText("1").assertIsDisplayed()
+            compose.onNodeWithContentDescription("drawer_all_count").assertTextEquals("1")
             compose.waitForIdle()
             // A second real write changes the live count to 2 — the count
             // is computed, never stored:
