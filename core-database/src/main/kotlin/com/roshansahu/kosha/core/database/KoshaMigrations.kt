@@ -59,8 +59,9 @@ object KoshaMigrations {
             }
         }
 
-    /** The full chain, in order (register with `addMigrations(*ALL)`). */
     /**
+     * The full chain, in order (register with `addMigrations(*ALL)`).
+     *
      * v4 -> v5 (session 30, DATABASE.md TBL-03/04): the documented tags
      * schema replaces the notes.tags CSV as the source of truth. Data is
      * preserved: one `tag` row per distinct folded name, one `note_tag`

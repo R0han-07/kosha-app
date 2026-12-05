@@ -11,6 +11,7 @@ import androidx.room.RoomDatabase
 )
 abstract class KoshaDatabase : RoomDatabase() {
     abstract fun noteDao(): NoteDao
+
     abstract fun tagDao(): TagDao
 
     abstract fun lockerDao(): LockerDao

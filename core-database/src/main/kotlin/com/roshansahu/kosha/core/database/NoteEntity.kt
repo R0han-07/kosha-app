@@ -28,7 +28,6 @@ data class NoteEntity(
      * canonical form, the column is pure storage.
      */
     val tags: String = "",
-
     /** Session-30 V4 (CF-18): trash timestamp; NULL = live (DATABASE.md item.deletedAt). */
     val deletedAt: Long? = null,
 )

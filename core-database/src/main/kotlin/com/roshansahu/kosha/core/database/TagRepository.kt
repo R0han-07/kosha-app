@@ -34,8 +34,7 @@ class TagRepository(
         dao.insertNoteTag(NoteTagEntity(itemId = noteId, tagId = id))
     }
 
-    suspend fun tagsFor(noteId: Long): List<String> =
-        dao.tagIdsFor(noteId).map { id -> id.removePrefix("tag-") }
+    suspend fun tagsFor(noteId: Long): List<String> = dao.tagIdsFor(noteId).map { id -> id.removePrefix("tag-") }
 
     /** Live per-tag counts for the chip row (SCR-05) — from the join. */
     fun observeTagCounts(): Flow<Map<String, Int>> =
