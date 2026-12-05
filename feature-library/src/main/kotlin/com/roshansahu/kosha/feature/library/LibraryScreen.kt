@@ -1,12 +1,16 @@
 package com.roshansahu.kosha.feature.library
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -39,10 +43,12 @@ fun LibraryScreen(
     labels: LibraryScreenLabels,
     isDark: Boolean,
     modifier: Modifier = Modifier,
+    sortLabels: SortMenuLabels = SortMenuLabels(),
     viewModel: LibraryViewModel = hiltViewModel(),
 ) {
     with(labels) {
-        val notes by viewModel.notes.collectAsStateWithLifecycle()
+        val notes by viewModel.sortedNotes.collectAsStateWithLifecycle()
+        val sortChoice by viewModel.sortChoice.collectAsStateWithLifecycle()
         val event by viewModel.events.collectAsStateWithLifecycle()
         var title by rememberSaveable { mutableStateOf("") }
         var body by rememberSaveable { mutableStateOf("") }
@@ -63,6 +69,11 @@ fun LibraryScreen(
         Column(
             modifier = modifier.then(Modifier.fillMaxSize()).then(Modifier.padding(8.dp)),
         ) {
+            SortMenu(
+                labels = sortLabels,
+                choice = sortChoice,
+                onChoose = { field, ascending -> viewModel.chooseSort(field, ascending) },
+            )
             CreateNoteForm(
                 labels = labels,
                 onCreate = { t, b -> viewModel.createNote(t, b) },
@@ -168,7 +179,69 @@ private fun NoteResultRow(
     )
 }
 
-/** I-001: every user-visible string arrives as a resource by the caller. */
+/**
+ * V5 (CF-25 / TC-ORG-06): the sort menu — the seven fields plus the
+ * ascending/descending toggle. Labels are parameters (I-001).
+ */
+data class SortMenuLabels(
+    val menuLabel: String = "Sort",
+    val ascendingLabel: String = "Ascending",
+    val fields: List<Pair<String, String>> =
+        listOf(
+            "title" to "Title",
+            "lastOpened" to "Last opened",
+            "size" to "Size",
+            "modified" to "Modified",
+            "created" to "Created",
+            "type" to "Type",
+            "pinned" to "Pinned",
+        ),
+)
+
+/** The V5 sort dropdown (CF-25): seven fields, ascending toggle. */
+@Composable
+private fun SortMenu(
+    labels: SortMenuLabels,
+    choice: SortChoice,
+    onChoose: (field: String, ascending: Boolean) -> Unit,
+) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    var ascending by rememberSaveable { mutableStateOf(choice.ascending) }
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .semantics { contentDescription = "sort_menu" },
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween,
+    ) {
+        TextButton(onClick = { expanded = true }) {
+            Text(labels.menuLabel)
+        }
+        FilterChip(
+            selected = ascending,
+            onClick = {
+                ascending = !ascending
+                onChoose(choice.field, ascending)
+            },
+            label = { Text(labels.ascendingLabel) },
+        )
+    }
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = { expanded = false },
+    ) {
+        labels.fields.forEach { (field, display) ->
+            DropdownMenuItem(
+                text = { Text(display) },
+                onClick = {
+                    expanded = false
+                    onChoose(field, ascending)
+                },
+            )
+        }
+    }
+}
+
 data class LibraryScreenLabels(
     val createLabel: String,
     val titleHint: String,
