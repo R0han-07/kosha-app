@@ -16,6 +16,12 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
  * load is idempotent (System.loadLibrary no-ops after the first call
  * per classloader); proven on-device by OnDeviceDatabaseOpenTest.
  */
+/** The version-7 baseline (SCHEMA-CONVERGENCE.md). */
+private const val BASELINE_VERSION = 7
+
+/** How many pre-baseline schema versions exist (1..6): all recreate. */
+private const val PRE_BASELINE_RANGE_LENGTH = 6
+
 object DatabaseFactory {
     @Volatile
     private var nativeLoaded = false
@@ -43,7 +49,13 @@ object DatabaseFactory {
             // Session-31 baseline: pre-release installs (CI emulators
             // only — no public users) recreate from the version-7
             // baseline; post-release migrations append to ALL normally.
-            .fallbackToDestructiveMigrationFrom(1, 2, 3, 4, 5, 6)
+            .let { builder ->
+                // Pre-baseline versions (1..6) recreate, not migrate.
+                for (v in BASELINE_VERSION - PRE_BASELINE_RANGE_LENGTH until BASELINE_VERSION) {
+                    builder.fallbackToDestructiveMigrationFrom(v)
+                }
+                builder
+            }
             .build()
     }
 }

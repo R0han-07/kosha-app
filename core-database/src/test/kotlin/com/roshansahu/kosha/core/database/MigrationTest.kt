@@ -3,7 +3,6 @@ package com.roshansahu.kosha.core.database
 import androidx.room.testing.MigrationTestHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.platform.app.InstrumentationRegistry
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -45,7 +44,21 @@ class MigrationTest {
         db.query("PRAGMA table_info(notes)").use { c ->
             val cols = mutableSetOf<String>()
             while (c.moveToNext()) cols.add(c.getString(1))
-            for (expected in listOf("id", "title", "body", "createdAt", "isLocked", "deletedAt", "itemUuid", "wordCount", "sizeBytes", "modifiedAt")) {
+            for (
+                expected in
+                listOf(
+                    "id",
+                    "title",
+                    "body",
+                    "createdAt",
+                    "isLocked",
+                    "deletedAt",
+                    "itemUuid",
+                    "wordCount",
+                    "sizeBytes",
+                    "modifiedAt",
+                )
+            ) {
                 assertTrue("missing column $expected", expected in cols)
             }
             assertTrue("the dead tags CSV column is gone", "tags" !in cols)

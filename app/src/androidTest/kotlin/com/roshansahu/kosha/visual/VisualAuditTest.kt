@@ -50,13 +50,14 @@ class VisualAuditTest {
     ) {
         val ctx = InstrumentationRegistry.getInstrumentation().targetContext
         val dir = File(ctx.getExternalFilesDir(null), "visual-audit").apply { mkdirs() }
-        compose.waitForIdle()
-        val bmp =
-            compose
-                .onNodeWithText(anchorText)
-                .captureToImage()
-                .asAndroidBitmap()
-        java.io.FileOutputStream(File(dir, "$name.png")).use { out -> bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out) }
+        compose.runOnIdle {
+            val bmp =
+                compose
+                    .onNodeWithText(anchorText)
+                    .captureToImage()
+                    .asAndroidBitmap()
+            java.io.FileOutputStream(File(dir, "$name.png")).use { out -> bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out) }
+        }
     }
 
     @Test

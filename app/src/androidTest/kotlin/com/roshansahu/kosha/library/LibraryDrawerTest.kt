@@ -54,10 +54,14 @@ class LibraryDrawerTest {
             compose.onNodeWithContentDescription("drawer_all").assertIsDisplayed()
             compose.onNodeWithText("All").assertIsDisplayed()
             compose.waitUntil(timeoutMillis = 5_000) {
-                compose
-                    .onAllNodesWithContentDescription("drawer_all_count")
-                    .fetchSemanticsNodes()
-                    .size > 0
+                try {
+                    compose
+                        .onNodeWithContentDescription("drawer_all_count")
+                        .assertTextEquals("2")
+                    true
+                } catch (e: AssertionError) {
+                    false
+                }
             }
             compose.onNodeWithContentDescription("drawer_all_count").assertIsDisplayed()
             compose.onNodeWithContentDescription("drawer_all_count").assertTextEquals("2")
