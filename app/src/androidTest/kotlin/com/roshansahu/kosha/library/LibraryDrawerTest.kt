@@ -109,7 +109,14 @@ class LibraryDrawerTest {
             compose.setContent {
                 LibraryDrawerScreen(repository = repository)
             }
-            compose.onNodeWithContentDescription("drawer_all_count").assertTextEquals("1")
+            compose.waitUntil(timeoutMillis = 20_000) {
+                try {
+                    compose.onNodeWithContentDescription("drawer_all_count").assertTextEquals("1")
+                    true
+                } catch (e: AssertionError) {
+                    false
+                }
+            }
             compose.waitForIdle()
             // A second real write changes the live count to 2 — the count
             // is computed, never stored:

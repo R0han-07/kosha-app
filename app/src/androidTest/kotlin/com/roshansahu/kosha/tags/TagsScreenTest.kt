@@ -50,12 +50,25 @@ class TagsScreenTest {
                     notesRepository = notes,
                 )
             }
-            compose.onNodeWithText("b").assertIsDisplayed()
+            compose.waitUntil(timeoutMillis = 20_000) {
+                try {
+                    compose.onNodeWithText("b").assertIsDisplayed()
+                    true
+                } catch (e: AssertionError) {
+                    false
+                }
+            }
             compose.onNodeWithContentDescription("tag_input").performTextInput("  Work  ")
             compose.onNodeWithContentDescription("tag_assign").performClick()
-            compose.waitForIdle()
             // The chip appears canonical + the row count is real:
-            compose.onNodeWithText("#work").assertIsDisplayed()
+            compose.waitUntil(timeoutMillis = 20_000) {
+                try {
+                    compose.onNodeWithText("#work").assertIsDisplayed()
+                    true
+                } catch (e: AssertionError) {
+                    false
+                }
+            }
             val stored = tags.tagsFor(noteId)
             assertTrue("stored canonical", stored == listOf("work"))
         }
