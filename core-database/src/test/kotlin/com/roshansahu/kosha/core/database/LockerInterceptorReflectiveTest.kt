@@ -116,6 +116,20 @@ class LockerInterceptorReflectiveTest {
 
         override suspend fun findById(id: Long): NoteEntity? = rows.firstOrNull { it.id == id }
 
+        override suspend fun moveToFolder(
+            noteId: Long,
+            folderId: Long?,
+        ) {
+            // The reflective double tracks nothing folder-related.
+        }
+
+        override suspend fun setPinned(
+            noteId: Long,
+            pinned: Boolean,
+        ) {
+            // The reflective double tracks nothing pin-related.
+        }
+
         override suspend fun delete(note: NoteEntity) {
             rows.remove(note)
         }

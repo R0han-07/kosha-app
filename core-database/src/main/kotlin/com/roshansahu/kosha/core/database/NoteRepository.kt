@@ -39,6 +39,12 @@ class NoteRepository(
             ),
         )
 
+    /** V6 (CF-17 / TC-ORG-12): toggle the pin flag on a live row. */
+    suspend fun setPinned(
+        id: Long,
+        pinned: Boolean,
+    ) = dao.setPinned(id, pinned)
+
     /**
      * Every LIVE note (Session-30 V4: trashed rows excluded, CF-18),
      * newest first — intercepted per row (PH-03-06): a locked note with

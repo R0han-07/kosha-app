@@ -17,6 +17,13 @@ import org.robolectric.annotation.Config
  * migrating (DatabaseFactory: fallbackToDestructiveMigrationFrom(1..6)).
  * These tests pin the baseline itself: schema 7 validates against its
  * exported JSON, and the documented columns exist on every table.
+ *
+ * Session 36 decision (V6): the folders table + notes.folderId +
+ * notes.pinned are folded INTO the version-7 baseline rather than added
+ * as MIGRATION_7_8 — before the first public release there are no
+ * public users, so the baseline simply grows; the 1..6 destructive
+ * fallback and the release guard (no destructive fallback once shipped)
+ * stay as-is.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -57,6 +64,10 @@ class MigrationTest {
                 "wordCount",
                 "sizeBytes",
                 "modifiedAt",
+                // V6 (session 36): folders fold into the BASELINE (no
+                // public users yet — the migration 7_8 path never exists).
+                "folderId",
+                "pinned",
             )
             ) {
                 assertTrue("missing column $expected", expected in cols)
@@ -67,12 +78,12 @@ class MigrationTest {
     }
 
     @Test
-    fun `baseline has all four documented tables`() {
+    fun `baseline has all five documented tables`() {
         val db = helper.createDatabase(DB, 7)
         db.query("SELECT name FROM sqlite_master WHERE type='table'").use { c ->
             val names = mutableSetOf<String>()
             while (c.moveToNext()) names.add(c.getString(0))
-            for (expected in listOf("notes", "locker", "tag", "note_tag")) {
+            for (expected in listOf("notes", "locker", "tag", "note_tag", "folders")) {
                 assertTrue("missing table $expected", expected in names)
             }
         }
