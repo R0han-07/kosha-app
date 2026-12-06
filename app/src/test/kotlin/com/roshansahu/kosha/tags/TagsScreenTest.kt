@@ -1,3 +1,5 @@
+@file:Suppress("SwallowedException")
+
 package com.roshansahu.kosha.tags
 
 import androidx.compose.ui.test.assertIsDisplayed
@@ -7,8 +9,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.room.Room
-import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.core.app.ApplicationProvider
 import com.roshansahu.kosha.core.database.KoshaDatabase
 import com.roshansahu.kosha.core.database.NoteRepository
 import com.roshansahu.kosha.core.database.TagRepository
@@ -17,6 +18,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.annotation.LooperMode
 
 /**
  * Session-29 V3 (CF-12/CF-13 / SCR-05 tag chips): tags END TO END —
@@ -24,37 +29,35 @@ import org.junit.runner.RunWith
  * list shows the tag with its live item count, canonical form is
  * stored (lowercased/trimmed), and a chip filters the note list.
  */
-@RunWith(AndroidJUnit4::class)
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@LooperMode(LooperMode.Mode.PAUSED)
+@Config(sdk = [34], application = android.app.Application::class)
 class TagsScreenTest {
     @get:Rule
     val compose = createComposeRule()
-
-    private companion object {
-        /** Class-scoped DB registry; closed once, after the whole class. */
-        private val dbs = mutableListOf<com.roshansahu.kosha.core.database.KoshaDatabase>()
-
-        @org.junit.AfterClass
-        @JvmStatic
-        fun closeDatabases() {
-            // StrictMode's debug VmPolicy (detectLeakedClosableObjects +
-            // penaltyDeath) kills the PROCESS when the CloseGuard finalizer of a
-            // never-closed in-memory Room DB reports the leak during a LATER
-            // test's GC. An @After close hit still-collecting Compose flows
-            // with 'connection is closed' (error 21); the registry closes at
-            // CLASS end instead.
-            dbs.forEach { runCatching { it.close() } }
-            dbs.clear()
-        }
-    }
+    private val dbs = mutableListOf<com.roshansahu.kosha.core.database.KoshaDatabase>()
 
     private fun db(): KoshaDatabase =
         Room
             .inMemoryDatabaseBuilder(
-                InstrumentationRegistry.getInstrumentation().targetContext,
+                ApplicationProvider.getApplicationContext(),
                 KoshaDatabase::class.java,
             ).allowMainThreadQueries()
+            .setQueryExecutor(directExecutor())
             .build()
             .also { dbs.add(it) }
+
+    @org.junit.After
+    fun closeDatabases() {
+        // StrictMode's debug VmPolicy (detectLeakedClosableObjects +
+        // penaltyDeath) kills the PROCESS when the CloseGuard finalizer of
+        // a never-closed in-memory Room DB reports the leak during a
+        // LATER test's GC — the rotating 'Process crashed' + empty XML
+        // <failure> on J-2. Close everything this test opened.
+        dbs.forEach { it.close() }
+        dbs.clear()
+    }
 
     @Test
     fun assignTagPersistsAndListsIt() =
@@ -120,4 +123,9 @@ class TagsScreenTest {
             compose.waitForIdle()
             compose.onNodeWithText("alpha").assertIsDisplayed()
         }
+
+    /** Runs every task on the calling thread: Room emits where the query
+     * runs (the main test thread), so Compose under Robolectric sees the
+     * emissions on main and no off-main looper control happens. */
+    private fun directExecutor(): java.util.concurrent.Executor = java.util.concurrent.Executor { it.run() }
 }

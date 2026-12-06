@@ -28,14 +28,26 @@ class StrictModeInstallerTest {
     }
 
     @Test
-    fun `installer refuses double installation`() {
+    fun `installer refuses double installation from the same caller`() {
         var installed = 0
         val apply: () -> Unit = { installed++ }
-        StrictModeInstaller.install(apply)
-        val second = runCatching { StrictModeInstaller.install(apply) }
-        assertTrue("second install must throw", second.isFailure)
+        val app = Object()
+        StrictModeInstaller.install(caller = app, applyPolicy = apply)
+        val second = runCatching { StrictModeInstaller.install(caller = app, applyPolicy = apply) }
+        assertTrue("second install from the same instance must throw", second.isFailure)
         assertNotNull(second.exceptionOrNull())
         assertTrue("first install applied once", installed == 1)
+    }
+
+    @Test
+    fun `installer allows re-install from a new application instance`() {
+        // Robolectric re-creates the application per test in one JVM: the
+        // second (fresh) instance installs again without tripping the guard.
+        var installed = 0
+        val apply: () -> Unit = { installed++ }
+        StrictModeInstaller.install(caller = Object(), applyPolicy = apply)
+        StrictModeInstaller.install(caller = Object(), applyPolicy = apply)
+        assertTrue("two fresh instances installed twice", installed == 2)
     }
 
     @Test

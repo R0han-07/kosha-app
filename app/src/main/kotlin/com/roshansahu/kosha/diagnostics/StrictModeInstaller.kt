@@ -63,19 +63,25 @@ object StrictModeInstaller {
 
     /**
      * Installs the debug policy onto the platform [StrictMode].
-     * Throws [IllegalStateException] on a second call: a double install
-     * would silently replace the real policy and hide violations.
+     * Throws [IllegalStateException] on a second call from the SAME
+     * application instance: a double install would silently replace
+     * the real policy and hide violations. Robolectric re-creates the
+     * application per test in the same JVM — a new instance (different
+     * identity) legitimately installs again.
      */
-    fun install(applyPolicy: () -> Unit = { applyToPlatform { debugPolicy() } }) {
-        if (installed) {
+    fun install(
+        caller: Any? = null,
+        applyPolicy: () -> Unit = { applyToPlatform { debugPolicy() } },
+    ) {
+        if (caller != null && caller === installedFor) {
             error("StrictMode policy already installed")
         }
-        installed = true
+        installedFor = caller
         applyPolicy()
     }
 
     @Volatile
-    private var installed: Boolean = false
+    private var installedFor: Any? = null
 
     /**
      * Set by [KoshaTestRunner] (androidTest) in its onCreate — which runs

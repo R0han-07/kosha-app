@@ -26,7 +26,7 @@ class KoshaApplication : Application() {
                 } else {
                     StrictModeInstaller.debugPolicy()
                 }
-            StrictModeInstaller.install { StrictModeInstaller.applyFromPolicy(policy) }
+            StrictModeInstaller.install(caller = this) { StrictModeInstaller.applyFromPolicy(policy) }
         }
         super.onCreate()
     }

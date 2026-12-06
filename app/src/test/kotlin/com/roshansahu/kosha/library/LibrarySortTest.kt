@@ -1,3 +1,5 @@
+@file:Suppress("SwallowedException")
+
 package com.roshansahu.kosha.library
 
 import androidx.compose.ui.test.SemanticsMatcher
