@@ -18,4 +18,18 @@ object AppModule {
             appName = "Kosha",
             versionCode = BuildConfig.VERSION_CODE,
         )
+
+    /**
+     * V5 (CF-25 AC): the production sort store — SharedPreferences-backed
+     * (see SortPreferencesDiskStore), so each collection's sort survives
+     * restart. The default in the ViewModel ctor stays inMemory for
+     * non-Hilt construction (tests).
+     */
+    @Singleton
+    @Provides
+    fun provideSortPreferencesStore(
+        @dagger.hilt.android.qualifiers.ApplicationContext context: android.content.Context,
+    ): com.roshansahu.kosha.feature.library.SortPreferencesStore =
+        com.roshansahu.kosha.library
+            .SortPreferencesDiskStore(context)
 }

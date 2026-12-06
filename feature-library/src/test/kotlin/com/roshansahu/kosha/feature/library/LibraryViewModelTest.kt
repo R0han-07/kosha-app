@@ -124,6 +124,63 @@ class LibraryViewModelTest {
             assertEquals(null, viewModel.events.value)
         }
 
+    @Test
+    fun `sortedNotes re-sorts through the engine when a sort is chosen`() =
+        runTest(dispatcher) {
+            fake.add(NoteEntity(id = 1, title = "B", body = "x", createdAt = 10L))
+            fake.add(NoteEntity(id = 2, title = "A", body = "y", createdAt = 20L))
+            val store = SortPreferencesStore.inMemory()
+            val vm = LibraryViewModel(repository, store)
+            val seen = java.util.concurrent.ConcurrentLinkedQueue<List<InterceptionResult>>()
+            val job = launch { vm.sortedNotes.collect { seen.add(it) } }
+            testScheduler.advanceUntilIdle()
+
+            viewModel.chooseSort(SortFields.TITLE, ascending = true)
+            testScheduler.advanceUntilIdle()
+            job.cancel()
+
+            val last = seen.last()
+            assertEquals(
+                listOf("A", "B"),
+                last.map {
+                    (it as InterceptionResult.Passthrough).entity.title
+                },
+            )
+        }
+
+    @Test
+    fun `chooseSort persists the choice per collection immediately`() =
+        runTest(dispatcher) {
+            val store = SortPreferencesStore.inMemory()
+            val vm = LibraryViewModel(repository, store)
+            vm.chooseSort(SortFields.SIZE, ascending = false)
+            assertEquals(
+                SortChoice(field = SortFields.SIZE, ascending = false),
+                store.load(SortCollection.LIBRARY),
+            )
+        }
+
+    @Test
+    fun `default sort is CREATED desc so the list does not move`() =
+        runTest(dispatcher) {
+            val store = SortPreferencesStore.inMemory()
+            val vm = LibraryViewModel(repository, store)
+            assertEquals(SortFields.CREATED, vm.sortChoice.value.field)
+            assertEquals(false, vm.sortChoice.value.ascending)
+        }
+
+    @Test
+    fun `a stored choice is restored on construction`() =
+        runTest(dispatcher) {
+            val store = SortPreferencesStore.inMemory()
+            store.save(
+                SortCollection.LIBRARY,
+                SortChoice(field = SortFields.TITLE, ascending = false),
+            )
+            val vm = LibraryViewModel(repository, store)
+            assertEquals(SortFields.TITLE, vm.sortChoice.value.field)
+        }
+
     private class FakeNoteDao : com.roshansahu.kosha.core.database.NoteDao {
         private val _rows = mutableListOf<NoteEntity>()
         val rows: List<NoteEntity> get() = _rows

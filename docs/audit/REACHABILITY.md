@@ -22,9 +22,9 @@ Status values: **reachable** (screen + route + persistence + UI-testable) · **e
 | CF-05 | Save a URL | v1.0 | reachable | share_save; ShareIntakeScreenTest (3 tests); TC-CAP-02 |
 | CF-06 | Share target — text | v1.0 | reachable | ShareReceiverActivity SEND filters; ShareIntakeScreenTest; TC-CAP-01 |
 | CF-07 | Share target — single file | v1.0 | missing | TC-CAP-03 |
-| CF-11 | Folder tree | v1.0 | engine-only | FoldersRepository JVM suite; TC-ORG-09 |
-| CF-12 | Create / rename / delete folder | v1.0 | engine-only | FoldersRepository create/rename/delete tests; TC-ORG-10 |
-| CF-13 | Move item to folder | v1.0 | engine-only | FoldersRepository.move tests; TC-ORG-11 |
+| CF-11 | Folder tree | v1.0 | engine-only | FolderTrail segments/push/pop JVM suite; TC-ORG-01 |
+| CF-12 | Create / rename / delete folder | v1.0 | missing | no folder CRUD engine yet; TC-ORG-10 |
+| CF-13 | Move item to folder | v1.0 | engine-only | FolderTrail.validateMove cycle test; TC-ORG-11 |
 | CF-14 | Tags | v1.0 | reachable | tag_input/tag_assign; TagsScreenTest (2 tests); TC-ORG-06 |
 | CF-16 | Favourites | v1.0 | engine-only | favourite flag in SmartCollectionCounts; TC-ORG-14 |
 | CF-17 | Pin to top | v1.0 | engine-only | PinField on entity + SortFilterEngine pinned; TC-ORG-12 |

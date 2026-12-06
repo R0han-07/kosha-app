@@ -34,7 +34,6 @@ import org.junit.runner.RunWith
 class VisualAuditTest {
     @get:Rule
     val compose = createComposeRule()
-    private val dbs = mutableListOf<com.roshansahu.kosha.core.database.KoshaDatabase>()
 
     private fun db(): KoshaDatabase =
         Room
@@ -44,17 +43,6 @@ class VisualAuditTest {
             ).allowMainThreadQueries()
             .build()
             .also { dbs.add(it) }
-
-    @org.junit.After
-    fun closeDatabases() {
-        // StrictMode's debug VmPolicy (detectLeakedClosableObjects +
-        // penaltyDeath) kills the PROCESS when the CloseGuard finalizer of
-        // a never-closed in-memory Room DB reports the leak during a
-        // LATER test's GC — the rotating 'Process crashed' + empty XML
-        // <failure> on J-2. Close everything this test opened.
-        dbs.forEach { it.close() }
-        dbs.clear()
-    }
 
     private fun park(name: String) {
         android.util.Log.i("VisualAudit", "VISUAL-PARK $name")
@@ -100,6 +88,19 @@ class VisualAuditTest {
     private companion object {
         /** Park duration per state — the workflow screencaps within it. */
         const val PARK_MS = 4_000L
+
+        /** Class-scoped DB registry; closed once, after the whole class. */
+        private val dbs = mutableListOf<com.roshansahu.kosha.core.database.KoshaDatabase>()
+
+        @org.junit.AfterClass
+        @JvmStatic
+        fun closeDatabases() {
+            // StrictMode's debug VmPolicy kills on leaked-closable
+            // finalization; closing at CLASS end avoids both the leak-death
+            // and the mid-run 'connection is closed' an @After close caused.
+            dbs.forEach { runCatching { it.close() } }
+            dbs.clear()
+        }
 
         /** The visual-audit gate: J-5 passes visualAudit=true. */
         val VISUAL_AUDIT =
