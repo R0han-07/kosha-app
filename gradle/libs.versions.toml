@@ -10,7 +10,8 @@ ksp = "2.2.21-2.0.5"              # KSP version must match the Kotlin version ex
 detekt = "1.23.8"                 # verified on Maven Central 2026-11-30
 ktlintPlugin = "14.2.0"           # org.jlleitschuh.gradle.ktlint-gradle, verified on Plugin Portal
 hilt = "2.57.2"                 # verified on Maven Central; plugin bytecode requires AGP >= 8.4 (works with AGP 8.13.2); 2.59+ requires AGP 9
-composeBom = "2026.06.01"            # verified: compose-ui 1.11.4 AAR metadata = minCompileSdk 35, minAGP 8.6.0; M3 1.4.0
+composeBom = "2026.06.01"
+datastore = "1.1.7"            # verified: compose-ui 1.11.4 AAR metadata = minCompileSdk 35, minAGP 8.6.0; M3 1.4.0
 coroutines = "1.11.0"             # verified on Maven Central 2026-11-30
 junit = "4.13.2"
 room = "2.8.5"
@@ -30,6 +31,7 @@ compose-ui-test = { module = "androidx.compose.ui:ui-test-junit4" }
 compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version = "1.17.0" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version = "1.11.0" }
+androidx-datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version = "2.9.4" }
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
 compose-ui = { module = "androidx.compose.ui:ui" }

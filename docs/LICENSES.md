@@ -86,6 +86,7 @@
 | detekt (+ formatting) | 1.23.8 | Apache-2.0 | PH-00-03 |
 | ktlint Gradle plugin | 14.2.0 | Apache-2.0 (jlleitschuh) | PH-00-03 |
 | JaCoCo (Gradle plugin, tool 0.8.13) | — | Apache-2.0 (Jacoco/JacocoPlexus group EPL/Ap dual) | PH-00-03 |
+| `androidx.datastore:datastore-preferences` | **1.1.7** | Apache-2.0 (AndroidX SDK terms) | Session 36 · CF-42/CF-41 |
 | Bouncy Castle `bcprov-jdk18on` | **1.87** | MIT (Bouncy Castle Licence) — verified 2026-12-02 from the POM, the jar's `META-INF/LICENSE.md`, and bouncycastle.org | PH-03-01 |
 
 Every version above is also pinned in `gradle/libs.versions.toml`; the resolved set is re-audited when this table changes. Version coupling (AGP ↔ BOM ↔ Hilt) is decision D-210 in DECISIONS.md.

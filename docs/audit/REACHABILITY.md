@@ -38,9 +38,9 @@ Status values: **reachable** (screen + route + persistence + UI-testable) · **e
 | CF-34 | Item detail — link | v1.0 | missing | TC-LINK-01 |
 | CF-35 | Item detail — file | v1.0 | missing | TC-ED-69 |
 | CF-39 | Drawer navigation | v1.0 | reachable | drawer_open/drawer rows; LibraryDrawerTest.drawerOpensFromLibrary; TC-ORG-16 |
-| CF-41 | Theme switching | v1.0 | missing | TC-SET-03 |
-| CF-42 | Settings hub | v1.0 | missing | TC-SET-01 |
-| CF-44 | About + licences | v1.0 | missing | TC-UI-07 |
+| CF-41 | Theme switching | v1.0 | reachable | theme_radio in SettingsClusterTest + DataStore round-trip; TC-SET-03 |
+| CF-42 | Settings hub | v1.0 | reachable | SettingsScreen toggles round-trip the real DataStore; TC-SET-01 |
+| CF-44 | About + licences | v1.0 | reachable | about_versions/about_credit in SettingsClusterTest; TC-UI-07 |
 | CF-51 | Export single item | v1.0 | missing | TC-EXP-01 |
 | AF-01 | App Lock | v1.0 | reachable | CredentialGateScreen unlock; TC-SEC-01 |
 | AF-02 | Three credential types | v1.0 | missing | TC-SEC-02 |
