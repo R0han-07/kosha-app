@@ -72,6 +72,13 @@ jobs:
         # tools/gen-reachability.py; the 57 P0-v1.0 rows, names and scope
         # tags must match the catalogue exactly. Fails on drift.
         run: python3 tools/gen-reachability.py --check
+      - name: "Gate 11/11 reachability evidence verification (session 34)"
+        # Every backticked evidence token on a reachable/device-pending row
+        # must resolve to a real contentDescription, test class, test
+        # method or RoutingTarget in the repo — the audit cannot cite
+        # proof that does not exist. Mutation-checked: a planted
+        # non-existent token fails this gate.
+        run: python3 tools/verify-reachability-evidence.py
       - name: "UI-test vacuity check (session 35)"
         # Every Compose UI test that clicks must assert a state AFTER the
         # click (else it cannot fail on a broken screen). Runs inside the
@@ -285,10 +292,14 @@ jobs:
             # on this emulator and must not block this PR.
             timeout 360 ./gradlew :feature-security:connectedDebugAndroidTest --stacktrace || true
             bash tools/device-test-guard.sh feature-security optional
-            # Session-32: the app process crashes mid-run ('Process
-            # crashed' with EMPTY XML failure messages). Dump logcat so
-            # the native crash site is diagnosable from artifacts.
+            # Session-34 (task 4): a StrictMode closable-leak that names
+            # a com.roshansahu class is OUR bug — the app under test leaked
+            # something it owns (the test runner swaps the penalty to a LOG
+            # via KoshaTestRunner, so leaks surface as logcat lines instead
+            # of killing the process). Framework-owned leaks (Compose rules,
+            # Room internals) stay log-only and never fail the job.
             adb logcat -d > /tmp/emulator-logcat.txt || true
+            bash tools/strictmode-leak-gate.sh /tmp/emulator-logcat.txt
 
       # Session-32: on any emulator failure, upload the instrumented
       # test reports (XML) so the failure STACK is reachable from the
