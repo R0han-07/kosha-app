@@ -72,6 +72,13 @@ jobs:
         # tools/gen-reachability.py; the 57 P0-v1.0 rows, names and scope
         # tags must match the catalogue exactly. Fails on drift.
         run: python3 tools/gen-reachability.py --check
+      - name: "Gate 11/11 reachability evidence verification (session 34)"
+        # Every backticked evidence token on a reachable/device-pending row
+        # must resolve to a real contentDescription, test class, test
+        # method or RoutingTarget in the repo — the audit cannot cite
+        # proof that does not exist. Mutation-checked: a planted
+        # non-existent token fails this gate.
+        run: python3 tools/verify-reachability-evidence.py
       - name: "UI-test vacuity check (session 35)"
         # Every Compose UI test that clicks must assert a state AFTER the
         # click (else it cannot fail on a broken screen). Runs inside the
