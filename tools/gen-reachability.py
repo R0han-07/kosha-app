@@ -60,9 +60,12 @@ STATUS: dict[str, tuple[str, str]] = {
     'AF-06': ('reachable', 'InterceptionResult.Locked row masking; TC-SEC-24'),
     # --- engines only (JVM suites, no screens) ---
     'CF-27': ('engine-only', 'SearchRepository search/tokenize tests; TC-NOTE-32'),
-    'CF-11': ('engine-only', 'FoldersRepository JVM suite; TC-ORG-09'),
-    'CF-13': ('engine-only', 'FoldersRepository.move tests; TC-ORG-11'),
-    'CF-12': ('engine-only', 'FoldersRepository create/rename/delete tests; TC-ORG-10'),
+    # Session 35 audit: folder CRUD never existed — the old rows cited a
+    # non-existent 'FoldersRepository'. FolderTrail covers the breadcrumb +
+    # move-validation legs only.
+    'CF-11': ('engine-only', 'FolderTrail segments/push/pop JVM suite; TC-ORG-01'),
+    'CF-13': ('engine-only', 'FolderTrail.validateMove cycle test; TC-ORG-11'),
+    'CF-12': ('missing', 'no folder CRUD engine yet; TC-ORG-10'),
     'CF-17': ('engine-only', 'PinField on entity + SortFilterEngine pinned; TC-ORG-12'),
     'CF-16': ('engine-only', 'favourite flag in SmartCollectionCounts; TC-ORG-14'),
     'CF-25': ('engine-only', 'SortChoice/SortFilterEngineTest (7 fields); TC-ORG-06'),
