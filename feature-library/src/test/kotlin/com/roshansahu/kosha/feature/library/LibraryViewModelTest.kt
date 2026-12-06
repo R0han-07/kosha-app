@@ -214,14 +214,20 @@ class LibraryViewModelTest {
 
         // V6 (session 36): the folder columns' two new DAO legs — the
         // view-model suite tracks neither, so they are recording stubs.
-        override suspend fun moveToFolder(noteId: Long, folderId: Long?) {
+        override suspend fun moveToFolder(
+            noteId: Long,
+            folderId: Long?,
+        ) {
             _rows.indexOfFirst { it.id == noteId }.takeIf { it >= 0 }?.let { i ->
                 _rows[i] = _rows[i].copy(folderId = folderId)
                 flow.value = _rows.toList()
             }
         }
 
-        override suspend fun setPinned(noteId: Long, pinned: Boolean) {
+        override suspend fun setPinned(
+            noteId: Long,
+            pinned: Boolean,
+        ) {
             _rows.indexOfFirst { it.id == noteId }.takeIf { it >= 0 }?.let { i ->
                 _rows[i] = _rows[i].copy(pinned = pinned)
                 flow.value = _rows.toList()
