@@ -52,17 +52,19 @@ jobs:
           arch: x86_64
           profile: Nexus 6
           cores: 2
-          ram-size: 7168
-          heap-size: 1024
+          ram-size: 4096
+          heap-size: 512
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           disable-animations: true
+          # The runner executes this script ONE LINE per `sh -c` — the
+          # whole audit (multi-line loops included) must live in a file.
+          # The runner executes this script ONE LINE per `sh -c` — the
+          # whole audit (multi-line loops included) must live in a file.
           script: |
+            cat > ./visual-audit-run.sh <<'EOS'
+            #!/bin/sh
+            set +e
             mkdir -p ./visual-audit-pngs
-            # Run the audit in the FOREGROUND (the runner waits for the
-            # script itself; backgrounding gradle made the runner think
-            # the script ended and it killed the emulator mid-build —
-            # 'No connected devices'). The logcat tail + screenrecord
-            # run in the background; every adb line is failure-tolerant.
             adb logcat -c || true
             adb shell screenrecord /sdcard/visual-audit-run.mp4 || true &
             REC_PID=$!
@@ -81,6 +83,8 @@ jobs:
             sleep 3
             adb pull /sdcard/visual-audit-run.mp4 ./visual-audit-pngs/ || true
             ls -la ./visual-audit-pngs/ || true
+            EOS
+            sh ./visual-audit-run.sh
       - name: "Upload vertical screenshots + recording as artifact"
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.0
