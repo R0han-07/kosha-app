@@ -3,6 +3,7 @@
 package com.roshansahu.kosha.tags
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -119,9 +120,15 @@ class TagsScreenTest {
                     notesRepository = notes,
                 )
             }
+            // BEFORE: both notes render unfiltered:
+            compose.onNodeWithText("alpha").assertIsDisplayed()
+            compose.onNodeWithText("beta").assertIsDisplayed()
+            // ACTION: filter to the #work chip:
             compose.onNodeWithText("#work").performClick()
             compose.waitForIdle()
+            // AFTER: only the tagged note shows; the other is gone:
             compose.onNodeWithText("alpha").assertIsDisplayed()
+            compose.onNodeWithText("beta").assertIsNotDisplayed()
         }
 
     /** Runs every task on the calling thread: Room emits where the query

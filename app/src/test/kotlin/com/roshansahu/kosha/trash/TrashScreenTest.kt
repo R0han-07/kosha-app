@@ -79,6 +79,9 @@ class TrashScreenTest {
             assertTrue("the row is in the trash table state", trashed.any { it.id == id })
             compose.onNodeWithContentDescription("restore_$id").performClick()
             compose.waitForIdle()
+            // AFTER (UI): the live list shows the note again:
+            compose.onNodeWithText("b").assertIsDisplayed()
+            // AFTER (persistence):
             val live = notes.notes().first()
             assertTrue("restore returns it to the live list", live.isNotEmpty())
         }

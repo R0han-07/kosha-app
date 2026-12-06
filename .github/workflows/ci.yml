@@ -72,6 +72,11 @@ jobs:
         # tools/gen-reachability.py; the 57 P0-v1.0 rows, names and scope
         # tags must match the catalogue exactly. Fails on drift.
         run: python3 tools/gen-reachability.py --check
+      - name: "UI-test vacuity check (session 35)"
+        # Every Compose UI test that clicks must assert a state AFTER the
+        # click (else it cannot fail on a broken screen). Runs inside the
+        # existing J-1 job — no new CI job or gate added.
+        run: python3 tools/ui-test-vacuity-check.py
 
   static-analysis:
     name: "J-2 static analysis + architecture"

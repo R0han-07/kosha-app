@@ -3,6 +3,7 @@
 package com.roshansahu.kosha.capture
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -82,7 +83,10 @@ class ShareIntakeScreenTest {
             compose.onNodeWithText("groceries: milk, eggs").assertIsDisplayed()
             compose.onNodeWithContentDescription("share_save").performClick()
             compose.waitForIdle()
-            // Saved: one note row now exists in Room through the real repo:
+            // AFTER (UI): the sheet acknowledges the save:
+            compose.onNodeWithText("Saved").assertIsDisplayed()
+            // AFTER (persistence): one note row now exists in Room through
+            // the real repo:
             val saved = repository.notes().first()
             assertTrue("save must persist a row", saved.isNotEmpty())
         }
@@ -102,6 +106,8 @@ class ShareIntakeScreenTest {
             compose.onNodeWithText("https://example.com/a?b=1").assertIsDisplayed()
             compose.onNodeWithContentDescription("share_save").performClick()
             compose.waitForIdle()
+            // AFTER (UI): the sheet acknowledges the save:
+            compose.onNodeWithText("Saved").assertIsDisplayed()
             val saved = repository.notes().first()
             assertTrue(
                 "the saved row must carry the normalised url",
@@ -120,8 +126,14 @@ class ShareIntakeScreenTest {
                     repository = repository,
                 )
             }
+            // BEFORE: the item awaits confirmation (cancel is not a
+            // no-op on an already-consumed sheet):
+            compose.onNodeWithText("groceries: milk, eggs").assertIsDisplayed()
             compose.onNodeWithContentDescription("share_cancel").performClick()
             compose.waitForIdle()
+            // AFTER (UI): no saved acknowledgement appears...
+            compose.onNodeWithText("Saved").assertIsNotDisplayed()
+            // ...and (persistence) cancel wrote nothing:
             val saved = repository.notes().first()
             assertTrue("cancel must write nothing", saved.isEmpty())
         }
