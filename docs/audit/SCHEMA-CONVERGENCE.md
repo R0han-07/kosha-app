@@ -35,3 +35,17 @@
 - Migration tests become: createDatabase(BASE, 7) schema validation + the DAO/key/encryption test suite (unchanged) + a fresh-install test. The v4→v5 backfill test is retired with the chain (no install can exist with a v4 schema once the baseline ships pre-release).
 
 **Cost & revert:** the change is one PR (schema JSON 7.json regenerated, entity columns, KoshaMigrations emptied, tests updated); ~1 session-hour. Revert plan: restoring the old chain is a `git revert` of the single squashed PR — the migration files and tests return as they were; no data exists outside CI emulators, so nothing else must be restored.
+
+## Session 36 decision: V6 folders fold into the baseline (no MIGRATION_7_8)
+
+**Decision (session 36, V6 folders vertical):** the `folders` table,
+`notes.folderId` and `notes.pinned` are folded INTO the version-7
+baseline (7.json regenerated) rather than shipped as MIGRATION_7_8.
+Before the first public release there are no public users, so no
+installed database ever needs the 7→8 walk; growing the baseline keeps
+the migration ledger empty and the schema tests single-path.
+Everything else stays exactly as session 31 set it: the debug-only
+destructive fallback for pre-baseline installs (versions 1..6 recreate)
+and the release guard test that forbids destructive fallback after
+first release. From first public release onward, migrations append per
+the §12 ledger rules again.

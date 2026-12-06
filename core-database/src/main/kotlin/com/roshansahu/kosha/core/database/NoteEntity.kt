@@ -37,6 +37,14 @@ data class NoteEntity(
     val sizeBytes: Int = 0,
     /** DATABASE.md item.modifiedAt — drives default sort. */
     val modifiedAt: Long = 0L,
+    /**
+     * V6 (CF-13 / TC-ORG-11): the owning folder; NULL = Inbox (the
+     * library's MAIN scope). Moving is an UPDATE on this column. In the
+     * version-7 baseline (session 36 decision — no public users yet).
+     */
+    val folderId: Long? = null,
+    /** V6 (CF-17 / TC-ORG-12): pinned flag; pinned-first is the engine's. */
+    val pinned: Boolean = false,
 )
 
 /** Queries for [NoteEntity]; pinned by [NoteRepositoryTest]. */
@@ -47,6 +55,20 @@ interface NoteDao {
 
     @Query("SELECT * FROM notes ORDER BY createdAt DESC")
     fun observeAll(): Flow<List<NoteEntity>>
+
+    /** V6 (CF-13): move the note to a folder (NULL = Inbox). */
+    @Query("UPDATE notes SET folderId = :folderId WHERE id = :noteId")
+    suspend fun moveToFolder(
+        noteId: Long,
+        folderId: Long?,
+    )
+
+    /** V6 (CF-17): toggle the pinned flag. */
+    @Query("UPDATE notes SET pinned = :pinned WHERE id = :noteId")
+    suspend fun setPinned(
+        noteId: Long,
+        pinned: Boolean,
+    )
 
     @Query("SELECT * FROM notes WHERE id = :id")
     suspend fun findById(id: Long): NoteEntity?
