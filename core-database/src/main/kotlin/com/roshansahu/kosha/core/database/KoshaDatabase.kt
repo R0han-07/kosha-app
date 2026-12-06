@@ -20,5 +20,9 @@ abstract class KoshaDatabase : RoomDatabase() {
 
     companion object {
         const val NAME = "kosha.db"
+
+        /** CF-44 (TC-UI-07): About reads the schema version from here,
+         * the same constant the @Database version uses — one source. */
+        const val SCHEMA_VERSION: Int = 7
     }
 }
