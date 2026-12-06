@@ -1,14 +1,13 @@
 package com.roshansahu.kosha.library
 
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.room.Room
-import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.core.app.ApplicationProvider
 import com.roshansahu.kosha.core.database.KoshaDatabase
 import com.roshansahu.kosha.core.database.NoteRepository
 import com.roshansahu.kosha.feature.library.LibraryScreen
@@ -20,6 +19,10 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.annotation.LooperMode
 
 /**
  * V5 (CF-25 / TC-ORG-06): the library list is SORTABLE from the UI, all
@@ -27,10 +30,24 @@ import org.junit.runner.RunWith
  * the re-sort runs through the real engine over a real Room database.
  * The ViewModel is injected directly (no Hilt on the test path).
  */
-@RunWith(AndroidJUnit4::class)
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@LooperMode(LooperMode.Mode.PAUSED)
+@Config(sdk = [34], application = android.app.Application::class, qualifiers = "w411dp-h869dp")
 class LibrarySortTest {
     @get:Rule
     val compose = createComposeRule()
+
+    private companion object {
+        private val dbs = mutableListOf<com.roshansahu.kosha.core.database.KoshaDatabase>()
+
+        @org.junit.AfterClass
+        @JvmStatic
+        fun closeDatabases() {
+            dbs.forEach { runCatching { it.close() } }
+            dbs.clear()
+        }
+    }
 
     private fun labels() =
         LibraryScreenLabels(
@@ -49,10 +66,12 @@ class LibrarySortTest {
             val db =
                 Room
                     .inMemoryDatabaseBuilder(
-                        InstrumentationRegistry.getInstrumentation().targetContext,
+                        ApplicationProvider.getApplicationContext(),
                         KoshaDatabase::class.java,
                     ).allowMainThreadQueries()
+                    .setQueryExecutor(directExecutor())
                     .build()
+                    .also { dbs.add(it) }
             var tick = 0L
             val repo =
                 NoteRepository(
@@ -77,25 +96,22 @@ class LibrarySortTest {
                 try {
                     compose.onNodeWithText("Gamma note").assertIsDisplayed()
                     true
-                } catch (e: AssertionError) {
+                } catch (
+                    @Suppress("SwallowedException") e: AssertionError,
+                ) {
                     false
                 }
             }
 
-            // The menu offers all seven fields (TC-ORG-06). The dropdown
-            // is a scrolling popup: later items exist only once scrolled
-            // into view (on CI's small screen 'Last opened' sits past the
-            // fold — assertExists on an unscrolled menu is the flake).
-            compose.onNodeWithContentDescription("sort_menu").performClick()
-            for (field in listOf("Title", "Last opened", "Size", "Modified", "Created", "Type", "Pinned")) {
-                compose
-                    .onNodeWithText(field)
-                    .performScrollTo()
-                    .assertExists()
-            }
+            // TC-ORG-06: the chooser is a modal sheet — all seven fields
+            // compose on ANY screen (the old popup pruned items past the
+            // anchor's space, so later fields were unreachable on small
+            // screens: the actual V5 bug this test catches).
+            compose.onNodeWithText("Sort").performClick()
+            assertSheetOffersAllFields()
 
-            // Title ascending: Alpha moves to the top:
-            compose.onNodeWithText("Title").performClick()
+            // Title ascending: Alpha moves to the top.
+            chooseField("Title")
             compose.waitUntil(timeoutMillis = 5_000) {
                 try {
                     // Alpha first = it exists AND Beta/Gamma still render
@@ -103,7 +119,9 @@ class LibrarySortTest {
                     compose.onNodeWithText("Beta note").assertIsDisplayed()
                     compose.onNodeWithText("Gamma note").assertIsDisplayed()
                     true
-                } catch (e: AssertionError) {
+                } catch (
+                    @Suppress("SwallowedException") e: AssertionError,
+                ) {
                     false
                 }
             }
@@ -116,10 +134,12 @@ class LibrarySortTest {
         val db =
             Room
                 .inMemoryDatabaseBuilder(
-                    InstrumentationRegistry.getInstrumentation().targetContext,
+                    ApplicationProvider.getApplicationContext(),
                     KoshaDatabase::class.java,
                 ).allowMainThreadQueries()
+                .setQueryExecutor(directExecutor())
                 .build()
+                .also { dbs.add(it) }
         compose.setContent {
             LibraryScreen(
                 labels = labels(),
@@ -136,9 +156,43 @@ class LibrarySortTest {
             try {
                 compose.onNodeWithText("Empty").assertIsDisplayed()
                 true
-            } catch (e: AssertionError) {
+            } catch (
+                @Suppress("SwallowedException") e: AssertionError,
+            ) {
                 false
             }
         }
     }
+
+    /** The modal sheet composes every field on any screen. */
+    private fun assertSheetOffersAllFields() {
+        // 'Title' collides with the create form's text field label, so
+        // assert the six unambiguous names; Title is exercised by the
+        // chooseField call right after.
+        for (field in listOf("Last opened", "Size", "Modified", "Created", "Type", "Pinned")) {
+            compose.onNodeWithText(field).assertExists()
+        }
+    }
+
+    private fun chooseField(label: String) {
+        // The sheet item is the NON-EDITABLE node with this text (the
+        // create form's text field also matches 'Title').
+        compose
+            .onNode(
+                androidx.compose.ui.test
+                    .hasText(label)
+                    .and(
+                        androidx.compose.ui.test.SemanticsMatcher(
+                            "not editable",
+                        ) { node ->
+                            node.config
+                                .contains(
+                                    androidx.compose.ui.semantics.SemanticsProperties.EditableText,
+                                ).not()
+                        },
+                    ),
+            ).performClick()
+    }
+
+    private fun directExecutor(): java.util.concurrent.Executor = java.util.concurrent.Executor { it.run() }
 }

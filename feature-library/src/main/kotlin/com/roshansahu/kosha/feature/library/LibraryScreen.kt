@@ -4,16 +4,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -203,6 +200,7 @@ data class SortMenuLabels(
 
 /** The V5 sort dropdown (CF-25): seven fields, ascending toggle. */
 @Composable
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 private fun SortMenu(
     labels: SortMenuLabels,
     choice: SortChoice,
@@ -229,27 +227,31 @@ private fun SortMenu(
             label = { Text(labels.ascendingLabel) },
         )
     }
-    DropdownMenu(
-        expanded = expanded,
-        onDismissRequest = { expanded = false },
-    ) {
-        // Scrollable so all seven fields are reachable on small screens
-        // (and UI-test scrollable): without it the popup clips and the
-        // last fields are neither visible nor selectable.
-        Column(
-            modifier =
-                Modifier
-                    .verticalScroll(rememberScrollState())
-                    .heightIn(max = 320.dp),
+    if (expanded) {
+        // V5 (CF-25): a MODAL SHEET, not a popup dropdown — M3's
+        // DropdownMenu popup composes only the items that fit the space
+        // above the anchor (small screens: ONE item), so later fields were
+        // neither visible nor selectable. The sheet lays out all seven
+        // fields on every screen and is the platform pattern for an
+        // 8-option chooser anyway.
+        ModalBottomSheet(
+            onDismissRequest = { expanded = false },
         ) {
-            labels.fields.forEach { (field, display) ->
-                DropdownMenuItem(
-                    text = { Text(display) },
-                    onClick = {
-                        expanded = false
-                        onChoose(field, ascending)
-                    },
-                )
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp),
+            ) {
+                labels.fields.forEach { (field, display) ->
+                    DropdownMenuItem(
+                        text = { Text(display) },
+                        onClick = {
+                            expanded = false
+                            onChoose(field, ascending)
+                        },
+                    )
+                }
             }
         }
     }
