@@ -65,6 +65,10 @@ fun TagsScreen(
                 .fillMaxWidth()
                 .padding(16.dp),
     ) {
+        // The screen's title (session 36): the visual audit's TagsScreen
+        // leg parks here, and the screen carries its label like the
+        // Trash and Drawer siblings do.
+        Text(text = "Tags", modifier = Modifier.padding(bottom = 8.dp))
         AssignRow(
             input = input,
             onInput = { input = it },
