@@ -1,5 +1,6 @@
 package com.roshansahu.kosha.visual
 
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -73,6 +74,12 @@ class VisualAuditTest {
             compose.setContent { TagsScreen(repository = tags, notesRepository = notes) }
             compose.onNodeWithText("Tags").assertExists()
             park("v3-tags")
+            // The chip row renders from the observeTagCounts flow — wait
+            // for the 'home' chip like TagsScreenTest does before the
+            // click (the count emission is async; a raw click races it).
+            compose.waitUntil(timeoutMillis = 20_000) {
+                compose.onNodeWithText("home").isDisplayed()
+            }
             compose.onNodeWithText("home").performClick()
             park("v3-tags-filtered")
 
