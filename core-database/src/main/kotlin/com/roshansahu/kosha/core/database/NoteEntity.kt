@@ -45,6 +45,12 @@ data class NoteEntity(
     val folderId: Long? = null,
     /** V6 (CF-17 / TC-ORG-12): pinned flag; pinned-first is the engine's. */
     val pinned: Boolean = false,
+    /**
+     * CF-02/CF-03 (SCR-10): the note's create type — PLAIN (default;
+     * every pre-existing note), MARKDOWN (renderer + source toggle) or
+     * CHECKLIST (rows in checklist_item). In the v8 baseline.
+     */
+    val kind: String = "PLAIN",
 )
 
 /** Queries for [NoteEntity]; pinned by [NoteRepositoryTest]. */

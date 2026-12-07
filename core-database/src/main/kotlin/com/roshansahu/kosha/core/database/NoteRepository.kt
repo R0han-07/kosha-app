@@ -23,11 +23,13 @@ class NoteRepository(
     suspend fun create(
         title: String,
         body: String,
+        kind: String = "PLAIN",
     ): Long =
         dao.insert(
             NoteEntity(
                 title = title,
                 body = body,
+                kind = kind,
                 createdAt = clock(),
                 itemUuid =
                     java.util.UUID
