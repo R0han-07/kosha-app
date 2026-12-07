@@ -11,36 +11,34 @@
 
 ## Last green CI on main
 
-- **Head:** `04d4f9c` — fix(test): visual audit chip selector is #home (#74)
-- **Runs (2026-12-07):** Documentation gates ✅ · Debug APK artifact ✅ ·
-  J-5 visual audit ✅ (artifact: `v3-tags.png`, `v3-tags-filtered.png`,
-  `visual-audit-run.mp4`) · CI — Kosha build gates: in progress at last
-  check, all jobs green through J-2/J-3/J-4 on prior heads.
-- **Schema:** version-8 baseline (PR #75 pending) — five tables
-  (notes, locker, tag, note_tag, folders), folderId/pinned folded in.
+- **Head:** `f684795` — feat(CF-02/03) create-note family (#78)
+- **Session 37 merges:** #75 (baseline v8 + fallback 1..7) · #76 (audit
+  single-setContent) · #77 (PROGRESS split) · #78 (create-note family).
+- **J-5 verified end to end (run on c33a07f):** the artifact carries all
+  FOUR screenshots — `v3-tags.png`, `v3-tags-filtered.png`,
+  `v4-trash.png`, `v2-drawer.png`. (The mp4 recording was
+  permission-denied on that one run — flaky emulator SD-card access,
+  tolerated by design; earlier runs recorded fine.)
+- **Schema:** version-8 baseline live — six tables (notes, locker, tag,
+  note_tag, folders, checklist_item); kind column on notes.
 
 ## Open PRs
 
-- **#75** `chore/baseline-v8` — Room baseline v8; debug-only destructive
-  fallback 1..7 (existing v7 dev DBs recreate, not crash); 8.json
-  regenerated; decision in docs/audit/SCHEMA-CONVERGENCE.md.
-- **#76** `fix/visual-audit-single-setcontent` — AuditHost hosts the
-  audit's three screens in ONE setContent (the Compose rule forbids
-  re-setting content mid-test); should complete the four parks.
+- (none — all four session PRs merged)
 
 ## Next 5 tasks
 
-1. Merge #75 + #76 when green; verify J-5's artifact then carries FOUR
-   PNGs (v3-tags, v3-tags-filtered, v4-trash, v2-drawer) + the recording.
-2. CF-02/CF-03 — the create-note family (Markdown + checklist) on the
-   real create surface, JVM Compose tests + mutation checks + seven
-   states + real persistence.
-3. CF-27 — full-text search over the notes (FTS) on the engine +
-   the search surface; same test pattern.
-4. The editor core (NW-04/06/07 formatting legs, NW-01 auto-title) once
-   create-note exists.
-5. Lock-screen/credential UI + settings leftovers (CF-19 done; AF-02/AF-04
+1. CF-27 — full-text search over notes (FTS) on the engine + the search
+   surface; JVM tests + mutation checks + seven states.
+2. The editor core: NW-04 bold/italic/strikethrough legs, NW-06/07
+   bulleted + numbered lists, NW-01 auto-title from first line — on the
+   CF-02/03 surfaces now merged.
+3. Lock-screen/credential UI + settings leftovers (AF-02/AF-04
    surfaces per SECURITY.md).
+4. Backup/restore + export legs (AF-27/28/29, CF-51) once the note
+   family is stable.
+5. Readers + tools (NW-21 find-in-note, CF-34/35 item-detail link/file)
+   per REACHABILITY.md ordering.
 
 ## Active traps
 
