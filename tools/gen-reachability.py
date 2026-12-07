@@ -68,6 +68,9 @@ STATUS: dict[str, tuple[str, str]] = {
     'CF-12': ('reachable', 'FolderRepositoryTest + FoldersScreenTest create/rename/delete; TC-ORG-10'),
     'CF-17': ('reachable', 'pin_ toggles in FoldersScreenTest + NoteRepository setPinned; TC-ORG-12'),
     'CF-16': ('engine-only', 'favourite flag in SmartCollectionCounts; TC-ORG-14'),
+    'CF-41': ('reachable', 'theme_radio in SettingsClusterTest + DataStore round-trip; TC-SET-03'),
+    'CF-42': ('reachable', 'SettingsScreen toggles round-trip the real DataStore; TC-SET-01'),
+    'CF-44': ('reachable', 'about_versions/about_credit in SettingsClusterTest; TC-UI-07'),
     'CF-25': ('engine-only', 'SortChoice/SortFilterEngineTest (7 fields); TC-ORG-06'),
     'CF-18': ('engine-only', 'TrashRetentionTest; TC-ORG-13'),
 }
