@@ -77,10 +77,12 @@ class VisualAuditTest {
             // The chip row renders from the observeTagCounts flow — wait
             // for the 'home' chip like TagsScreenTest does before the
             // click (the count emission is async; a raw click races it).
+            // Chips render '#tag' (ChipRow prefixes the fold) — the
+            // JVM suite's own convention:
             compose.waitUntil(timeoutMillis = 20_000) {
-                compose.onNodeWithText("home").isDisplayed()
+                compose.onNodeWithText("#home").isDisplayed()
             }
-            compose.onNodeWithText("home").performClick()
+            compose.onNodeWithText("#home").performClick()
             park("v3-tags-filtered")
 
             compose.setContent { TrashScreen(trashRepository = trash) }
