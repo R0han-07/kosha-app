@@ -1,5 +1,6 @@
 package com.roshansahu.kosha.visual
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -71,7 +72,17 @@ class VisualAuditTest {
             tags.assign(1, "work")
             tags.assign(2, "home")
 
-            compose.setContent { TagsScreen(repository = tags, notesRepository = notes) }
+            val stage = androidx.compose.runtime.mutableStateOf(AuditStage.TAGS)
+            // ONE setContent per test (the rule forbids re-setting
+            // content): a switchable host swaps the audited screen.
+            compose.setContent {
+                AuditHost(
+                    stage = stage,
+                    tags = tags,
+                    notes = notes,
+                    trash = trash,
+                )
+            }
             compose.onNodeWithText("Tags").assertExists()
             park("v3-tags")
             // The chip row renders from the observeTagCounts flow — wait
@@ -85,14 +96,38 @@ class VisualAuditTest {
             compose.onNodeWithText("#home").performClick()
             park("v3-tags-filtered")
 
-            compose.setContent { TrashScreen(trashRepository = trash) }
+            stage.value = AuditStage.TRASH
             compose.onNodeWithText("Trash").assertExists()
             park("v4-trash")
 
-            compose.setContent { LibraryDrawerScreen(repository = notes) }
+            stage.value = AuditStage.DRAWER
             compose.onNodeWithText("Recent").assertExists()
             park("v2-drawer")
+            // The audited screens as ONE setContent host (the rule forbids
+            // re-setting content mid-test): the stage swaps the hosted screen.
         }
+
+    /** The audit's current screen. */
+    private enum class AuditStage {
+        TAGS,
+        TRASH,
+        DRAWER,
+    }
+
+    /** Hosts the audited screen for [stage]; all three keep real state. */
+    @Composable
+    private fun AuditHost(
+        stage: androidx.compose.runtime.MutableState<AuditStage>,
+        tags: TagRepository,
+        notes: NoteRepository,
+        trash: TrashRepository,
+    ) {
+        when (stage.value) {
+            AuditStage.TAGS -> TagsScreen(repository = tags, notesRepository = notes)
+            AuditStage.TRASH -> TrashScreen(trashRepository = trash)
+            AuditStage.DRAWER -> LibraryDrawerScreen(repository = notes)
+        }
+    }
 
     private companion object {
         /** Park duration per state — the workflow screencaps within it. */
