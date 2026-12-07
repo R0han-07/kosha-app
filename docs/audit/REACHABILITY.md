@@ -17,8 +17,8 @@ Status values: **reachable** (screen + route + persistence + UI-testable) · **e
 |---|---|---|---|---|
 
 | CF-01 | Create plain note | v1.0 | reachable | LibraryScreen create form; LibraryViewModelTest.createNote; TC-NOTE-28 |
-| CF-02 | Create Markdown note | v1.0 | missing | TC-ED-09 |
-| CF-03 | Create checklist note | v1.0 | missing | TC-NOTE-02 |
+| CF-02 | Create Markdown note | v1.0 | reachable | markdown_toggle + renderInline spans in NoteEditorsTest; TC-ED-09 |
+| CF-03 | Create checklist note | v1.0 | reachable | check_ toggles in NoteEditorsTest + ChecklistRepositoryTest; TC-NOTE-02 |
 | CF-05 | Save a URL | v1.0 | reachable | share_save; ShareIntakeScreenTest (3 tests); TC-CAP-02 |
 | CF-06 | Share target — text | v1.0 | reachable | ShareReceiverActivity SEND filters; ShareIntakeScreenTest; TC-CAP-01 |
 | CF-07 | Share target — single file | v1.0 | missing | TC-CAP-03 |

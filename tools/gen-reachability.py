@@ -39,6 +39,8 @@ DOC_PATH = ROOT / 'docs/audit/REACHABILITY.md'
 STATUS: dict[str, tuple[str, str]] = {
     # --- capture / library (V1, sessions 6-9; PR #66) ---
     'CF-01': ('reachable', 'LibraryScreen create form; LibraryViewModelTest.createNote; TC-NOTE-28'),
+    'CF-02': ('reachable', 'markdown_toggle + renderInline spans in NoteEditorsTest; TC-ED-09'),
+    'CF-03': ('reachable', 'check_ toggles in NoteEditorsTest + ChecklistRepositoryTest; TC-NOTE-02'),
     'CF-05': ('reachable', 'share_save; ShareIntakeScreenTest (3 tests); TC-CAP-02'),
     'CF-06': ('reachable', 'ShareReceiverActivity SEND filters; ShareIntakeScreenTest; TC-CAP-01'),
     'CF-19': ('device-pending', 'sort_menu; LibrarySortTest (wip/ui-v5); TC-ORG-06'),
