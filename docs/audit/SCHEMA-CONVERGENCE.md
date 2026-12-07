@@ -49,3 +49,16 @@ destructive fallback for pre-baseline installs (versions 1..6 recreate)
 and the release guard test that forbids destructive fallback after
 first release. From first public release onward, migrations append per
 the §12 ledger rules again.
+
+## Session 37 decision: the baseline moves to version 8 (still no migrations)
+
+**Decision (session 37):** pre-release dev/CI databases exist at the
+version-7 baseline (the V6-folded folders schema), and rather than
+writing a MIGRATION_7_8 for throwaway installs, the baseline itself
+moves to **version 8** — schema identical to 7's (no column changes);
+8.json is the exported baseline. The debug-only destructive fallback
+extends from versions 1..6 to **1..7**: an existing v7 database
+recreates (greenfield debug world) instead of crashing on the version
+bump. The release guard test is unchanged: a RELEASE build still ships
+no destructive fallback, and from first public release onward
+migrations append normally per the §12 ledger rules.

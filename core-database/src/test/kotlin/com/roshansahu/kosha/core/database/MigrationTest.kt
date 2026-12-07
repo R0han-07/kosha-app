@@ -38,16 +38,16 @@ class MigrationTest {
         )
 
     @Test
-    fun `version 7 baseline validates with no migrations`() {
-        // Create the database at 7, then validate with an EMPTY migration
-        // set = the baseline schema must match the exported 7.json exactly.
-        helper.createDatabase(DB, 7).close()
-        helper.runMigrationsAndValidate(DB, 7, true)
+    fun `version 8 baseline validates with no migrations`() {
+        // Create the database at 8, then validate with an EMPTY migration
+        // set = the baseline schema must match the exported 8.json exactly.
+        helper.createDatabase(DB, 8).close()
+        helper.runMigrationsAndValidate(DB, 8, true)
     }
 
     @Test
     fun `baseline notes carries the documented item columns`() {
-        val db = helper.createDatabase(DB, 7)
+        val db = helper.createDatabase(DB, 8)
         db.query("PRAGMA table_info(notes)").use { c ->
             val cols = mutableSetOf<String>()
             while (c.moveToNext()) cols.add(c.getString(1))
@@ -79,7 +79,7 @@ class MigrationTest {
 
     @Test
     fun `baseline has all five documented tables`() {
-        val db = helper.createDatabase(DB, 7)
+        val db = helper.createDatabase(DB, 8)
         db.query("SELECT name FROM sqlite_master WHERE type='table'").use { c ->
             val names = mutableSetOf<String>()
             while (c.moveToNext()) names.add(c.getString(0))

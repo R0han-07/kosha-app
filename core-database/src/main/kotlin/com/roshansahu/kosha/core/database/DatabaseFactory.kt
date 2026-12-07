@@ -52,7 +52,7 @@ object DatabaseFactory {
             // builds normally.
             .let { builder ->
                 if (com.roshansahu.kosha.core.database.BuildConfig.DEBUG) {
-                    // Pre-baseline versions (1..6) recreate, not migrate.
+                    // Pre-baseline versions (1..7) recreate, not migrate.
                     for (v in BASELINE_VERSION - PRE_BASELINE_RANGE_LENGTH until BASELINE_VERSION) {
                         builder.fallbackToDestructiveMigrationFrom(v)
                     }
@@ -61,9 +61,12 @@ object DatabaseFactory {
             }.build()
     }
 
-    /** The version-7 baseline (SCHEMA-CONVERGENCE.md). */
-    private const val BASELINE_VERSION = 7
+    /** The version-8 baseline (SCHEMA-CONVERGENCE.md, session 37). */
+    private const val BASELINE_VERSION = 8
 
-    /** How many pre-baseline schema versions exist (1..6): all recreate. */
-    private const val PRE_BASELINE_RANGE_LENGTH = 6
+    /** How many pre-baseline schema versions exist (1..7): all recreate.
+     * Session 37: extended from 6 to 7 — the v7 baseline itself became
+     * pre-baseline when the folders schema moved the baseline to 8;
+     * existing v7 dev databases recreate rather than crash. */
+    private const val PRE_BASELINE_RANGE_LENGTH = 7
 }

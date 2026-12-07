@@ -193,7 +193,7 @@ class SettingsClusterTest {
         // The About string is built from the same constants the sources
         // own — the test pins the pairing, not a copy:
         assertEquals("0.1.0-dev", com.roshansahu.kosha.BuildConfig.VERSION_NAME)
-        assertEquals(7, AboutData.SCHEMA_VERSION)
+        assertEquals(8, AboutData.SCHEMA_VERSION)
         assertEquals(1, AboutData.BACKUP_FORMAT_VERSION)
     }
 }
