@@ -36,7 +36,7 @@ subprojects {
             // Same-classloader rule for stdlib (ktlintReporter's
             // sarif4k needs 2.1.20 while ktlint-cli pins 2.1.0;
             // 2.2.21 is the project's Kotlin and satisfies both).
-            force("org.jetbrains.kotlin:kotlin-stdlib:2.2.21")
+            force("org.jetbrains.kotlin:kotlin-stdlib:2.5.0")
         }
     }
 }
