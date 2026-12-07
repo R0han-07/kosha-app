@@ -24,8 +24,9 @@
 
 ## 1. Read order (first session in a repo, or after a recycle)
 
-1. `docs/PROGRESS.md` (last session's handoff block — current state,
-   traps, next tasks)
+1. `docs/PROGRESS.md` (current state, traps, next tasks — session 37
+   split it to live-state-only; the full per-task history lives in
+   `docs/progress-archive/PROGRESS-history.md`)
 2. this file
 3. `docs/PLAN.md` (the honest scoreboard)
 4. `docs/PHASES.md` (scope, task ids, acceptance tests)
